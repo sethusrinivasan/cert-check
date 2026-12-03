@@ -157,6 +157,40 @@ def refresh_envoy(root: Path, today: str) -> None:
     update_manifest(d / "manifest.json", d / "normalized.pem", data, today)
 
 
+def der_to_pem(raw: bytes) -> bytes:
+    if b"-----BEGIN CERTIFICATE-----" in raw:
+        return raw if raw.endswith(b"\n") else raw + b"\n"
+    return b"-----BEGIN CERTIFICATE-----\n" + base64.encodebytes(raw) + b"-----END CERTIFICATE-----\n"
+
+
+def refresh_uefi_secure_boot(root: Path, today: str) -> None:
+    d = root / "uefi-secure-boot"
+    urls = [
+        "https://raw.githubusercontent.com/microsoft/secureboot_objects/main/PreSignedObjects/DB/Certificates/MicCorUEFCA2011_2011-06-27.der",
+        "https://raw.githubusercontent.com/microsoft/secureboot_objects/main/PreSignedObjects/DB/Certificates/MicWinProPCA2011_2011-10-19.der",
+        "https://raw.githubusercontent.com/microsoft/secureboot_objects/main/PreSignedObjects/DB/Certificates/microsoft%20option%20rom%20uefi%20ca%202023.der",
+        "https://raw.githubusercontent.com/microsoft/secureboot_objects/main/PreSignedObjects/DB/Certificates/microsoft%20uefi%20ca%202023.der",
+        "https://raw.githubusercontent.com/microsoft/secureboot_objects/main/PreSignedObjects/DB/Certificates/windows%20uefi%20ca%202023.der",
+        "https://raw.githubusercontent.com/microsoft/secureboot_objects/main/PreSignedObjects/KEK/Certificates/MicCorKEKCA2011_2011-06-24.der",
+        "https://raw.githubusercontent.com/microsoft/secureboot_objects/main/PreSignedObjects/KEK/Certificates/microsoft%20corporation%20kek%202k%20ca%202023.der",
+        "https://raw.githubusercontent.com/microsoft/secureboot_objects/main/PreSignedObjects/PK/Certificate/WindowsOEMDevicesPK.der",
+    ]
+    data = b"".join(der_to_pem(fetch(u)) for u in urls)
+    update_manifest(d / "manifest.json", d / "normalized.pem", data, today)
+
+
+def refresh_hardware_attestation(root: Path, today: str) -> None:
+    d = root / "hardware-attestation"
+    urls = [
+        "https://kdsintf.amd.com/vcek/v1/Milan/cert_chain",
+        "https://kdsintf.amd.com/vcek/v1/Genoa/cert_chain",
+        "https://developers.yubico.com/PIV/Introduction/piv-attestation-ca.pem",
+        "https://certificates.trustedservices.intel.com/Intel_SGX_Provisioning_Certification_RootCA.cer",
+    ]
+    data = b"".join(der_to_pem(fetch(u)) for u in urls)
+    update_manifest(d / "manifest.json", d / "normalized.pem", data, today)
+
+
 def main() -> None:
     root = Path(__file__).resolve().parents[1] / "samples"
     now = datetime.now(timezone.utc)
@@ -225,6 +259,8 @@ def main() -> None:
         "apple": refresh_apple,
         "badssl": refresh_badssl,
         "envoy": refresh_envoy,
+        "uefi-secure-boot": refresh_uefi_secure_boot,
+        "hardware-attestation": refresh_hardware_attestation,
     }
     for name, fn in archive_refreshers.items():
         mpath = root / name / "manifest.json"

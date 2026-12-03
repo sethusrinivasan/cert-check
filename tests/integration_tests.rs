@@ -1013,6 +1013,65 @@ fn new_lua_policies_detect_tls_baseline_2026_and_ca_hygiene_violations() {
         );
     }
 
+    // checks/pqc-nsa-advisory.lua marks classical RSA/ECDSA certs as HIGH and accepts ML-DSA-87 OIDs.
+    let pqc_db = Database::open(&dir.path("pqc.sqlite")).unwrap();
+    let pqc_classical_kp = TestSigner::new_p256();
+    let pqc_classical_ca = make_root_ca("Classical P256 CA", &pqc_classical_kp, 351, None);
+    let mldsa87_alg = der_alg_id(&[2, 16, 840, 1, 101, 3, 4, 3, 19], None);
+    let mldsa87_spki = der_seq(&[mldsa87_alg.clone(), common::der_bit_string(&[0x01; 64])]);
+    let validity = der_seq(&[
+        common::der_generalized_time("20260101000000Z"),
+        common::der_generalized_time("20350101000000Z"),
+    ]);
+    let mldsa_tbs = der_seq(&[
+        common::der_tlv(0xa0, &[0x02, 0x01, 0x02]),
+        common::der_int_u64(352),
+        mldsa87_alg.clone(),
+        common::der_name_cn("CNSA2 ML-DSA-87 CA"),
+        validity,
+        common::der_name_cn("CNSA2 ML-DSA-87 CA"),
+        mldsa87_spki,
+    ]);
+    let mldsa87_cert = der_seq(&[mldsa_tbs, mldsa87_alg, common::der_bit_string(&[0x02; 64])]);
+    pqc_db
+        .import_certificates(
+            "pqc-test",
+            "test",
+            &[
+                CertificateInput {
+                    label: "classical-p256".into(),
+                    der: pqc_classical_ca,
+                },
+                CertificateInput {
+                    label: "cnsa2-mldsa87".into(),
+                    der: mldsa87_cert,
+                },
+            ],
+        )
+        .unwrap();
+    cfg.lua_check = Some(Path::new("checks/pqc-nsa-advisory.lua").to_path_buf());
+    scan_pending(&pqc_db, &cfg).unwrap();
+    let pqc_rep = pqc_db.report().unwrap();
+    let pqc_finding = pqc_rep
+        .finding_summary
+        .iter()
+        .find(|f| f.code == "non_pqc_classical_cryptography")
+        .expect("expected non_pqc_classical_cryptography finding");
+    assert_eq!(pqc_finding.severity, "high");
+    assert_eq!(pqc_finding.affected_certificate_count, 1);
+    let mldsa_report_entry = pqc_rep
+        .certificates
+        .iter()
+        .find(|c| c.subject == "CN=CNSA2 ML-DSA-87 CA")
+        .unwrap();
+    assert!(
+        !mldsa_report_entry
+            .findings
+            .iter()
+            .any(|f| f.code == "non_pqc_classical_cryptography"),
+        "pure ML-DSA-87 certificate must pass PQC check cleanly"
+    );
+
     // Incremental cross-inventory anomaly: cert2 shares SPKI with already-scanned cert1 -> both get flagged.
     let shared_kp = TestSigner::new_p256();
     let inc_c1 = make_root_ca("Inc CA One", &shared_kp, 301, None);

@@ -1,0 +1,10 @@
+{
+  "name": "uefi-secure-boot",
+  "source_url": "https://github.com/microsoft/secureboot_objects",
+  "source_artifact": "PreSignedObjects/{PK,KEK,DB,DBX}/*.der",
+  "normalization": "Normalized official Microsoft UEFI Secure Boot PK/KEK/DB DER objects (2011 and 2023 CAs) to PEM.",
+  "normalized_file": "normalized.pem",
+  "certificate_count": 8,
+  "sha256": "b36e4e890e9e6ef4d626de2d904bbc93134572f9b01751762b067480a049df69",
+  "generated_at_utc": "2026-12-03"
+}

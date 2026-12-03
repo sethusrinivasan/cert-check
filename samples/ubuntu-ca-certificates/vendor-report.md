@@ -6,8 +6,8 @@
 - **Source Artifact / Normalized File:** `/etc/ssl/certs/ca-certificates.crt` (bundle SHA-256: `9771e053d72ed372b627a1c9a30e5a0e1eca75b68a71ff4c9b42e887726cfde5`)
 - **Collection / Normalization Note:** Ubuntu/Debian system ca-certificates PEM bundle captured from host /etc/ssl/certs/ca-certificates.crt.
 - **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 01:43:05
-- **Report Generated Timestamp (UTC):** 2026-12-03T01:43:05.845141790+00:00
+- **Database Capture Timestamp (UTC):** 2026-12-03 02:05:14
+- **Report Generated Timestamp (UTC):** 2026-12-03T02:05:14.676873955+00:00
 - **Certificates Scanned:** 112 (Compliant: 108, Total Findings: 7)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=6 (3), High=0 (0), Medium=1 (1), Low=0 (0)
 

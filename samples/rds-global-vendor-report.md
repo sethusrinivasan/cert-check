@@ -6,8 +6,8 @@
 - **Source Artifact / Normalized File:** `rds-global-bundle.pem` (bundle SHA-256: `90a6f1a7978a1b1b096dca6c57511ca48d3b8cf052f8e704baf358f34ea2f21b`)
 - **Collection / Normalization Note:** Direct PEM download from the AWS RDS global trust store.
 - **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 01:43:05
-- **Report Generated Timestamp (UTC):** 2026-12-03T01:43:05.601558136+00:00
+- **Database Capture Timestamp (UTC):** 2026-12-03 02:05:14
+- **Report Generated Timestamp (UTC):** 2026-12-03T02:05:14.348041850+00:00
 - **Certificates Scanned:** 114 (Compliant: 114, Total Findings: 0)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=0 (0), High=0 (0), Medium=0 (0), Low=0 (0)
 

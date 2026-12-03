@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-03T01:43:03.665243094+00:00",
+  "generated_at": "2026-12-03T02:05:11.747418082+00:00",
   "is_partial": false,
   "completion_percent": 100.0,
   "source": "https://github.com/bottlerocket-os/bottlerocket",
   "source_kind": "sample-bottlerocket",
-  "source_captured_at": "2026-12-03 01:43:03",
+  "source_captured_at": "2026-12-03 02:05:11",
   "sources": [
     {
       "source": "https://github.com/bottlerocket-os/bottlerocket",
       "source_kind": "sample-bottlerocket",
-      "captured_at": "2026-12-03 01:43:03",
+      "captured_at": "2026-12-03 02:05:11",
       "certificate_count": 118
     }
   ],
@@ -24,16 +24,16 @@
     "last_run": {
       "id": 1,
       "status": "completed",
-      "started_at": "2026-12-03 01:43:03",
-      "last_checkpoint_at": "2026-12-03 01:43:03",
-      "completed_at": "2026-12-03 01:43:03",
-      "duration_ms": 222,
+      "started_at": "2026-12-03 02:05:11",
+      "last_checkpoint_at": "2026-12-03 02:05:11",
+      "completed_at": "2026-12-03 02:05:11",
+      "duration_ms": 301,
       "target_count": 118,
       "scanned": 118,
       "findings": 8,
       "errors": 0,
       "last_certificate_id": 118,
-      "certs_per_second": 531.53,
+      "certs_per_second": 392.03,
       "policy_summary": "min_rsa_bits=2048, trust_store=none, blocklist=policies/distrusted-cas.txt, lua_check=checks/deep-posture.lua, allow_revocation_unknown=true, fetch_external=false"
     }
   },

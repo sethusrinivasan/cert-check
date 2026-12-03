@@ -1,0 +1,343 @@
+{
+  "generated_at": "2026-12-03T02:05:12.814895617+00:00",
+  "is_partial": false,
+  "completion_percent": 100.0,
+  "source": "https://kdsintf.amd.com/vcek/v1/Milan/cert_chain",
+  "source_kind": "sample-hardware-attestation",
+  "source_captured_at": "2026-12-03 02:05:12",
+  "sources": [
+    {
+      "source": "https://kdsintf.amd.com/vcek/v1/Milan/cert_chain",
+      "source_kind": "sample-hardware-attestation",
+      "captured_at": "2026-12-03 02:05:12",
+      "certificate_count": 6
+    }
+  ],
+  "status": {
+    "imported": 6,
+    "scanned": 6,
+    "pending": 0,
+    "findings": 0,
+    "is_partial": false,
+    "completion_percent": 100.0,
+    "total_runs": 1,
+    "last_run": {
+      "id": 1,
+      "status": "completed",
+      "started_at": "2026-12-03 02:05:12",
+      "last_checkpoint_at": "2026-12-03 02:05:12",
+      "completed_at": "2026-12-03 02:05:12",
+      "duration_ms": 106,
+      "target_count": 6,
+      "scanned": 6,
+      "findings": 0,
+      "errors": 0,
+      "last_certificate_id": 6,
+      "certs_per_second": 56.6,
+      "policy_summary": "min_rsa_bits=2048, trust_store=none, blocklist=policies/distrusted-cas.txt, lua_check=checks/deep-posture.lua, allow_revocation_unknown=true, fetch_external=false"
+    }
+  },
+  "metrics": {
+    "severity_occurrences": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "affected_certificates_by_severity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "certificates": {
+      "total": 6,
+      "ca_count": 6,
+      "leaf_count": 0,
+      "self_issued_count": 4,
+      "unparseable_count": 0,
+      "compliant_count": 6
+    },
+    "expiry": {
+      "expired": 0,
+      "not_yet_valid": 0,
+      "expires_within_30_days": 0,
+      "expires_within_90_days": 0,
+      "valid_beyond_90_days": 6
+    },
+    "chain": {
+      "trusted_root": 0,
+      "chained_to_trust_store": 0,
+      "self_signed_unanchored": 4,
+      "chained_unanchored": 2,
+      "self_signed_untrusted": 0,
+      "chained_untrusted_root": 0,
+      "broken_chain": 0,
+      "pending_or_unparseable": 0
+    },
+    "key_algorithms": {
+      "ec-256": 1,
+      "rsa-2048": 1,
+      "rsa-4096": 4
+    },
+    "signature_algorithms": {
+      "ecdsaWithSHA256": 1,
+      "rsassaPss": 4,
+      "sha256WithRSAEncryption": 1
+    }
+  },
+  "finding_summary": [],
+  "certificates": [
+    {
+      "id": 1,
+      "label": "samples/hardware-attestation/normalized.pem",
+      "fingerprint_sha256": "67d303bd3905fd38db8b20e0793699870e7fa612eaad5dec358293fd8c0bac1b",
+      "spki_fingerprint_sha256": "42491669ccb851d627ea9846cd24eccbeb7de7c2a62740120fff88001d38ebb6",
+      "subject": "OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=SEV-Milan",
+      "issuer": "OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Milan",
+      "not_before": "Oct 22 18:24:20 2020 +00:00",
+      "not_after": "Oct 22 18:24:20 2045 +00:00",
+      "is_ca": true,
+      "self_issued": false,
+      "chain_status": "chained_unanchored",
+      "issuer_fingerprint_sha256": "69d063b45344d26a2e94e1f4210de49ef555308287d4c174445c95639a540bcd",
+      "chain_depth": 1,
+      "serial_number": "01:00:01",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1677,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-4096",
+      "key_size_bits": 4096,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.10",
+      "signature_algorithm_name": "rsassaPss",
+      "extension_oids": [
+        "2.5.29.14",
+        "2.5.29.35",
+        "2.5.29.19",
+        "2.5.29.15",
+        "2.5.29.31"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": 0,
+      "findings": []
+    },
+    {
+      "id": 2,
+      "label": "samples/hardware-attestation/normalized.pem",
+      "fingerprint_sha256": "69d063b45344d26a2e94e1f4210de49ef555308287d4c174445c95639a540bcd",
+      "spki_fingerprint_sha256": "9f056bee44377e29308cb5ffa895bdfb62d18881fa6bed8d6f075b0204089cb9",
+      "subject": "OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Milan",
+      "issuer": "OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Milan",
+      "not_before": "Oct 22 17:23:05 2020 +00:00",
+      "not_after": "Oct 22 17:23:05 2045 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "69d063b45344d26a2e94e1f4210de49ef555308287d4c174445c95639a540bcd",
+      "chain_depth": 0,
+      "serial_number": "01:00:00",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1639,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-4096",
+      "key_size_bits": 4096,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.10",
+      "signature_algorithm_name": "rsassaPss",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.14",
+        "2.5.29.19",
+        "2.5.29.31"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 3,
+      "label": "samples/hardware-attestation/normalized.pem",
+      "fingerprint_sha256": "5464738c1546aed5f2cecf1dc98c5c960a92e8913238a61711bc90ec6e828521",
+      "spki_fingerprint_sha256": "0324d55bcd48ba877a8fd87c0e1b4934dec8448e3807a24384a34dc6a6c9ebb8",
+      "subject": "OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=SEV-Genoa",
+      "issuer": "OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Genoa",
+      "not_before": "Oct 31 13:33:48 2022 +00:00",
+      "not_after": "Oct 31 13:33:48 2047 +00:00",
+      "is_ca": true,
+      "self_issued": false,
+      "chain_status": "chained_unanchored",
+      "issuer_fingerprint_sha256": "4c6598d19c18719c5dfd4a7d335f674e5bfe1d8f800cea2cf270c10d103db2f1",
+      "chain_depth": 1,
+      "serial_number": "02:00:02",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1677,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-4096",
+      "key_size_bits": 4096,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.10",
+      "signature_algorithm_name": "rsassaPss",
+      "extension_oids": [
+        "2.5.29.14",
+        "2.5.29.35",
+        "2.5.29.19",
+        "2.5.29.15",
+        "2.5.29.31"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": 0,
+      "findings": []
+    },
+    {
+      "id": 4,
+      "label": "samples/hardware-attestation/normalized.pem",
+      "fingerprint_sha256": "4c6598d19c18719c5dfd4a7d335f674e5bfe1d8f800cea2cf270c10d103db2f1",
+      "spki_fingerprint_sha256": "429a69c9422aa258ee4d8db5fcda9c6470ef15f8cd5a9cebd6cbc7d90b863831",
+      "subject": "OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Genoa",
+      "issuer": "OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Genoa",
+      "not_before": "Jan 26 15:34:37 2022 +00:00",
+      "not_after": "Jan 26 15:34:37 2047 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "4c6598d19c18719c5dfd4a7d335f674e5bfe1d8f800cea2cf270c10d103db2f1",
+      "chain_depth": 0,
+      "serial_number": "02:00:00",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1639,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-4096",
+      "key_size_bits": 4096,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.10",
+      "signature_algorithm_name": "rsassaPss",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.14",
+        "2.5.29.19",
+        "2.5.29.31"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 5,
+      "label": "samples/hardware-attestation/normalized.pem",
+      "fingerprint_sha256": "63ece914e54dd87915f34033c85af4c0696ba1512f8add66ced738331207b546",
+      "spki_fingerprint_sha256": "4b185b7783d792f902cd960cd1c9417977d88d3077b16bc9ebdcef7313f2e29e",
+      "subject": "CN=Yubico PIV Root CA Serial 263751",
+      "issuer": "CN=Yubico PIV Root CA Serial 263751",
+      "not_before": "Mar 14 00:00:00 2016 +00:00",
+      "not_after": "Apr 17 00:00:00 2052 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "63ece914e54dd87915f34033c85af4c0696ba1512f8add66ced738331207b546",
+      "chain_depth": 0,
+      "serial_number": "04:06:47",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 795,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.14",
+        "2.5.29.19",
+        "2.5.29.15"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": 1,
+      "findings": []
+    },
+    {
+      "id": 6,
+      "label": "samples/hardware-attestation/normalized.pem",
+      "fingerprint_sha256": "44a0196b2b99f889b8e149e95b807a350e7424964399e885a7cbb8ccfab674d3",
+      "spki_fingerprint_sha256": "a0af031289f5d5d4132f9186068a7fc13628633ba235777472e29b6b6c67a49e",
+      "subject": "CN=Intel SGX Root CA, O=Intel Corporation, L=Santa Clara, ST=CA, C=US",
+      "issuer": "CN=Intel SGX Root CA, O=Intel Corporation, L=Santa Clara, ST=CA, C=US",
+      "not_before": "May 21 10:45:10 2018 +00:00",
+      "not_after": "Dec 31 23:59:59 2049 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "44a0196b2b99f889b8e149e95b807a350e7424964399e885a7cbb8ccfab674d3",
+      "chain_depth": 0,
+      "serial_number": "22:65:0c:d6:5a:9d:34:89:f3:83:b4:95:52:bf:50:1b:39:27:06:ac",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 659,
+      "key_algorithm": "1.2.840.10045.2.1",
+      "key_algorithm_name": "ec-256",
+      "key_size_bits": 256,
+      "rsa_exponent": null,
+      "signature_algorithm": "1.2.840.10045.4.3.2",
+      "signature_algorithm_name": "ecdsaWithSHA256",
+      "extension_oids": [
+        "2.5.29.35",
+        "2.5.29.31",
+        "2.5.29.14",
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": 1,
+      "findings": []
+    }
+  ]
+}

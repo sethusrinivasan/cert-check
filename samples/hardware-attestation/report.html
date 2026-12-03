@@ -1,0 +1,279 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>cert-check security report</title>
+<style>
+:root{--bg:#f6f8fa;--panel:#fff;--line:#d0d7de;--ink:#1f2328;--muted:#656d76;--critical:#cf222e;--high:#bc4c00;--medium:#9a6700;--low:#0969da;--ok:#1a7f37}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:1500px;margin:auto;padding:24px}
+h1{margin:0 0 4px;font-size:28px}h2{margin:0 0 14px;font-size:20px}h3{margin:0 0 8px;font-size:15px}.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;margin:18px 0;box-shadow:0 1px 2px #1f23280a}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:18px 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}.card strong{display:block;font-size:24px}.card span{color:var(--muted)}
+.critical{color:var(--critical)}.high{color:var(--high)}.medium{color:var(--medium)}.low{color:var(--low)}.ok{color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}th{background:#f6f8fa;position:sticky;top:0;cursor:pointer;white-space:nowrap}tr:hover{background:#f6f8fa}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}code{background:#eff1f3;padding:2px 4px;border-radius:4px}.table-wrap{overflow:auto;max-height:720px;border:1px solid var(--line);border-radius:6px}
+.finding{border-left:4px solid var(--medium);padding:8px 12px;margin:8px 0;background:#f6f8fa}.finding.high{border-color:var(--high)}.finding.critical{border-color:var(--critical)}.finding.low{border-color:var(--low)}details{margin:8px 0}summary{cursor:pointer;font-weight:600;padding:5px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.kv{margin:4px 0}.kv b{display:inline-block;min-width:145px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.toolbar input,.toolbar select{padding:7px;border:1px solid var(--line);border-radius:6px;background:white}pre{white-space:pre-wrap;background:#f6f8fa;padding:10px;overflow:auto}
+.header-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px}.btn-row{display:flex;flex-wrap:wrap;gap:8px}.btn{background:#0969da;color:#fff;border:1px solid #0969da;border-radius:6px;padding:7px 12px;font-size:13px;cursor:pointer;font-weight:500}.btn:hover{opacity:.9}.btn-secondary{background:#fff;color:var(--ink);border-color:var(--line)}
+dialog{border:1px solid var(--line);border-radius:8px;max-width:960px;width:92vw;padding:18px}dialog::backdrop{background:rgba(31,35,40,.45)}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap}.md-box{width:100%;height:62vh;font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;padding:10px;border:1px solid var(--line);border-radius:6px;background:#f6f8fa;color:var(--ink)}@media(max-width:700px){main{padding:12px}.panel{padding:12px}}
+</style></head><body><main><header class="header-bar"><div><h1>Certificate security report</h1><div class="muted">Generated 2026-12-03T02:05:12.817508261+00:00</div><div class="muted">Source: <a href="https://kdsintf.amd.com/vcek/v1/Milan/cert_chain" target="_blank" rel="noopener noreferrer">https://kdsintf.amd.com/vcek/v1/Milan/cert_chain</a> · kind: sample-hardware-attestation · captured: 2026-12-03 02:05:12</div></div><div class="btn-row"><button type="button" class="btn" id="copy-md-btn" onclick="copyMarkdownReport(this)">Copy report as Markdown</button><button type="button" class="btn btn-secondary" onclick="previewMarkdownReport()">Preview Markdown</button><button type="button" class="btn btn-secondary" onclick="downloadMarkdownReport()">Download .md</button></div></header>
+<section class="cards"><div class="card"><strong>6</strong><span>Imported</span></div><div class="card"><strong>6</strong><span>Scanned</span></div><div class="card"><strong>6</strong><span>Compliant</span></div><div class="card"><strong>0</strong><span>Findings</span></div><div class="card"><strong>0</strong><span>Pending</span></div><div class="card"><strong>0</strong><span>Unique rules</span></div><div class="card"><strong>106 ms</strong><span>Last scan</span></div></section><section class="panel"><h2>Posture metrics</h2><div class="grid">
+<div><h3>Findings by severity</h3><div class="kv"><b>Critical</b><span class="critical">0 occurrences (0 certs)</span></div><div class="kv"><b>High</b><span class="high">0 occurrences (0 certs)</span></div><div class="kv"><b>Medium</b><span class="medium">0 occurrences (0 certs)</span></div><div class="kv"><b>Low</b><span class="low">0 occurrences (0 certs)</span></div></div>
+<div><h3>Validity horizon</h3><div class="kv"><b>Expired</b>0</div><div class="kv"><b>Not yet valid</b>0</div><div class="kv"><b>&le; 30 days</b>0</div><div class="kv"><b>31–90 days</b>0</div><div class="kv"><b>&gt; 90 days</b>6</div></div>
+<div><h3>Trust-chain posture</h3><div class="kv"><b>Trusted root</b>0</div><div class="kv"><b>Chained (store)</b>0</div><div class="kv"><b>Self-signed (unanchored)</b>4</div><div class="kv"><b>Chained (unanchored)</b>2</div><div class="kv"><b>Untrusted</b>0</div><div class="kv"><b>Broken chain</b>0</div></div>
+<div><h3>Algorithms</h3><div class="kv"><b>Keys</b>ec-256: 1, rsa-2048: 1, rsa-4096: 4</div><div class="kv"><b>Signatures</b>ecdsaWithSHA256: 1, rsassaPss: 4, sha256WithRSAEncryption: 1</div></div>
+</div></section><section class="panel"><h2>Executive summary</h2><p class="ok"><strong>No findings recorded.</strong></p></section><section class="panel"><h2>Certificate inventory</h2>
+<div class="toolbar"><input id="cert-filter" placeholder="Filter subject, issuer, fingerprint..." oninput="filterCertificates()"><select id="severity-filter" onchange="filterCertificates()"><option value="">All severities</option><option>critical</option><option>high</option><option>medium</option><option>low</option><option>none</option></select><select id="chain-filter" onchange="filterCertificates()"><option value="">All chain states</option><option>trusted_root</option><option>chained_to_trust_store</option><option>self_signed_unanchored</option><option>chained_unanchored</option><option>self_signed_untrusted</option><option>chained_untrusted_root</option><option>broken_chain</option></select></div>
+<div class="table-wrap"><table id="certificates"><thead><tr><th data-type="number">ID</th><th data-type="text">Subject</th><th data-type="text">Issuer</th><th data-type="date">Validity</th><th data-type="text">Key</th><th data-type="text">Signature</th><th data-type="text">Chain</th><th data-type="text">CA</th><th data-type="number">Findings</th><th>Technical details</th></tr></thead><tbody><tr data-severity="none" data-chain="chained_unanchored" data-search="OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=SEV-Milan OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Milan 67d303bd3905fd38db8b20e0793699870e7fa612eaad5dec358293fd8c0bac1b 42491669ccb851d627ea9846cd24eccbeb7de7c2a62740120fff88001d38ebb6"><td>1</td><td>OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=SEV-Milan</td><td>OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Milan</td><td data-sort="Oct 22 18:24:20 2045 +00:00"><span>Oct 22 18:24:20 2020 +00:00</span><br><span class="muted">to Oct 22 18:24:20 2045 +00:00</span></td><td>rsa-4096</td><td><code>rsassaPss</code></td><td><code>chained_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">67d303bd3905fd38db8b20e0793699870e7fa612eaad5dec358293fd8c0bac1b</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">42491669ccb851d627ea9846cd24eccbeb7de7c2a62740120fff88001d38ebb6</span></div><div class="kv"><b>Issuer FP</b><span class="mono">69d063b45344d26a2e94e1f4210de49ef555308287d4c174445c95639a540bcd</span></div><div class="kv"><b>Serial</b><span class="mono">01:00:01</span></div><div class="kv"><b>Validity</b>Oct 22 18:24:20 2020 +00:00 to Oct 22 18:24:20 2045 +00:00</div><div class="kv"><b>DER size</b>1677 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>0</div><div class="kv"><b>Extensions</b>2.5.29.14, 2.5.29.35, 2.5.29.19, 2.5.29.15, 2.5.29.31</div><div class="kv"><b>Critical extensions</b>2.5.29.19, 2.5.29.15</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>key_cert_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 1,
+  &quot;label&quot;: &quot;samples/hardware-attestation/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;67d303bd3905fd38db8b20e0793699870e7fa612eaad5dec358293fd8c0bac1b&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;42491669ccb851d627ea9846cd24eccbeb7de7c2a62740120fff88001d38ebb6&quot;,
+  &quot;subject&quot;: &quot;OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=SEV-Milan&quot;,
+  &quot;issuer&quot;: &quot;OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Milan&quot;,
+  &quot;not_before&quot;: &quot;Oct 22 18:24:20 2020 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Oct 22 18:24:20 2045 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: false,
+  &quot;chain_status&quot;: &quot;chained_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;69d063b45344d26a2e94e1f4210de49ef555308287d4c174445c95639a540bcd&quot;,
+  &quot;chain_depth&quot;: 1,
+  &quot;serial_number&quot;: &quot;01:00:01&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1677,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-4096&quot;,
+  &quot;key_size_bits&quot;: 4096,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.10&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;rsassaPss&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.14&quot;,
+    &quot;2.5.29.35&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.31&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;key_cert_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: 0,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Milan OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Milan 69d063b45344d26a2e94e1f4210de49ef555308287d4c174445c95639a540bcd 9f056bee44377e29308cb5ffa895bdfb62d18881fa6bed8d6f075b0204089cb9"><td>2</td><td>OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Milan</td><td>OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Milan</td><td data-sort="Oct 22 17:23:05 2045 +00:00"><span>Oct 22 17:23:05 2020 +00:00</span><br><span class="muted">to Oct 22 17:23:05 2045 +00:00</span></td><td>rsa-4096</td><td><code>rsassaPss</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">69d063b45344d26a2e94e1f4210de49ef555308287d4c174445c95639a540bcd</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">9f056bee44377e29308cb5ffa895bdfb62d18881fa6bed8d6f075b0204089cb9</span></div><div class="kv"><b>Issuer FP</b><span class="mono">69d063b45344d26a2e94e1f4210de49ef555308287d4c174445c95639a540bcd</span></div><div class="kv"><b>Serial</b><span class="mono">01:00:00</span></div><div class="kv"><b>Validity</b>Oct 22 17:23:05 2020 +00:00 to Oct 22 17:23:05 2045 +00:00</div><div class="kv"><b>DER size</b>1639 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 2.5.29.14, 2.5.29.19, 2.5.29.31</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 2,
+  &quot;label&quot;: &quot;samples/hardware-attestation/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;69d063b45344d26a2e94e1f4210de49ef555308287d4c174445c95639a540bcd&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;9f056bee44377e29308cb5ffa895bdfb62d18881fa6bed8d6f075b0204089cb9&quot;,
+  &quot;subject&quot;: &quot;OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Milan&quot;,
+  &quot;issuer&quot;: &quot;OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Milan&quot;,
+  &quot;not_before&quot;: &quot;Oct 22 17:23:05 2020 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Oct 22 17:23:05 2045 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;69d063b45344d26a2e94e1f4210de49ef555308287d4c174445c95639a540bcd&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;01:00:00&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1639,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-4096&quot;,
+  &quot;key_size_bits&quot;: 4096,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.10&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;rsassaPss&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.14&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.31&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="chained_unanchored" data-search="OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=SEV-Genoa OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Genoa 5464738c1546aed5f2cecf1dc98c5c960a92e8913238a61711bc90ec6e828521 0324d55bcd48ba877a8fd87c0e1b4934dec8448e3807a24384a34dc6a6c9ebb8"><td>3</td><td>OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=SEV-Genoa</td><td>OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Genoa</td><td data-sort="Oct 31 13:33:48 2047 +00:00"><span>Oct 31 13:33:48 2022 +00:00</span><br><span class="muted">to Oct 31 13:33:48 2047 +00:00</span></td><td>rsa-4096</td><td><code>rsassaPss</code></td><td><code>chained_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">5464738c1546aed5f2cecf1dc98c5c960a92e8913238a61711bc90ec6e828521</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">0324d55bcd48ba877a8fd87c0e1b4934dec8448e3807a24384a34dc6a6c9ebb8</span></div><div class="kv"><b>Issuer FP</b><span class="mono">4c6598d19c18719c5dfd4a7d335f674e5bfe1d8f800cea2cf270c10d103db2f1</span></div><div class="kv"><b>Serial</b><span class="mono">02:00:02</span></div><div class="kv"><b>Validity</b>Oct 31 13:33:48 2022 +00:00 to Oct 31 13:33:48 2047 +00:00</div><div class="kv"><b>DER size</b>1677 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>0</div><div class="kv"><b>Extensions</b>2.5.29.14, 2.5.29.35, 2.5.29.19, 2.5.29.15, 2.5.29.31</div><div class="kv"><b>Critical extensions</b>2.5.29.19, 2.5.29.15</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>key_cert_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 3,
+  &quot;label&quot;: &quot;samples/hardware-attestation/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;5464738c1546aed5f2cecf1dc98c5c960a92e8913238a61711bc90ec6e828521&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;0324d55bcd48ba877a8fd87c0e1b4934dec8448e3807a24384a34dc6a6c9ebb8&quot;,
+  &quot;subject&quot;: &quot;OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=SEV-Genoa&quot;,
+  &quot;issuer&quot;: &quot;OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Genoa&quot;,
+  &quot;not_before&quot;: &quot;Oct 31 13:33:48 2022 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Oct 31 13:33:48 2047 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: false,
+  &quot;chain_status&quot;: &quot;chained_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;4c6598d19c18719c5dfd4a7d335f674e5bfe1d8f800cea2cf270c10d103db2f1&quot;,
+  &quot;chain_depth&quot;: 1,
+  &quot;serial_number&quot;: &quot;02:00:02&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1677,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-4096&quot;,
+  &quot;key_size_bits&quot;: 4096,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.10&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;rsassaPss&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.14&quot;,
+    &quot;2.5.29.35&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.31&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;key_cert_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: 0,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Genoa OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Genoa 4c6598d19c18719c5dfd4a7d335f674e5bfe1d8f800cea2cf270c10d103db2f1 429a69c9422aa258ee4d8db5fcda9c6470ef15f8cd5a9cebd6cbc7d90b863831"><td>4</td><td>OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Genoa</td><td>OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Genoa</td><td data-sort="Jan 26 15:34:37 2047 +00:00"><span>Jan 26 15:34:37 2022 +00:00</span><br><span class="muted">to Jan 26 15:34:37 2047 +00:00</span></td><td>rsa-4096</td><td><code>rsassaPss</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">4c6598d19c18719c5dfd4a7d335f674e5bfe1d8f800cea2cf270c10d103db2f1</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">429a69c9422aa258ee4d8db5fcda9c6470ef15f8cd5a9cebd6cbc7d90b863831</span></div><div class="kv"><b>Issuer FP</b><span class="mono">4c6598d19c18719c5dfd4a7d335f674e5bfe1d8f800cea2cf270c10d103db2f1</span></div><div class="kv"><b>Serial</b><span class="mono">02:00:00</span></div><div class="kv"><b>Validity</b>Jan 26 15:34:37 2022 +00:00 to Jan 26 15:34:37 2047 +00:00</div><div class="kv"><b>DER size</b>1639 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 2.5.29.14, 2.5.29.19, 2.5.29.31</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 4,
+  &quot;label&quot;: &quot;samples/hardware-attestation/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;4c6598d19c18719c5dfd4a7d335f674e5bfe1d8f800cea2cf270c10d103db2f1&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;429a69c9422aa258ee4d8db5fcda9c6470ef15f8cd5a9cebd6cbc7d90b863831&quot;,
+  &quot;subject&quot;: &quot;OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Genoa&quot;,
+  &quot;issuer&quot;: &quot;OU=Engineering, C=US, L=Santa Clara, ST=CA, O=Advanced Micro Devices, CN=ARK-Genoa&quot;,
+  &quot;not_before&quot;: &quot;Jan 26 15:34:37 2022 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jan 26 15:34:37 2047 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;4c6598d19c18719c5dfd4a7d335f674e5bfe1d8f800cea2cf270c10d103db2f1&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;02:00:00&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1639,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-4096&quot;,
+  &quot;key_size_bits&quot;: 4096,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.10&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;rsassaPss&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.14&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.31&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="CN=Yubico PIV Root CA Serial 263751 CN=Yubico PIV Root CA Serial 263751 63ece914e54dd87915f34033c85af4c0696ba1512f8add66ced738331207b546 4b185b7783d792f902cd960cd1c9417977d88d3077b16bc9ebdcef7313f2e29e"><td>5</td><td>CN=Yubico PIV Root CA Serial 263751</td><td>CN=Yubico PIV Root CA Serial 263751</td><td data-sort="Apr 17 00:00:00 2052 +00:00"><span>Mar 14 00:00:00 2016 +00:00</span><br><span class="muted">to Apr 17 00:00:00 2052 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">63ece914e54dd87915f34033c85af4c0696ba1512f8add66ced738331207b546</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">4b185b7783d792f902cd960cd1c9417977d88d3077b16bc9ebdcef7313f2e29e</span></div><div class="kv"><b>Issuer FP</b><span class="mono">63ece914e54dd87915f34033c85af4c0696ba1512f8add66ced738331207b546</span></div><div class="kv"><b>Serial</b><span class="mono">04:06:47</span></div><div class="kv"><b>Validity</b>Mar 14 00:00:00 2016 +00:00 to Apr 17 00:00:00 2052 +00:00</div><div class="kv"><b>DER size</b>795 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>1</div><div class="kv"><b>Extensions</b>2.5.29.14, 2.5.29.19, 2.5.29.15</div><div class="kv"><b>Critical extensions</b>2.5.29.15</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 5,
+  &quot;label&quot;: &quot;samples/hardware-attestation/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;63ece914e54dd87915f34033c85af4c0696ba1512f8add66ced738331207b546&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;4b185b7783d792f902cd960cd1c9417977d88d3077b16bc9ebdcef7313f2e29e&quot;,
+  &quot;subject&quot;: &quot;CN=Yubico PIV Root CA Serial 263751&quot;,
+  &quot;issuer&quot;: &quot;CN=Yubico PIV Root CA Serial 263751&quot;,
+  &quot;not_before&quot;: &quot;Mar 14 00:00:00 2016 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Apr 17 00:00:00 2052 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;63ece914e54dd87915f34033c85af4c0696ba1512f8add66ced738331207b546&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;04:06:47&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 795,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.14&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: 1,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="CN=Intel SGX Root CA, O=Intel Corporation, L=Santa Clara, ST=CA, C=US CN=Intel SGX Root CA, O=Intel Corporation, L=Santa Clara, ST=CA, C=US 44a0196b2b99f889b8e149e95b807a350e7424964399e885a7cbb8ccfab674d3 a0af031289f5d5d4132f9186068a7fc13628633ba235777472e29b6b6c67a49e"><td>6</td><td>CN=Intel SGX Root CA, O=Intel Corporation, L=Santa Clara, ST=CA, C=US</td><td>CN=Intel SGX Root CA, O=Intel Corporation, L=Santa Clara, ST=CA, C=US</td><td data-sort="Dec 31 23:59:59 2049 +00:00"><span>May 21 10:45:10 2018 +00:00</span><br><span class="muted">to Dec 31 23:59:59 2049 +00:00</span></td><td>ec-256</td><td><code>ecdsaWithSHA256</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">44a0196b2b99f889b8e149e95b807a350e7424964399e885a7cbb8ccfab674d3</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">a0af031289f5d5d4132f9186068a7fc13628633ba235777472e29b6b6c67a49e</span></div><div class="kv"><b>Issuer FP</b><span class="mono">44a0196b2b99f889b8e149e95b807a350e7424964399e885a7cbb8ccfab674d3</span></div><div class="kv"><b>Serial</b><span class="mono">22:65:0c:d6:5a:9d:34:89:f3:83:b4:95:52:bf:50:1b:39:27:06:ac</span></div><div class="kv"><b>Validity</b>May 21 10:45:10 2018 +00:00 to Dec 31 23:59:59 2049 +00:00</div><div class="kv"><b>DER size</b>659 bytes</div><div class="kv"><b>RSA exponent</b>n/a</div><div class="kv"><b>Path length</b>1</div><div class="kv"><b>Extensions</b>2.5.29.35, 2.5.29.31, 2.5.29.14, 2.5.29.15, 2.5.29.19</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 6,
+  &quot;label&quot;: &quot;samples/hardware-attestation/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;44a0196b2b99f889b8e149e95b807a350e7424964399e885a7cbb8ccfab674d3&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;a0af031289f5d5d4132f9186068a7fc13628633ba235777472e29b6b6c67a49e&quot;,
+  &quot;subject&quot;: &quot;CN=Intel SGX Root CA, O=Intel Corporation, L=Santa Clara, ST=CA, C=US&quot;,
+  &quot;issuer&quot;: &quot;CN=Intel SGX Root CA, O=Intel Corporation, L=Santa Clara, ST=CA, C=US&quot;,
+  &quot;not_before&quot;: &quot;May 21 10:45:10 2018 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Dec 31 23:59:59 2049 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;44a0196b2b99f889b8e149e95b807a350e7424964399e885a7cbb8ccfab674d3&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;22:65:0c:d6:5a:9d:34:89:f3:83:b4:95:52:bf:50:1b:39:27:06:ac&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 659,
+  &quot;key_algorithm&quot;: &quot;1.2.840.10045.2.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;ec-256&quot;,
+  &quot;key_size_bits&quot;: 256,
+  &quot;rsa_exponent&quot;: null,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.10045.4.3.2&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;ecdsaWithSHA256&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.35&quot;,
+    &quot;2.5.29.31&quot;,
+    &quot;2.5.29.14&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: 1,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr></tbody></table></div></section><footer class="muted">Click table headers to sort. Use the filter, severity, and chain selectors, then expand technical details as needed.</footer>
+<dialog id="md-dialog"><div class="modal-head"><strong>Markdown Report (Ready for AWS / Vendor Disclosure)</strong><div class="btn-row"><button type="button" class="btn" id="md-dialog-copy" onclick="copyMarkdownReport(this)">Copy to clipboard</button><button type="button" class="btn btn-secondary" onclick="downloadMarkdownReport()">Download .md</button><button type="button" class="btn btn-secondary" onclick="document.getElementById('md-dialog').close()">Close</button></div></div><textarea id="md-dialog-text" class="md-box" readonly></textarea></dialog>
+<script id="report-markdown" type="application/json">"# Certificate & Trust-Store Security Report\n\n## 1. Source Provenance & Scan Summary\n- **Primary Source:** `https://kdsintf.amd.com/vcek/v1/Milan/cert_chain` (`sample-hardware-attestation`)\n- **Captured (UTC):** 2026-12-03 02:05:12\n- **Report Generated (UTC):** 2026-12-03T02:05:12.817508261+00:00\n- **Inventory Scanned:** 6 / 6 (Compliant: 6, Total Findings: 0, Pending: 0)\n- **Severity Breakdown (Occurrences / Affected Certs):** Critical=0 (0), High=0 (0), Medium=0 (0), Low=0 (0)\n\n## 2. Executive Finding Summary\nNo security or policy findings were detected in this scan.\n\n## 3. Affected Certificates & Technical Evidence (0)\nAll scanned certificates passed without findings.\n\n---\nGenerated by `cert-check`."</script>
+<script>
+const REPORT_MARKDOWN = JSON.parse(document.getElementById('report-markdown').textContent);
+function fallbackCopy(text){const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.left='-9999px';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){ok=false;}document.body.removeChild(ta);return ok;}
+async function copyMarkdownReport(btn){let ok=false;if(navigator.clipboard&&window.isSecureContext){try{await navigator.clipboard.writeText(REPORT_MARKDOWN);ok=true;}catch(_){ok=false;}}if(!ok){ok=fallbackCopy(REPORT_MARKDOWN);}const orig=btn.textContent;btn.textContent=ok?'Copied Markdown!':'Open Preview to copy';if(!ok){previewMarkdownReport();}setTimeout(()=>{btn.textContent=orig;},2200);}
+function previewMarkdownReport(){const dlg=document.getElementById('md-dialog');const ta=document.getElementById('md-dialog-text');ta.value=REPORT_MARKDOWN;if(typeof dlg.showModal==='function'){dlg.showModal();ta.focus();ta.select();}else{window.prompt('Copy Markdown report:',REPORT_MARKDOWN);}}
+function downloadMarkdownReport(){const blob=new Blob([REPORT_MARKDOWN+'\n'],{type:'text/markdown;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='cert-check-report.md';document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);}
+function severityRank(v){return ({critical:0,high:1,medium:2,low:3,none:4})[v]??5}
+function filterCertificates(){const q=document.getElementById('cert-filter').value.toLowerCase(),s=document.getElementById('severity-filter').value,c=document.getElementById('chain-filter').value;document.querySelectorAll('#certificates tbody tr').forEach(r=>{r.hidden=(q&&!r.dataset.search.toLowerCase().includes(q))||(s&&r.dataset.severity!==s)||(c&&r.dataset.chain!==c)})}
+document.querySelectorAll('table').forEach(table=>table.querySelectorAll('th[data-type]').forEach((th,i)=>th.addEventListener('click',()=>{const body=table.tBodies[0],rows=[...body.rows],type=th.dataset.type,dir=th.dataset.dir==='asc'?'desc':'asc';th.dataset.dir=dir;rows.sort((a,b)=>{let x=a.cells[i].dataset.sort||a.cells[i].innerText.trim(),y=b.cells[i].dataset.sort||b.cells[i].innerText.trim();if(type==='number'){x=Number(x)||0;y=Number(y)||0}else if(type==='severity'){x=severityRank(x.toLowerCase());y=severityRank(y.toLowerCase())}else{x=x.toLowerCase();y=y.toLowerCase()}return (x>y?1:x<y?-1:0)*(dir==='asc'?1:-1)});rows.forEach(r=>body.appendChild(r))})));
+</script></main></body></html>

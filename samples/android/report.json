@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-03T01:43:02.852218476+00:00",
+  "generated_at": "2026-12-03T02:05:10.707257866+00:00",
   "is_partial": false,
   "completion_percent": 100.0,
   "source": "https://android.googlesource.com/platform/system/ca-certificates/+archive/refs/heads/main/files.tar.gz",
   "source_kind": "sample-android",
-  "source_captured_at": "2026-12-03 01:43:02",
+  "source_captured_at": "2026-12-03 02:05:10",
   "sources": [
     {
       "source": "https://android.googlesource.com/platform/system/ca-certificates/+archive/refs/heads/main/files.tar.gz",
       "source_kind": "sample-android",
-      "captured_at": "2026-12-03 01:43:02",
+      "captured_at": "2026-12-03 02:05:10",
       "certificate_count": 149
     }
   ],
@@ -24,16 +24,16 @@
     "last_run": {
       "id": 1,
       "status": "completed",
-      "started_at": "2026-12-03 01:43:02",
-      "last_checkpoint_at": "2026-12-03 01:43:02",
-      "completed_at": "2026-12-03 01:43:02",
-      "duration_ms": 222,
+      "started_at": "2026-12-03 02:05:10",
+      "last_checkpoint_at": "2026-12-03 02:05:10",
+      "completed_at": "2026-12-03 02:05:10",
+      "duration_ms": 316,
       "target_count": 149,
       "scanned": 149,
       "findings": 70,
       "errors": 0,
       "last_certificate_id": 149,
-      "certs_per_second": 671.17,
+      "certs_per_second": 471.52,
       "policy_summary": "min_rsa_bits=2048, trust_store=none, blocklist=policies/distrusted-cas.txt, lua_check=checks/deep-posture.lua, allow_revocation_unknown=true, fetch_external=false"
     }
   },

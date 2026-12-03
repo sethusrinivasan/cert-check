@@ -6,8 +6,8 @@
 - **Source Artifact / Normalized File:** `endpoint-status.json` (bundle SHA-256: `896afe4f37712fbed59c3e3dc2a87666c6164aa4df501cf0bc8522b30bdee02e`)
 - **Collection / Normalization Note:** Live TLS certificate chains (leaf + served intermediates) collected via TLS SNI handshake from 99/100 major US corporate HTTPS endpoints.
 - **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 01:43:05
-- **Report Generated Timestamp (UTC):** 2026-12-03T01:43:06.137585122+00:00
+- **Database Capture Timestamp (UTC):** 2026-12-03 02:05:14
+- **Report Generated Timestamp (UTC):** 2026-12-03T02:05:15.097458543+00:00
 - **Certificates Scanned:** 148 (Compliant: 139, Total Findings: 9)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=0 (0), High=9 (9), Medium=0 (0), Low=0 (0)
 

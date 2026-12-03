@@ -1,0 +1,542 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>cert-check security report</title>
+<style>
+:root{--bg:#f6f8fa;--panel:#fff;--line:#d0d7de;--ink:#1f2328;--muted:#656d76;--critical:#cf222e;--high:#bc4c00;--medium:#9a6700;--low:#0969da;--ok:#1a7f37}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:1500px;margin:auto;padding:24px}
+h1{margin:0 0 4px;font-size:28px}h2{margin:0 0 14px;font-size:20px}h3{margin:0 0 8px;font-size:15px}.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;margin:18px 0;box-shadow:0 1px 2px #1f23280a}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:18px 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}.card strong{display:block;font-size:24px}.card span{color:var(--muted)}
+.critical{color:var(--critical)}.high{color:var(--high)}.medium{color:var(--medium)}.low{color:var(--low)}.ok{color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}th{background:#f6f8fa;position:sticky;top:0;cursor:pointer;white-space:nowrap}tr:hover{background:#f6f8fa}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}code{background:#eff1f3;padding:2px 4px;border-radius:4px}.table-wrap{overflow:auto;max-height:720px;border:1px solid var(--line);border-radius:6px}
+.finding{border-left:4px solid var(--medium);padding:8px 12px;margin:8px 0;background:#f6f8fa}.finding.high{border-color:var(--high)}.finding.critical{border-color:var(--critical)}.finding.low{border-color:var(--low)}details{margin:8px 0}summary{cursor:pointer;font-weight:600;padding:5px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.kv{margin:4px 0}.kv b{display:inline-block;min-width:145px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.toolbar input,.toolbar select{padding:7px;border:1px solid var(--line);border-radius:6px;background:white}pre{white-space:pre-wrap;background:#f6f8fa;padding:10px;overflow:auto}
+.header-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px}.btn-row{display:flex;flex-wrap:wrap;gap:8px}.btn{background:#0969da;color:#fff;border:1px solid #0969da;border-radius:6px;padding:7px 12px;font-size:13px;cursor:pointer;font-weight:500}.btn:hover{opacity:.9}.btn-secondary{background:#fff;color:var(--ink);border-color:var(--line)}
+dialog{border:1px solid var(--line);border-radius:8px;max-width:960px;width:92vw;padding:18px}dialog::backdrop{background:rgba(31,35,40,.45)}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap}.md-box{width:100%;height:62vh;font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;padding:10px;border:1px solid var(--line);border-radius:6px;background:#f6f8fa;color:var(--ink)}@media(max-width:700px){main{padding:12px}.panel{padding:12px}}
+</style></head><body><main><header class="header-bar"><div><h1>Certificate security report</h1><div class="muted">Generated 2026-12-03T02:05:14.702409915+00:00</div><div class="muted">Source: <a href="https://github.com/microsoft/secureboot_objects" target="_blank" rel="noopener noreferrer">https://github.com/microsoft/secureboot_objects</a> · kind: sample-uefi-secure-boot · captured: 2026-12-03 02:05:14</div></div><div class="btn-row"><button type="button" class="btn" id="copy-md-btn" onclick="copyMarkdownReport(this)">Copy report as Markdown</button><button type="button" class="btn btn-secondary" onclick="previewMarkdownReport()">Preview Markdown</button><button type="button" class="btn btn-secondary" onclick="downloadMarkdownReport()">Download .md</button></div></header>
+<section class="cards"><div class="card"><strong>8</strong><span>Imported</span></div><div class="card"><strong>8</strong><span>Scanned</span></div><div class="card"><strong>0</strong><span>Compliant</span></div><div class="card"><strong>13</strong><span>Findings</span></div><div class="card"><strong>0</strong><span>Pending</span></div><div class="card"><strong>4</strong><span>Unique rules</span></div><div class="card"><strong>3 ms</strong><span>Last scan</span></div></section><section class="panel"><h2>Posture metrics</h2><div class="grid">
+<div><h3>Findings by severity</h3><div class="kv"><b>Critical</b><span class="critical">3 occurrences (3 certs)</span></div><div class="kv"><b>High</b><span class="high">8 occurrences (8 certs)</span></div><div class="kv"><b>Medium</b><span class="medium">1 occurrences (1 certs)</span></div><div class="kv"><b>Low</b><span class="low">1 occurrences (1 certs)</span></div></div>
+<div><h3>Validity horizon</h3><div class="kv"><b>Expired</b>3</div><div class="kv"><b>Not yet valid</b>0</div><div class="kv"><b>&le; 30 days</b>0</div><div class="kv"><b>31–90 days</b>0</div><div class="kv"><b>&gt; 90 days</b>5</div></div>
+<div><h3>Trust-chain posture</h3><div class="kv"><b>Trusted root</b>0</div><div class="kv"><b>Chained (store)</b>0</div><div class="kv"><b>Self-signed (unanchored)</b>0</div><div class="kv"><b>Chained (unanchored)</b>0</div><div class="kv"><b>Untrusted</b>0</div><div class="kv"><b>Broken chain</b>8</div></div>
+<div><h3>Algorithms</h3><div class="kv"><b>Keys</b>rsa-2048: 8</div><div class="kv"><b>Signatures</b>sha256WithRSAEncryption: 8</div></div>
+</div></section><section class="panel"><h2>Executive summary</h2><div class="table-wrap"><table id="summary"><thead><tr><th data-type="severity">Severity</th><th data-type="text">Code</th><th data-type="number">Occurrences</th><th data-type="number">Certificates</th><th data-type="text">Meaning</th><th data-type="text">Action and evidence</th></tr></thead><tbody><tr><td class="critical">CRITICAL</td><td><code>expired</code></td><td>3</td><td>3</td><td>Certificate has expired.</td><td>Replace the certificate immediately and update every dependent endpoint or trust store.<details><summary>Classification basis and evidence</summary><p>Critical because an expired certificate is outside its validity interval during TLS path validation.</p><ul><li>RFC 5280, sections 4.1.2.5 and 6.1.3</li><li>X.509 validity.notAfter field observed in the scanned certificate</li></ul></details></td></tr><tr><td class="high">HIGH</td><td><code>broken_chain</code></td><td>8</td><td>8</td><td>Issuing CA could not be resolved in the scanned inventory or configured --trust-store.</td><td>Include the full intermediate/root chain or configure --trust-store with the issuing root CA.<details><summary>Classification basis and evidence</summary><p>High because the certificate&#39;s issuing CA could not be resolved in the scanned inventory or configured trust store.</p><ul><li>RFC 5280, section 6.1 certification path construction</li></ul></details></td></tr><tr><td class="medium">MEDIUM</td><td><code>leaf_missing_san</code></td><td>1</td><td>1</td><td>Non-CA certificate has no DNS Subject Alternative Name</td><td>Use SAN-based identity and include the intended DNS names in the reissued certificate.<details><summary>Classification basis and evidence</summary><p>Modern TLS identity validation uses Subject Alternative Name rather than the legacy Common Name.</p><ul><li>RFC 5280 Subject Alternative Name extension</li><li>Parsed san_dns_names values</li></ul></details></td></tr><tr><td class="low">LOW</td><td><code>no_embedded_sct</code></td><td>1</td><td>1</td><td>Leaf certificate has no embedded Signed Certificate Timestamp</td><td>Confirm CT coverage through the deployment and issuance records.<details><summary>Classification basis and evidence</summary><p>Informational policy; absence of embedded SCT is not proof of missing CT compliance.</p><ul><li>RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)</li></ul></details></td></tr></tbody></table></div></section><section class="panel"><h2>Certificate inventory</h2>
+<div class="toolbar"><input id="cert-filter" placeholder="Filter subject, issuer, fingerprint..." oninput="filterCertificates()"><select id="severity-filter" onchange="filterCertificates()"><option value="">All severities</option><option>critical</option><option>high</option><option>medium</option><option>low</option><option>none</option></select><select id="chain-filter" onchange="filterCertificates()"><option value="">All chain states</option><option>trusted_root</option><option>chained_to_trust_store</option><option>self_signed_unanchored</option><option>chained_unanchored</option><option>self_signed_untrusted</option><option>chained_untrusted_root</option><option>broken_chain</option></select></div>
+<div class="table-wrap"><table id="certificates"><thead><tr><th data-type="number">ID</th><th data-type="text">Subject</th><th data-type="text">Issuer</th><th data-type="date">Validity</th><th data-type="text">Key</th><th data-type="text">Signature</th><th data-type="text">Chain</th><th data-type="text">CA</th><th data-type="number">Findings</th><th>Technical details</th></tr></thead><tbody><tr data-severity="critical" data-chain="broken_chain" data-search="C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation KEK CA 2011 C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation Third Party Marketplace Root a1117f516a32cefcba3f2d1ace10a87972fd6bbe8fe0d0b996e09e65d802a503 8b0efb708d89cc30580fb810aee3bd1dd33f84e07b5ac7f0a43c428df286b899"><td>1</td><td>C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation KEK CA 2011</td><td>C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation Third Party Marketplace Root</td><td data-sort="Jun 24 20:51:29 2026 +00:00"><span>Jun 24 20:41:29 2011 +00:00</span><br><span class="muted">to Jun 24 20:51:29 2026 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>broken_chain</code></td><td>true</td><td class="critical">2</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">a1117f516a32cefcba3f2d1ace10a87972fd6bbe8fe0d0b996e09e65d802a503</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">8b0efb708d89cc30580fb810aee3bd1dd33f84e07b5ac7f0a43c428df286b899</span></div><div class="kv"><b>Issuer FP</b><span class="mono">n/a</span></div><div class="kv"><b>Serial</b><span class="mono">61:0a:d1:88:00:00:00:00:00:03</span></div><div class="kv"><b>Validity</b>Jun 24 20:41:29 2011 +00:00 to Jun 24 20:51:29 2026 +00:00</div><div class="kv"><b>DER size</b>1516 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>1.3.6.1.4.1.311.21.1, 2.5.29.14, 1.3.6.1.4.1.311.20.2, 2.5.29.15, 2.5.29.19, 2.5.29.35, 2.5.29.31, 1.3.6.1.5.5.7.1.1</div><div class="kv"><b>Critical extensions</b>2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><div class="finding critical"><strong>CRITICAL</strong> <code>expired</code><br>Certificate has expired.<br><span class="muted">Action: Replace the certificate immediately and update every dependent endpoint or trust store.</span><details><summary>Basis and evidence</summary><p>Critical because an expired certificate is outside its validity interval during TLS path validation.</p><ul><li>RFC 5280, sections 4.1.2.5 and 6.1.3</li><li>X.509 validity.notAfter field observed in the scanned certificate</li></ul></details></div><div class="finding high"><strong>HIGH</strong> <code>broken_chain</code><br>Issuing CA could not be resolved in the scanned inventory or configured --trust-store.<br><span class="muted">Action: Include the full intermediate/root chain or configure --trust-store with the issuing root CA.</span><details><summary>Basis and evidence</summary><p>High because the certificate&#39;s issuing CA could not be resolved in the scanned inventory or configured trust store.</p><ul><li>RFC 5280, section 6.1 certification path construction</li></ul></details></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 1,
+  &quot;label&quot;: &quot;samples/uefi-secure-boot/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;a1117f516a32cefcba3f2d1ace10a87972fd6bbe8fe0d0b996e09e65d802a503&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;8b0efb708d89cc30580fb810aee3bd1dd33f84e07b5ac7f0a43c428df286b899&quot;,
+  &quot;subject&quot;: &quot;C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation KEK CA 2011&quot;,
+  &quot;issuer&quot;: &quot;C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation Third Party Marketplace Root&quot;,
+  &quot;not_before&quot;: &quot;Jun 24 20:41:29 2011 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jun 24 20:51:29 2026 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: false,
+  &quot;chain_status&quot;: &quot;broken_chain&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: null,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;61:0a:d1:88:00:00:00:00:00:03&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1516,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;1.3.6.1.4.1.311.21.1&quot;,
+    &quot;2.5.29.14&quot;,
+    &quot;1.3.6.1.4.1.311.20.2&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.35&quot;,
+    &quot;2.5.29.31&quot;,
+    &quot;1.3.6.1.5.5.7.1.1&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: [
+    {
+      &quot;severity&quot;: &quot;critical&quot;,
+      &quot;code&quot;: &quot;expired&quot;,
+      &quot;message&quot;: &quot;Certificate has expired.&quot;,
+      &quot;remediation&quot;: &quot;Replace the certificate immediately and update every dependent endpoint or trust store.&quot;,
+      &quot;classification_basis&quot;: &quot;Critical because an expired certificate is outside its validity interval during TLS path validation.&quot;,
+      &quot;evidence&quot;: [
+        &quot;RFC 5280, sections 4.1.2.5 and 6.1.3&quot;,
+        &quot;X.509 validity.notAfter field observed in the scanned certificate&quot;
+      ]
+    },
+    {
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;code&quot;: &quot;broken_chain&quot;,
+      &quot;message&quot;: &quot;Issuing CA could not be resolved in the scanned inventory or configured --trust-store.&quot;,
+      &quot;remediation&quot;: &quot;Include the full intermediate/root chain or configure --trust-store with the issuing root CA.&quot;,
+      &quot;classification_basis&quot;: &quot;High because the certificate&#39;s issuing CA could not be resolved in the scanned inventory or configured trust store.&quot;,
+      &quot;evidence&quot;: [
+        &quot;RFC 5280, section 6.1 certification path construction&quot;
+      ]
+    }
+  ]
+}</pre></details></details></td></tr><tr data-severity="critical" data-chain="broken_chain" data-search="C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation UEFI CA 2011 C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation Third Party Marketplace Root 48e99b991f57fc52f76149599bff0a58c47154229b9f8d603ac40d3500248507 2c627ccbb690409550ad6e2d46a03eb10aa6d62d272a5dc3c86a8863ae19b2bb"><td>2</td><td>C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation UEFI CA 2011</td><td>C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation Third Party Marketplace Root</td><td data-sort="Jun 27 21:32:45 2026 +00:00"><span>Jun 27 21:22:45 2011 +00:00</span><br><span class="muted">to Jun 27 21:32:45 2026 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>broken_chain</code></td><td>true</td><td class="critical">2</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">48e99b991f57fc52f76149599bff0a58c47154229b9f8d603ac40d3500248507</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">2c627ccbb690409550ad6e2d46a03eb10aa6d62d272a5dc3c86a8863ae19b2bb</span></div><div class="kv"><b>Issuer FP</b><span class="mono">n/a</span></div><div class="kv"><b>Serial</b><span class="mono">61:08:d3:c4:00:00:00:00:00:04</span></div><div class="kv"><b>Validity</b>Jun 27 21:22:45 2011 +00:00 to Jun 27 21:32:45 2026 +00:00</div><div class="kv"><b>DER size</b>1556 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>1.3.6.1.4.1.311.21.1, 1.3.6.1.4.1.311.21.2, 2.5.29.14, 1.3.6.1.4.1.311.20.2, 2.5.29.15, 2.5.29.19, 2.5.29.35, 2.5.29.31, 1.3.6.1.5.5.7.1.1</div><div class="kv"><b>Critical extensions</b>2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><div class="finding critical"><strong>CRITICAL</strong> <code>expired</code><br>Certificate has expired.<br><span class="muted">Action: Replace the certificate immediately and update every dependent endpoint or trust store.</span><details><summary>Basis and evidence</summary><p>Critical because an expired certificate is outside its validity interval during TLS path validation.</p><ul><li>RFC 5280, sections 4.1.2.5 and 6.1.3</li><li>X.509 validity.notAfter field observed in the scanned certificate</li></ul></details></div><div class="finding high"><strong>HIGH</strong> <code>broken_chain</code><br>Issuing CA could not be resolved in the scanned inventory or configured --trust-store.<br><span class="muted">Action: Include the full intermediate/root chain or configure --trust-store with the issuing root CA.</span><details><summary>Basis and evidence</summary><p>High because the certificate&#39;s issuing CA could not be resolved in the scanned inventory or configured trust store.</p><ul><li>RFC 5280, section 6.1 certification path construction</li></ul></details></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 2,
+  &quot;label&quot;: &quot;samples/uefi-secure-boot/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;48e99b991f57fc52f76149599bff0a58c47154229b9f8d603ac40d3500248507&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;2c627ccbb690409550ad6e2d46a03eb10aa6d62d272a5dc3c86a8863ae19b2bb&quot;,
+  &quot;subject&quot;: &quot;C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation UEFI CA 2011&quot;,
+  &quot;issuer&quot;: &quot;C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation Third Party Marketplace Root&quot;,
+  &quot;not_before&quot;: &quot;Jun 27 21:22:45 2011 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jun 27 21:32:45 2026 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: false,
+  &quot;chain_status&quot;: &quot;broken_chain&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: null,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;61:08:d3:c4:00:00:00:00:00:04&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1556,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;1.3.6.1.4.1.311.21.1&quot;,
+    &quot;1.3.6.1.4.1.311.21.2&quot;,
+    &quot;2.5.29.14&quot;,
+    &quot;1.3.6.1.4.1.311.20.2&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.35&quot;,
+    &quot;2.5.29.31&quot;,
+    &quot;1.3.6.1.5.5.7.1.1&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: [
+    {
+      &quot;severity&quot;: &quot;critical&quot;,
+      &quot;code&quot;: &quot;expired&quot;,
+      &quot;message&quot;: &quot;Certificate has expired.&quot;,
+      &quot;remediation&quot;: &quot;Replace the certificate immediately and update every dependent endpoint or trust store.&quot;,
+      &quot;classification_basis&quot;: &quot;Critical because an expired certificate is outside its validity interval during TLS path validation.&quot;,
+      &quot;evidence&quot;: [
+        &quot;RFC 5280, sections 4.1.2.5 and 6.1.3&quot;,
+        &quot;X.509 validity.notAfter field observed in the scanned certificate&quot;
+      ]
+    },
+    {
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;code&quot;: &quot;broken_chain&quot;,
+      &quot;message&quot;: &quot;Issuing CA could not be resolved in the scanned inventory or configured --trust-store.&quot;,
+      &quot;remediation&quot;: &quot;Include the full intermediate/root chain or configure --trust-store with the issuing root CA.&quot;,
+      &quot;classification_basis&quot;: &quot;High because the certificate&#39;s issuing CA could not be resolved in the scanned inventory or configured trust store.&quot;,
+      &quot;evidence&quot;: [
+        &quot;RFC 5280, section 6.1 certification path construction&quot;
+      ]
+    }
+  ]
+}</pre></details></details></td></tr><tr data-severity="critical" data-chain="broken_chain" data-search="C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Windows Production PCA 2011 C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Root Certificate Authority 2010 e8e95f0733a55e8bad7be0a1413ee23c51fcea64b3c8fa6a786935fddcc71961 96fcf444012a77ea14f34f349c469c85e2749fce709e0bcdf2e5eab431cdccae"><td>3</td><td>C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Windows Production PCA 2011</td><td>C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Root Certificate Authority 2010</td><td data-sort="Oct 19 18:51:42 2026 +00:00"><span>Oct 19 18:41:42 2011 +00:00</span><br><span class="muted">to Oct 19 18:51:42 2026 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>broken_chain</code></td><td>true</td><td class="critical">2</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">e8e95f0733a55e8bad7be0a1413ee23c51fcea64b3c8fa6a786935fddcc71961</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">96fcf444012a77ea14f34f349c469c85e2749fce709e0bcdf2e5eab431cdccae</span></div><div class="kv"><b>Issuer FP</b><span class="mono">n/a</span></div><div class="kv"><b>Serial</b><span class="mono">61:07:76:56:00:00:00:00:00:08</span></div><div class="kv"><b>Validity</b>Oct 19 18:41:42 2011 +00:00 to Oct 19 18:51:42 2026 +00:00</div><div class="kv"><b>DER size</b>1499 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>1.3.6.1.4.1.311.21.1, 2.5.29.14, 1.3.6.1.4.1.311.20.2, 2.5.29.15, 2.5.29.19, 2.5.29.35, 2.5.29.31, 1.3.6.1.5.5.7.1.1</div><div class="kv"><b>Critical extensions</b>2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><div class="finding critical"><strong>CRITICAL</strong> <code>expired</code><br>Certificate has expired.<br><span class="muted">Action: Replace the certificate immediately and update every dependent endpoint or trust store.</span><details><summary>Basis and evidence</summary><p>Critical because an expired certificate is outside its validity interval during TLS path validation.</p><ul><li>RFC 5280, sections 4.1.2.5 and 6.1.3</li><li>X.509 validity.notAfter field observed in the scanned certificate</li></ul></details></div><div class="finding high"><strong>HIGH</strong> <code>broken_chain</code><br>Issuing CA could not be resolved in the scanned inventory or configured --trust-store.<br><span class="muted">Action: Include the full intermediate/root chain or configure --trust-store with the issuing root CA.</span><details><summary>Basis and evidence</summary><p>High because the certificate&#39;s issuing CA could not be resolved in the scanned inventory or configured trust store.</p><ul><li>RFC 5280, section 6.1 certification path construction</li></ul></details></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 3,
+  &quot;label&quot;: &quot;samples/uefi-secure-boot/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;e8e95f0733a55e8bad7be0a1413ee23c51fcea64b3c8fa6a786935fddcc71961&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;96fcf444012a77ea14f34f349c469c85e2749fce709e0bcdf2e5eab431cdccae&quot;,
+  &quot;subject&quot;: &quot;C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Windows Production PCA 2011&quot;,
+  &quot;issuer&quot;: &quot;C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Root Certificate Authority 2010&quot;,
+  &quot;not_before&quot;: &quot;Oct 19 18:41:42 2011 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Oct 19 18:51:42 2026 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: false,
+  &quot;chain_status&quot;: &quot;broken_chain&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: null,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;61:07:76:56:00:00:00:00:00:08&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1499,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;1.3.6.1.4.1.311.21.1&quot;,
+    &quot;2.5.29.14&quot;,
+    &quot;1.3.6.1.4.1.311.20.2&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.35&quot;,
+    &quot;2.5.29.31&quot;,
+    &quot;1.3.6.1.5.5.7.1.1&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: [
+    {
+      &quot;severity&quot;: &quot;critical&quot;,
+      &quot;code&quot;: &quot;expired&quot;,
+      &quot;message&quot;: &quot;Certificate has expired.&quot;,
+      &quot;remediation&quot;: &quot;Replace the certificate immediately and update every dependent endpoint or trust store.&quot;,
+      &quot;classification_basis&quot;: &quot;Critical because an expired certificate is outside its validity interval during TLS path validation.&quot;,
+      &quot;evidence&quot;: [
+        &quot;RFC 5280, sections 4.1.2.5 and 6.1.3&quot;,
+        &quot;X.509 validity.notAfter field observed in the scanned certificate&quot;
+      ]
+    },
+    {
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;code&quot;: &quot;broken_chain&quot;,
+      &quot;message&quot;: &quot;Issuing CA could not be resolved in the scanned inventory or configured --trust-store.&quot;,
+      &quot;remediation&quot;: &quot;Include the full intermediate/root chain or configure --trust-store with the issuing root CA.&quot;,
+      &quot;classification_basis&quot;: &quot;High because the certificate&#39;s issuing CA could not be resolved in the scanned inventory or configured trust store.&quot;,
+      &quot;evidence&quot;: [
+        &quot;RFC 5280, section 6.1 certification path construction&quot;
+      ]
+    }
+  ]
+}</pre></details></details></td></tr><tr data-severity="high" data-chain="broken_chain" data-search="C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Windows OEM Devices PK C=US, O=Microsoft Corporation, CN=Microsoft RSA Third Party PCA 2023 2f569e8edaf9657dc4951c29598725255c7f821472db71374211fe44d082546f ee9d813e7a6e815f4e29e66d258894b6eb8858f59e62ac03d8f5c08c4c3d05f5"><td>4</td><td>C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Windows OEM Devices PK</td><td>C=US, O=Microsoft Corporation, CN=Microsoft RSA Third Party PCA 2023</td><td data-sort="Sep 18 20:28:26 2038 +00:00"><span>Sep 21 20:28:26 2023 +00:00</span><br><span class="muted">to Sep 18 20:28:26 2038 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>broken_chain</code></td><td>false</td><td class="high">3</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">2f569e8edaf9657dc4951c29598725255c7f821472db71374211fe44d082546f</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">ee9d813e7a6e815f4e29e66d258894b6eb8858f59e62ac03d8f5c08c4c3d05f5</span></div><div class="kv"><b>Issuer FP</b><span class="mono">n/a</span></div><div class="kv"><b>Serial</b><span class="mono">33:00:00:00:14:e8:c8:38:de:de:04:4e:a7:00:00:00:00:00:14</span></div><div class="kv"><b>Validity</b>Sep 21 20:28:26 2023 +00:00 to Sep 18 20:28:26 2038 +00:00</div><div class="kv"><b>DER size</b>1531 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 2.5.29.37, 2.5.29.19, 2.5.29.14, 2.5.29.17, 2.5.29.35, 2.5.29.31, 1.3.6.1.5.5.7.1.1</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature</div><div class="kv"><b>Extended Key Usage</b>1.3.6.1.5.5.7.3.3</div></div><div class="finding high"><strong>HIGH</strong> <code>broken_chain</code><br>Issuing CA could not be resolved in the scanned inventory or configured --trust-store.<br><span class="muted">Action: Include the full intermediate/root chain or configure --trust-store with the issuing root CA.</span><details><summary>Basis and evidence</summary><p>High because the certificate&#39;s issuing CA could not be resolved in the scanned inventory or configured trust store.</p><ul><li>RFC 5280, section 6.1 certification path construction</li></ul></details></div><div class="finding medium"><strong>MEDIUM</strong> <code>leaf_missing_san</code><br>Non-CA certificate has no DNS Subject Alternative Name<br><span class="muted">Action: Use SAN-based identity and include the intended DNS names in the reissued certificate.</span><details><summary>Basis and evidence</summary><p>Modern TLS identity validation uses Subject Alternative Name rather than the legacy Common Name.</p><ul><li>RFC 5280 Subject Alternative Name extension</li><li>Parsed san_dns_names values</li></ul></details></div><div class="finding low"><strong>LOW</strong> <code>no_embedded_sct</code><br>Leaf certificate has no embedded Signed Certificate Timestamp<br><span class="muted">Action: Confirm CT coverage through the deployment and issuance records.</span><details><summary>Basis and evidence</summary><p>Informational policy; absence of embedded SCT is not proof of missing CT compliance.</p><ul><li>RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)</li></ul></details></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 4,
+  &quot;label&quot;: &quot;samples/uefi-secure-boot/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;2f569e8edaf9657dc4951c29598725255c7f821472db71374211fe44d082546f&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;ee9d813e7a6e815f4e29e66d258894b6eb8858f59e62ac03d8f5c08c4c3d05f5&quot;,
+  &quot;subject&quot;: &quot;C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Windows OEM Devices PK&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=Microsoft Corporation, CN=Microsoft RSA Third Party PCA 2023&quot;,
+  &quot;not_before&quot;: &quot;Sep 21 20:28:26 2023 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Sep 18 20:28:26 2038 +00:00&quot;,
+  &quot;is_ca&quot;: false,
+  &quot;self_issued&quot;: false,
+  &quot;chain_status&quot;: &quot;broken_chain&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: null,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;33:00:00:00:14:e8:c8:38:de:de:04:4e:a7:00:00:00:00:00:14&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1531,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.37&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.14&quot;,
+    &quot;2.5.29.17&quot;,
+    &quot;2.5.29.35&quot;,
+    &quot;2.5.29.31&quot;,
+    &quot;1.3.6.1.5.5.7.1.1&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [
+    &quot;1.3.6.1.5.5.7.3.3&quot;
+  ],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: [
+    {
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;code&quot;: &quot;broken_chain&quot;,
+      &quot;message&quot;: &quot;Issuing CA could not be resolved in the scanned inventory or configured --trust-store.&quot;,
+      &quot;remediation&quot;: &quot;Include the full intermediate/root chain or configure --trust-store with the issuing root CA.&quot;,
+      &quot;classification_basis&quot;: &quot;High because the certificate&#39;s issuing CA could not be resolved in the scanned inventory or configured trust store.&quot;,
+      &quot;evidence&quot;: [
+        &quot;RFC 5280, section 6.1 certification path construction&quot;
+      ]
+    },
+    {
+      &quot;severity&quot;: &quot;medium&quot;,
+      &quot;code&quot;: &quot;leaf_missing_san&quot;,
+      &quot;message&quot;: &quot;Non-CA certificate has no DNS Subject Alternative Name&quot;,
+      &quot;remediation&quot;: &quot;Use SAN-based identity and include the intended DNS names in the reissued certificate.&quot;,
+      &quot;classification_basis&quot;: &quot;Modern TLS identity validation uses Subject Alternative Name rather than the legacy Common Name.&quot;,
+      &quot;evidence&quot;: [
+        &quot;RFC 5280 Subject Alternative Name extension&quot;,
+        &quot;Parsed san_dns_names values&quot;
+      ]
+    },
+    {
+      &quot;severity&quot;: &quot;low&quot;,
+      &quot;code&quot;: &quot;no_embedded_sct&quot;,
+      &quot;message&quot;: &quot;Leaf certificate has no embedded Signed Certificate Timestamp&quot;,
+      &quot;remediation&quot;: &quot;Confirm CT coverage through the deployment and issuance records.&quot;,
+      &quot;classification_basis&quot;: &quot;Informational policy; absence of embedded SCT is not proof of missing CT compliance.&quot;,
+      &quot;evidence&quot;: [
+        &quot;RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)&quot;
+      ]
+    }
+  ]
+}</pre></details></details></td></tr><tr data-severity="high" data-chain="broken_chain" data-search="C=US, O=Microsoft Corporation, CN=Microsoft Corporation KEK 2K CA 2023 C=US, O=Microsoft Corporation, CN=Microsoft RSA Devices Root CA 2021 3cd3f0309edae228767a976dd40d9f4affc4fbd5218f2e8cc3c9dd97e8ac6f9d 0f5b9c6e752dc238a09810a1e58cf25d82c532bffd34e82480195e8243892e1a"><td>5</td><td>C=US, O=Microsoft Corporation, CN=Microsoft Corporation KEK 2K CA 2023</td><td>C=US, O=Microsoft Corporation, CN=Microsoft RSA Devices Root CA 2021</td><td data-sort="Mar  2 20:31:35 2038 +00:00"><span>Mar  2 20:21:35 2023 +00:00</span><br><span class="muted">to Mar  2 20:31:35 2038 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>broken_chain</code></td><td>true</td><td class="high">1</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">3cd3f0309edae228767a976dd40d9f4affc4fbd5218f2e8cc3c9dd97e8ac6f9d</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">0f5b9c6e752dc238a09810a1e58cf25d82c532bffd34e82480195e8243892e1a</span></div><div class="kv"><b>Issuer FP</b><span class="mono">n/a</span></div><div class="kv"><b>Serial</b><span class="mono">33:00:00:00:13:14:16:b8:61:6d:82:82:4b:00:00:00:00:00:13</span></div><div class="kv"><b>Validity</b>Mar  2 20:21:35 2023 +00:00 to Mar  2 20:31:35 2038 +00:00</div><div class="kv"><b>DER size</b>1462 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 1.3.6.1.4.1.311.21.1, 2.5.29.14, 1.3.6.1.4.1.311.20.2, 2.5.29.19, 2.5.29.35, 2.5.29.31, 1.3.6.1.5.5.7.1.1</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><div class="finding high"><strong>HIGH</strong> <code>broken_chain</code><br>Issuing CA could not be resolved in the scanned inventory or configured --trust-store.<br><span class="muted">Action: Include the full intermediate/root chain or configure --trust-store with the issuing root CA.</span><details><summary>Basis and evidence</summary><p>High because the certificate&#39;s issuing CA could not be resolved in the scanned inventory or configured trust store.</p><ul><li>RFC 5280, section 6.1 certification path construction</li></ul></details></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 5,
+  &quot;label&quot;: &quot;samples/uefi-secure-boot/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;3cd3f0309edae228767a976dd40d9f4affc4fbd5218f2e8cc3c9dd97e8ac6f9d&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;0f5b9c6e752dc238a09810a1e58cf25d82c532bffd34e82480195e8243892e1a&quot;,
+  &quot;subject&quot;: &quot;C=US, O=Microsoft Corporation, CN=Microsoft Corporation KEK 2K CA 2023&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=Microsoft Corporation, CN=Microsoft RSA Devices Root CA 2021&quot;,
+  &quot;not_before&quot;: &quot;Mar  2 20:21:35 2023 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Mar  2 20:31:35 2038 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: false,
+  &quot;chain_status&quot;: &quot;broken_chain&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: null,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;33:00:00:00:13:14:16:b8:61:6d:82:82:4b:00:00:00:00:00:13&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1462,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;1.3.6.1.4.1.311.21.1&quot;,
+    &quot;2.5.29.14&quot;,
+    &quot;1.3.6.1.4.1.311.20.2&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.35&quot;,
+    &quot;2.5.29.31&quot;,
+    &quot;1.3.6.1.5.5.7.1.1&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: [
+    {
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;code&quot;: &quot;broken_chain&quot;,
+      &quot;message&quot;: &quot;Issuing CA could not be resolved in the scanned inventory or configured --trust-store.&quot;,
+      &quot;remediation&quot;: &quot;Include the full intermediate/root chain or configure --trust-store with the issuing root CA.&quot;,
+      &quot;classification_basis&quot;: &quot;High because the certificate&#39;s issuing CA could not be resolved in the scanned inventory or configured trust store.&quot;,
+      &quot;evidence&quot;: [
+        &quot;RFC 5280, section 6.1 certification path construction&quot;
+      ]
+    }
+  ]
+}</pre></details></details></td></tr><tr data-severity="high" data-chain="broken_chain" data-search="C=US, O=Microsoft Corporation, CN=Microsoft Option ROM UEFI CA 2023 C=US, O=Microsoft Corporation, CN=Microsoft RSA Devices Root CA 2021 e5be3e64c6e66a281457ecdece0d6d0787577aad2a3a0144262c10c14ba8d8f1 70b05022adf8de3061983894f3be9140205f84aaa49a860734337a45d9d93d4a"><td>6</td><td>C=US, O=Microsoft Corporation, CN=Microsoft Option ROM UEFI CA 2023</td><td>C=US, O=Microsoft Corporation, CN=Microsoft RSA Devices Root CA 2021</td><td data-sort="Oct 26 19:12:20 2038 +00:00"><span>Oct 26 19:02:20 2023 +00:00</span><br><span class="muted">to Oct 26 19:12:20 2038 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>broken_chain</code></td><td>true</td><td class="high">1</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">e5be3e64c6e66a281457ecdece0d6d0787577aad2a3a0144262c10c14ba8d8f1</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">70b05022adf8de3061983894f3be9140205f84aaa49a860734337a45d9d93d4a</span></div><div class="kv"><b>Issuer FP</b><span class="mono">n/a</span></div><div class="kv"><b>Serial</b><span class="mono">33:00:00:00:17:b3:ec:4d:8f:01:e2:70:05:00:00:00:00:00:17</span></div><div class="kv"><b>Validity</b>Oct 26 19:02:20 2023 +00:00 to Oct 26 19:12:20 2038 +00:00</div><div class="kv"><b>DER size</b>1459 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 1.3.6.1.4.1.311.21.1, 2.5.29.14, 1.3.6.1.4.1.311.20.2, 2.5.29.19, 2.5.29.35, 2.5.29.31, 1.3.6.1.5.5.7.1.1</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><div class="finding high"><strong>HIGH</strong> <code>broken_chain</code><br>Issuing CA could not be resolved in the scanned inventory or configured --trust-store.<br><span class="muted">Action: Include the full intermediate/root chain or configure --trust-store with the issuing root CA.</span><details><summary>Basis and evidence</summary><p>High because the certificate&#39;s issuing CA could not be resolved in the scanned inventory or configured trust store.</p><ul><li>RFC 5280, section 6.1 certification path construction</li></ul></details></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 6,
+  &quot;label&quot;: &quot;samples/uefi-secure-boot/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;e5be3e64c6e66a281457ecdece0d6d0787577aad2a3a0144262c10c14ba8d8f1&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;70b05022adf8de3061983894f3be9140205f84aaa49a860734337a45d9d93d4a&quot;,
+  &quot;subject&quot;: &quot;C=US, O=Microsoft Corporation, CN=Microsoft Option ROM UEFI CA 2023&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=Microsoft Corporation, CN=Microsoft RSA Devices Root CA 2021&quot;,
+  &quot;not_before&quot;: &quot;Oct 26 19:02:20 2023 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Oct 26 19:12:20 2038 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: false,
+  &quot;chain_status&quot;: &quot;broken_chain&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: null,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;33:00:00:00:17:b3:ec:4d:8f:01:e2:70:05:00:00:00:00:00:17&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1459,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;1.3.6.1.4.1.311.21.1&quot;,
+    &quot;2.5.29.14&quot;,
+    &quot;1.3.6.1.4.1.311.20.2&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.35&quot;,
+    &quot;2.5.29.31&quot;,
+    &quot;1.3.6.1.5.5.7.1.1&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: [
+    {
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;code&quot;: &quot;broken_chain&quot;,
+      &quot;message&quot;: &quot;Issuing CA could not be resolved in the scanned inventory or configured --trust-store.&quot;,
+      &quot;remediation&quot;: &quot;Include the full intermediate/root chain or configure --trust-store with the issuing root CA.&quot;,
+      &quot;classification_basis&quot;: &quot;High because the certificate&#39;s issuing CA could not be resolved in the scanned inventory or configured trust store.&quot;,
+      &quot;evidence&quot;: [
+        &quot;RFC 5280, section 6.1 certification path construction&quot;
+      ]
+    }
+  ]
+}</pre></details></details></td></tr><tr data-severity="high" data-chain="broken_chain" data-search="C=US, O=Microsoft Corporation, CN=Microsoft UEFI CA 2023 C=US, O=Microsoft Corporation, CN=Microsoft RSA Devices Root CA 2021 f6124e34125bee3fe6d79a574eaa7b91c0e7bd9d929c1a321178efd611dad901 f0f6d23f74457473749a72d5aa55b9efe491dd0bc3068905b019940abe8b5cc3"><td>7</td><td>C=US, O=Microsoft Corporation, CN=Microsoft UEFI CA 2023</td><td>C=US, O=Microsoft Corporation, CN=Microsoft RSA Devices Root CA 2021</td><td data-sort="Jun 13 19:31:47 2038 +00:00"><span>Jun 13 19:21:47 2023 +00:00</span><br><span class="muted">to Jun 13 19:31:47 2038 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>broken_chain</code></td><td>true</td><td class="high">1</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">f6124e34125bee3fe6d79a574eaa7b91c0e7bd9d929c1a321178efd611dad901</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">f0f6d23f74457473749a72d5aa55b9efe491dd0bc3068905b019940abe8b5cc3</span></div><div class="kv"><b>Issuer FP</b><span class="mono">n/a</span></div><div class="kv"><b>Serial</b><span class="mono">33:00:00:00:16:36:bf:36:89:9f:15:75:cc:00:00:00:00:00:16</span></div><div class="kv"><b>Validity</b>Jun 13 19:21:47 2023 +00:00 to Jun 13 19:31:47 2038 +00:00</div><div class="kv"><b>DER size</b>1448 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 1.3.6.1.4.1.311.21.1, 2.5.29.14, 1.3.6.1.4.1.311.20.2, 2.5.29.19, 2.5.29.35, 2.5.29.31, 1.3.6.1.5.5.7.1.1</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><div class="finding high"><strong>HIGH</strong> <code>broken_chain</code><br>Issuing CA could not be resolved in the scanned inventory or configured --trust-store.<br><span class="muted">Action: Include the full intermediate/root chain or configure --trust-store with the issuing root CA.</span><details><summary>Basis and evidence</summary><p>High because the certificate&#39;s issuing CA could not be resolved in the scanned inventory or configured trust store.</p><ul><li>RFC 5280, section 6.1 certification path construction</li></ul></details></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 7,
+  &quot;label&quot;: &quot;samples/uefi-secure-boot/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;f6124e34125bee3fe6d79a574eaa7b91c0e7bd9d929c1a321178efd611dad901&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;f0f6d23f74457473749a72d5aa55b9efe491dd0bc3068905b019940abe8b5cc3&quot;,
+  &quot;subject&quot;: &quot;C=US, O=Microsoft Corporation, CN=Microsoft UEFI CA 2023&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=Microsoft Corporation, CN=Microsoft RSA Devices Root CA 2021&quot;,
+  &quot;not_before&quot;: &quot;Jun 13 19:21:47 2023 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jun 13 19:31:47 2038 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: false,
+  &quot;chain_status&quot;: &quot;broken_chain&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: null,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;33:00:00:00:16:36:bf:36:89:9f:15:75:cc:00:00:00:00:00:16&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1448,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;1.3.6.1.4.1.311.21.1&quot;,
+    &quot;2.5.29.14&quot;,
+    &quot;1.3.6.1.4.1.311.20.2&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.35&quot;,
+    &quot;2.5.29.31&quot;,
+    &quot;1.3.6.1.5.5.7.1.1&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: [
+    {
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;code&quot;: &quot;broken_chain&quot;,
+      &quot;message&quot;: &quot;Issuing CA could not be resolved in the scanned inventory or configured --trust-store.&quot;,
+      &quot;remediation&quot;: &quot;Include the full intermediate/root chain or configure --trust-store with the issuing root CA.&quot;,
+      &quot;classification_basis&quot;: &quot;High because the certificate&#39;s issuing CA could not be resolved in the scanned inventory or configured trust store.&quot;,
+      &quot;evidence&quot;: [
+        &quot;RFC 5280, section 6.1 certification path construction&quot;
+      ]
+    }
+  ]
+}</pre></details></details></td></tr><tr data-severity="high" data-chain="broken_chain" data-search="C=US, O=Microsoft Corporation, CN=Windows UEFI CA 2023 C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Root Certificate Authority 2010 076f1fea90ac29155ebf77c17682f75f1fdd1be196da302dc8461e350a9ae330 b45bbdd94c9bf231bb8d9dbf47f6dc917fe7ebea7ef95aeede218d7e9d395f9a"><td>8</td><td>C=US, O=Microsoft Corporation, CN=Windows UEFI CA 2023</td><td>C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Root Certificate Authority 2010</td><td data-sort="Jun 13 19:08:29 2035 +00:00"><span>Jun 13 18:58:29 2023 +00:00</span><br><span class="muted">to Jun 13 19:08:29 2035 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>broken_chain</code></td><td>true</td><td class="high">1</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">076f1fea90ac29155ebf77c17682f75f1fdd1be196da302dc8461e350a9ae330</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">b45bbdd94c9bf231bb8d9dbf47f6dc917fe7ebea7ef95aeede218d7e9d395f9a</span></div><div class="kv"><b>Issuer FP</b><span class="mono">n/a</span></div><div class="kv"><b>Serial</b><span class="mono">33:00:00:00:1a:88:8b:98:00:56:22:84:c1:00:00:00:00:00:1a</span></div><div class="kv"><b>Validity</b>Jun 13 18:58:29 2023 +00:00 to Jun 13 19:08:29 2035 +00:00</div><div class="kv"><b>DER size</b>1454 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 1.3.6.1.4.1.311.21.1, 2.5.29.14, 1.3.6.1.4.1.311.20.2, 2.5.29.19, 2.5.29.35, 2.5.29.31, 1.3.6.1.5.5.7.1.1</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><div class="finding high"><strong>HIGH</strong> <code>broken_chain</code><br>Issuing CA could not be resolved in the scanned inventory or configured --trust-store.<br><span class="muted">Action: Include the full intermediate/root chain or configure --trust-store with the issuing root CA.</span><details><summary>Basis and evidence</summary><p>High because the certificate&#39;s issuing CA could not be resolved in the scanned inventory or configured trust store.</p><ul><li>RFC 5280, section 6.1 certification path construction</li></ul></details></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 8,
+  &quot;label&quot;: &quot;samples/uefi-secure-boot/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;076f1fea90ac29155ebf77c17682f75f1fdd1be196da302dc8461e350a9ae330&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;b45bbdd94c9bf231bb8d9dbf47f6dc917fe7ebea7ef95aeede218d7e9d395f9a&quot;,
+  &quot;subject&quot;: &quot;C=US, O=Microsoft Corporation, CN=Windows UEFI CA 2023&quot;,
+  &quot;issuer&quot;: &quot;C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Root Certificate Authority 2010&quot;,
+  &quot;not_before&quot;: &quot;Jun 13 18:58:29 2023 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jun 13 19:08:29 2035 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: false,
+  &quot;chain_status&quot;: &quot;broken_chain&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: null,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;33:00:00:00:1a:88:8b:98:00:56:22:84:c1:00:00:00:00:00:1a&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1454,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;1.3.6.1.4.1.311.21.1&quot;,
+    &quot;2.5.29.14&quot;,
+    &quot;1.3.6.1.4.1.311.20.2&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.35&quot;,
+    &quot;2.5.29.31&quot;,
+    &quot;1.3.6.1.5.5.7.1.1&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: [
+    {
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;code&quot;: &quot;broken_chain&quot;,
+      &quot;message&quot;: &quot;Issuing CA could not be resolved in the scanned inventory or configured --trust-store.&quot;,
+      &quot;remediation&quot;: &quot;Include the full intermediate/root chain or configure --trust-store with the issuing root CA.&quot;,
+      &quot;classification_basis&quot;: &quot;High because the certificate&#39;s issuing CA could not be resolved in the scanned inventory or configured trust store.&quot;,
+      &quot;evidence&quot;: [
+        &quot;RFC 5280, section 6.1 certification path construction&quot;
+      ]
+    }
+  ]
+}</pre></details></details></td></tr></tbody></table></div></section><footer class="muted">Click table headers to sort. Use the filter, severity, and chain selectors, then expand technical details as needed.</footer>
+<dialog id="md-dialog"><div class="modal-head"><strong>Markdown Report (Ready for AWS / Vendor Disclosure)</strong><div class="btn-row"><button type="button" class="btn" id="md-dialog-copy" onclick="copyMarkdownReport(this)">Copy to clipboard</button><button type="button" class="btn btn-secondary" onclick="downloadMarkdownReport()">Download .md</button><button type="button" class="btn btn-secondary" onclick="document.getElementById('md-dialog').close()">Close</button></div></div><textarea id="md-dialog-text" class="md-box" readonly></textarea></dialog>
+<script id="report-markdown" type="application/json">"# Certificate & Trust-Store Security Report\n\n## 1. Source Provenance & Scan Summary\n- **Primary Source:** `https://github.com/microsoft/secureboot_objects` (`sample-uefi-secure-boot`)\n- **Captured (UTC):** 2026-12-03 02:05:14\n- **Report Generated (UTC):** 2026-12-03T02:05:14.702409915+00:00\n- **Inventory Scanned:** 8 / 8 (Compliant: 0, Total Findings: 13, Pending: 0)\n- **Severity Breakdown (Occurrences / Affected Certs):** Critical=3 (3), High=8 (8), Medium=1 (1), Low=1 (1)\n\n## 2. Executive Finding Summary\n- **[CRITICAL] `expired`** — 3 occurrence(s) across 3 certificate(s): Certificate has expired.\n  - **Basis:** Critical because an expired certificate is outside its validity interval during TLS path validation.\n  - **Recommended Action:** Replace the certificate immediately and update every dependent endpoint or trust store.\n  - **References:** RFC 5280, sections 4.1.2.5 and 6.1.3; X.509 validity.notAfter field observed in the scanned certificate\n- **[HIGH] `broken_chain`** — 8 occurrence(s) across 8 certificate(s): Issuing CA could not be resolved in the scanned inventory or configured --trust-store.\n  - **Basis:** High because the certificate's issuing CA could not be resolved in the scanned inventory or configured trust store.\n  - **Recommended Action:** Include the full intermediate/root chain or configure --trust-store with the issuing root CA.\n  - **References:** RFC 5280, section 6.1 certification path construction\n- **[MEDIUM] `leaf_missing_san`** — 1 occurrence(s) across 1 certificate(s): Non-CA certificate has no DNS Subject Alternative Name\n  - **Basis:** Modern TLS identity validation uses Subject Alternative Name rather than the legacy Common Name.\n  - **Recommended Action:** Use SAN-based identity and include the intended DNS names in the reissued certificate.\n  - **References:** RFC 5280 Subject Alternative Name extension; Parsed san_dns_names values\n- **[LOW] `no_embedded_sct`** — 1 occurrence(s) across 1 certificate(s): Leaf certificate has no embedded Signed Certificate Timestamp\n  - **Basis:** Informational policy; absence of embedded SCT is not proof of missing CT compliance.\n  - **Recommended Action:** Confirm CT coverage through the deployment and issuance records.\n  - **References:** RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)\n\n## 3. Affected Certificates & Technical Evidence (8)\n\n### `C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation KEK CA 2011`\n- **Origin Label:** `samples/uefi-secure-boot/normalized.pem`\n- **Issuer:** `C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation Third Party Marketplace Root`\n- **Cert SHA-256:** `a1117f516a32cefcba3f2d1ace10a87972fd6bbe8fe0d0b996e09e65d802a503`\n- **SPKI SHA-256:** `8b0efb708d89cc30580fb810aee3bd1dd33f84e07b5ac7f0a43c428df286b899`\n- **Serial:** `61:0a:d1:88:00:00:00:00:00:03` | **Validity:** `Jun 24 20:41:29 2011 +00:00` to `Jun 24 20:51:29 2026 +00:00`\n- **Key / Signature:** `rsa-2048` / `sha256WithRSAEncryption` | **CA:** `true` | **Chain Status:** `broken_chain`\n- **Key Usage:** `digital_signature, key_cert_sign, crl_sign`\n- **Findings:**\n  - **[CRITICAL] `expired`**: Certificate has expired. (Action: Replace the certificate immediately and update every dependent endpoint or trust store.)\n  - **[HIGH] `broken_chain`**: Issuing CA could not be resolved in the scanned inventory or configured --trust-store. (Action: Include the full intermediate/root chain or configure --trust-store with the issuing root CA.)\n\n### `C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation UEFI CA 2011`\n- **Origin Label:** `samples/uefi-secure-boot/normalized.pem`\n- **Issuer:** `C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation Third Party Marketplace Root`\n- **Cert SHA-256:** `48e99b991f57fc52f76149599bff0a58c47154229b9f8d603ac40d3500248507`\n- **SPKI SHA-256:** `2c627ccbb690409550ad6e2d46a03eb10aa6d62d272a5dc3c86a8863ae19b2bb`\n- **Serial:** `61:08:d3:c4:00:00:00:00:00:04` | **Validity:** `Jun 27 21:22:45 2011 +00:00` to `Jun 27 21:32:45 2026 +00:00`\n- **Key / Signature:** `rsa-2048` / `sha256WithRSAEncryption` | **CA:** `true` | **Chain Status:** `broken_chain`\n- **Key Usage:** `digital_signature, key_cert_sign, crl_sign`\n- **Findings:**\n  - **[CRITICAL] `expired`**: Certificate has expired. (Action: Replace the certificate immediately and update every dependent endpoint or trust store.)\n  - **[HIGH] `broken_chain`**: Issuing CA could not be resolved in the scanned inventory or configured --trust-store. (Action: Include the full intermediate/root chain or configure --trust-store with the issuing root CA.)\n\n### `C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Windows Production PCA 2011`\n- **Origin Label:** `samples/uefi-secure-boot/normalized.pem`\n- **Issuer:** `C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Root Certificate Authority 2010`\n- **Cert SHA-256:** `e8e95f0733a55e8bad7be0a1413ee23c51fcea64b3c8fa6a786935fddcc71961`\n- **SPKI SHA-256:** `96fcf444012a77ea14f34f349c469c85e2749fce709e0bcdf2e5eab431cdccae`\n- **Serial:** `61:07:76:56:00:00:00:00:00:08` | **Validity:** `Oct 19 18:41:42 2011 +00:00` to `Oct 19 18:51:42 2026 +00:00`\n- **Key / Signature:** `rsa-2048` / `sha256WithRSAEncryption` | **CA:** `true` | **Chain Status:** `broken_chain`\n- **Key Usage:** `digital_signature, key_cert_sign, crl_sign`\n- **Findings:**\n  - **[CRITICAL] `expired`**: Certificate has expired. (Action: Replace the certificate immediately and update every dependent endpoint or trust store.)\n  - **[HIGH] `broken_chain`**: Issuing CA could not be resolved in the scanned inventory or configured --trust-store. (Action: Include the full intermediate/root chain or configure --trust-store with the issuing root CA.)\n\n### `C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Windows OEM Devices PK`\n- **Origin Label:** `samples/uefi-secure-boot/normalized.pem`\n- **Issuer:** `C=US, O=Microsoft Corporation, CN=Microsoft RSA Third Party PCA 2023`\n- **Cert SHA-256:** `2f569e8edaf9657dc4951c29598725255c7f821472db71374211fe44d082546f`\n- **SPKI SHA-256:** `ee9d813e7a6e815f4e29e66d258894b6eb8858f59e62ac03d8f5c08c4c3d05f5`\n- **Serial:** `33:00:00:00:14:e8:c8:38:de:de:04:4e:a7:00:00:00:00:00:14` | **Validity:** `Sep 21 20:28:26 2023 +00:00` to `Sep 18 20:28:26 2038 +00:00`\n- **Key / Signature:** `rsa-2048` / `sha256WithRSAEncryption` | **CA:** `false` | **Chain Status:** `broken_chain`\n- **Key Usage:** `digital_signature`\n- **Findings:**\n  - **[HIGH] `broken_chain`**: Issuing CA could not be resolved in the scanned inventory or configured --trust-store. (Action: Include the full intermediate/root chain or configure --trust-store with the issuing root CA.)\n  - **[MEDIUM] `leaf_missing_san`**: Non-CA certificate has no DNS Subject Alternative Name (Action: Use SAN-based identity and include the intended DNS names in the reissued certificate.)\n  - **[LOW] `no_embedded_sct`**: Leaf certificate has no embedded Signed Certificate Timestamp (Action: Confirm CT coverage through the deployment and issuance records.)\n\n### `C=US, O=Microsoft Corporation, CN=Microsoft Corporation KEK 2K CA 2023`\n- **Origin Label:** `samples/uefi-secure-boot/normalized.pem`\n- **Issuer:** `C=US, O=Microsoft Corporation, CN=Microsoft RSA Devices Root CA 2021`\n- **Cert SHA-256:** `3cd3f0309edae228767a976dd40d9f4affc4fbd5218f2e8cc3c9dd97e8ac6f9d`\n- **SPKI SHA-256:** `0f5b9c6e752dc238a09810a1e58cf25d82c532bffd34e82480195e8243892e1a`\n- **Serial:** `33:00:00:00:13:14:16:b8:61:6d:82:82:4b:00:00:00:00:00:13` | **Validity:** `Mar  2 20:21:35 2023 +00:00` to `Mar  2 20:31:35 2038 +00:00`\n- **Key / Signature:** `rsa-2048` / `sha256WithRSAEncryption` | **CA:** `true` | **Chain Status:** `broken_chain`\n- **Key Usage:** `digital_signature, key_cert_sign, crl_sign`\n- **Findings:**\n  - **[HIGH] `broken_chain`**: Issuing CA could not be resolved in the scanned inventory or configured --trust-store. (Action: Include the full intermediate/root chain or configure --trust-store with the issuing root CA.)\n\n### `C=US, O=Microsoft Corporation, CN=Microsoft Option ROM UEFI CA 2023`\n- **Origin Label:** `samples/uefi-secure-boot/normalized.pem`\n- **Issuer:** `C=US, O=Microsoft Corporation, CN=Microsoft RSA Devices Root CA 2021`\n- **Cert SHA-256:** `e5be3e64c6e66a281457ecdece0d6d0787577aad2a3a0144262c10c14ba8d8f1`\n- **SPKI SHA-256:** `70b05022adf8de3061983894f3be9140205f84aaa49a860734337a45d9d93d4a`\n- **Serial:** `33:00:00:00:17:b3:ec:4d:8f:01:e2:70:05:00:00:00:00:00:17` | **Validity:** `Oct 26 19:02:20 2023 +00:00` to `Oct 26 19:12:20 2038 +00:00`\n- **Key / Signature:** `rsa-2048` / `sha256WithRSAEncryption` | **CA:** `true` | **Chain Status:** `broken_chain`\n- **Key Usage:** `digital_signature, key_cert_sign, crl_sign`\n- **Findings:**\n  - **[HIGH] `broken_chain`**: Issuing CA could not be resolved in the scanned inventory or configured --trust-store. (Action: Include the full intermediate/root chain or configure --trust-store with the issuing root CA.)\n\n### `C=US, O=Microsoft Corporation, CN=Microsoft UEFI CA 2023`\n- **Origin Label:** `samples/uefi-secure-boot/normalized.pem`\n- **Issuer:** `C=US, O=Microsoft Corporation, CN=Microsoft RSA Devices Root CA 2021`\n- **Cert SHA-256:** `f6124e34125bee3fe6d79a574eaa7b91c0e7bd9d929c1a321178efd611dad901`\n- **SPKI SHA-256:** `f0f6d23f74457473749a72d5aa55b9efe491dd0bc3068905b019940abe8b5cc3`\n- **Serial:** `33:00:00:00:16:36:bf:36:89:9f:15:75:cc:00:00:00:00:00:16` | **Validity:** `Jun 13 19:21:47 2023 +00:00` to `Jun 13 19:31:47 2038 +00:00`\n- **Key / Signature:** `rsa-2048` / `sha256WithRSAEncryption` | **CA:** `true` | **Chain Status:** `broken_chain`\n- **Key Usage:** `digital_signature, key_cert_sign, crl_sign`\n- **Findings:**\n  - **[HIGH] `broken_chain`**: Issuing CA could not be resolved in the scanned inventory or configured --trust-store. (Action: Include the full intermediate/root chain or configure --trust-store with the issuing root CA.)\n\n### `C=US, O=Microsoft Corporation, CN=Windows UEFI CA 2023`\n- **Origin Label:** `samples/uefi-secure-boot/normalized.pem`\n- **Issuer:** `C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Root Certificate Authority 2010`\n- **Cert SHA-256:** `076f1fea90ac29155ebf77c17682f75f1fdd1be196da302dc8461e350a9ae330`\n- **SPKI SHA-256:** `b45bbdd94c9bf231bb8d9dbf47f6dc917fe7ebea7ef95aeede218d7e9d395f9a`\n- **Serial:** `33:00:00:00:1a:88:8b:98:00:56:22:84:c1:00:00:00:00:00:1a` | **Validity:** `Jun 13 18:58:29 2023 +00:00` to `Jun 13 19:08:29 2035 +00:00`\n- **Key / Signature:** `rsa-2048` / `sha256WithRSAEncryption` | **CA:** `true` | **Chain Status:** `broken_chain`\n- **Key Usage:** `digital_signature, key_cert_sign, crl_sign`\n- **Findings:**\n  - **[HIGH] `broken_chain`**: Issuing CA could not be resolved in the scanned inventory or configured --trust-store. (Action: Include the full intermediate/root chain or configure --trust-store with the issuing root CA.)\n\n---\nGenerated by `cert-check`."</script>
+<script>
+const REPORT_MARKDOWN = JSON.parse(document.getElementById('report-markdown').textContent);
+function fallbackCopy(text){const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.left='-9999px';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){ok=false;}document.body.removeChild(ta);return ok;}
+async function copyMarkdownReport(btn){let ok=false;if(navigator.clipboard&&window.isSecureContext){try{await navigator.clipboard.writeText(REPORT_MARKDOWN);ok=true;}catch(_){ok=false;}}if(!ok){ok=fallbackCopy(REPORT_MARKDOWN);}const orig=btn.textContent;btn.textContent=ok?'Copied Markdown!':'Open Preview to copy';if(!ok){previewMarkdownReport();}setTimeout(()=>{btn.textContent=orig;},2200);}
+function previewMarkdownReport(){const dlg=document.getElementById('md-dialog');const ta=document.getElementById('md-dialog-text');ta.value=REPORT_MARKDOWN;if(typeof dlg.showModal==='function'){dlg.showModal();ta.focus();ta.select();}else{window.prompt('Copy Markdown report:',REPORT_MARKDOWN);}}
+function downloadMarkdownReport(){const blob=new Blob([REPORT_MARKDOWN+'\n'],{type:'text/markdown;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='cert-check-report.md';document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);}
+function severityRank(v){return ({critical:0,high:1,medium:2,low:3,none:4})[v]??5}
+function filterCertificates(){const q=document.getElementById('cert-filter').value.toLowerCase(),s=document.getElementById('severity-filter').value,c=document.getElementById('chain-filter').value;document.querySelectorAll('#certificates tbody tr').forEach(r=>{r.hidden=(q&&!r.dataset.search.toLowerCase().includes(q))||(s&&r.dataset.severity!==s)||(c&&r.dataset.chain!==c)})}
+document.querySelectorAll('table').forEach(table=>table.querySelectorAll('th[data-type]').forEach((th,i)=>th.addEventListener('click',()=>{const body=table.tBodies[0],rows=[...body.rows],type=th.dataset.type,dir=th.dataset.dir==='asc'?'desc':'asc';th.dataset.dir=dir;rows.sort((a,b)=>{let x=a.cells[i].dataset.sort||a.cells[i].innerText.trim(),y=b.cells[i].dataset.sort||b.cells[i].innerText.trim();if(type==='number'){x=Number(x)||0;y=Number(y)||0}else if(type==='severity'){x=severityRank(x.toLowerCase());y=severityRank(y.toLowerCase())}else{x=x.toLowerCase();y=y.toLowerCase()}return (x>y?1:x<y?-1:0)*(dir==='asc'?1:-1)});rows.forEach(r=>body.appendChild(r))})));
+</script></main></body></html>

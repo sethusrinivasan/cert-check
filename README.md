@@ -4,233 +4,116 @@
 [![Weekly Sample Report Refresh](https://github.com/sethusrinivasan/cert-check/actions/workflows/weekly-report.yml/badge.svg)](https://github.com/sethusrinivasan/cert-check/actions/workflows/weekly-report.yml)
 [![GitHub Pages Report](https://img.shields.io/badge/GitHub%20Pages-Live%20Report-0969da?logo=github)](https://sethusrinivasan.github.io/cert-check/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Rust: 1.80+](https://img.shields.io/badge/Rust-stable-orange.svg?logo=rust)](Cargo.toml)
+[![Rust: stable](https://img.shields.io/badge/Rust-stable-orange.svg?logo=rust)](Cargo.toml)
 
-`cert-check` is a resumable Rust CLI for certificate inventory, trust-chain
-validation, cryptographic key auditing, and security posture reporting.
+`cert-check` is a resumable Rust CLI for X.509 certificate inventory, trust-chain
+validation, cryptographic key auditing, and security posture reporting across
+local trust bundles, firmware/hardware roots, TLS endpoints, and AWS accounts.
 
-It separates **certificate facts** (validity, keys, extensions, signatures),
-**trust decisions** (`--trust-store` roots and `--blocklist` SHA-256/SPKI
-distrust entries), and **operational evidence** (provenance, batch checkpoints,
-metrics, and standards-backed remediation).
+![cert-check live CLI demo](docs/demo.gif)
+
+---
+
+## Motivation
+
+Relying on pre-packaged OS/browser root bundles, vendor firmware stores, or
+cloud Mutual TLS trust stores without independent verification creates severe
+security blind spots:
+
+* **Critical Key Flaws Inside Trusted Bundles (eMudhra / `CVE-2026-111943`):**
+  Incidents such as [`CVE-2026-111943`](https://nvd.nist.gov/vuln/detail/CVE-2026-111943)
+  ([`AWS-2026-150`](https://aws.amazon.com/security/security-bulletins/2026-150-AWS/),
+  [`RHSB-2026-012`](https://access.redhat.com/security/cve/cve-2026-111943))
+  showed weak small-scalar ECDSA CA keys shipping inside widely distributed root
+  chains. Built-in key entropy checks and distrust blocklists detect these roots
+  before production reliance.
+* **Cloud & Firmware Trust Store Gaps:**
+  Cloud admission checks (such as ELBv2 Trust Stores, [Issue #1](https://github.com/sethusrinivasan/cert-check/issues/1))
+  and OEM UEFI/hardware bundles often retain expired CAs (`MicCor*2011`), missing
+  RFC 5280 constraints, or weak EC scalars without surfacing alerts.
+* **Immediate Post-Quantum Transition (NSA CSA `PP-26-4956` & CNSA 2.0):**
+  In [*NSA Advises Immediate Transition to Post-Quantum Cryptography*](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
+  (Article `4662430`, Dec 2, 2026) and Cybersecurity Advisory `PP-26-4956`
+  [*Immediate Actions to Push Toward Post-Quantum*](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF),
+  NSA/CISA/ONCD advise immediate cryptographic inventory and transition to
+  **CNSA 2.0** (`ML-DSA`, `ML-KEM`, `LMS`/`XMSS`), especially for hard-to-update
+  PKI and firmware roots. Pass `--lua-check checks/pqc-nsa-advisory.lua` to flag
+  non-PQC classical certificates as **`HIGH`**.
 
 ---
 
 ## Quick Start
 
 ```bash
-# 1. Ingest a PEM/DER/JSON bundle, directory, URL (cached 24h), or stdin (`-`)
-cargo run -- ingest samples/rds-global-bundle.pem \
-  --source-kind aws-rds \
-  --source-reference https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem
-
-# 2. Scan pending certificates (resumable in batches; supports Ctrl-C checkpoints)
-cargo run -- scan \
-  --allow-revocation-unknown \
-  --blocklist policies/distrusted-cas.txt \
-  --lua-check checks/deep-posture.lua
-
-# 3. Inspect status/metrics or render JSON, HTML, or compact metrics reports
-cargo run -- status
-cargo run -- report --format json --output report.json
+# 1. Ingest and scan a local, OS, firmware, or URL certificate bundle
+cargo run -- ingest samples/rds-global-bundle.pem --source-kind aws-rds
+cargo run -- scan --allow-revocation-unknown --blocklist policies/distrusted-cas.txt --lua-check checks/deep-posture.lua
 cargo run -- report --format html --output report.html
-cargo run -- report --format metrics
+
+# 2. Check NSA CNSA 2.0 Post-Quantum readiness (flags classical keys as HIGH)
+cargo run -- scan --rescan --allow-revocation-unknown --lua-check checks/pqc-nsa-advisory.lua
+
+# 3. Optional passwordless AWS account scan (OIDC / aws login / IAM role; no access keys)
+cargo run -- aws-scan --setup-guide
+cargo run -- aws-scan --region us-east-2 --blocklist policies/distrusted-cas.txt --lua-check checks/deep-posture.lua --format html --output aws-trust-report.html
 ```
 
-Run the reproducible RDS demo (and see captured output in
-[`samples/demo-output.txt`](samples/demo-output.txt)):
-
+Run the reproducible RDS demo and all Rust tests:
 ```bash
 ./scripts/demo.sh
+cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
 ---
 
-## Key Capabilities
+## Live Sample Dashboard (21 Corpora)
 
-### 1. Ingestion & 24-Hour Download Cache ([`src/bundle.rs`](src/bundle.rs))
-* Accepts local PEM/DER files, directories (recursively skipping non-certificate
-  metadata files with warnings), stdin (`-`), JSON bundles, and HTTP(S) URLs.
-* **Automatic 1-day cache refresh:** Downloaded HTTP(S) bundles are cached in
-  `$XDG_CACHE_HOME/cert-check/bundles` (or `~/.cache/cert-check/bundles`).
-  Cached copies younger than **24 hours** are reused; copies `>= 24 hours` old
-  are automatically re-downloaded. Override with `--cache-ttl-hours`,
-  `--cache-dir`, `--refresh`, or `--no-cache`.
-
-### 2. Built-In X.509 & Cryptographic Key Audits ([`src/x509.rs`](src/x509.rs), [`src/crypto_audit.rs`](src/crypto_audit.rs))
-* Exact RSA modulus bit sizing (strips ASN.1 DER leading `0x00` sign bytes) and
-  full RFC 5280 `KeyUsage` (all 9 flags) and `ExtendedKeyUsage` (all 7 standard
-  OIDs + custom OIDs) extraction.
-* Built-in posture rules: `parse_error` (including trailing DER garbage),
-  `expired`, `not_yet_valid`, `expires_within_30_days`,
-  `weak_signature_algorithm` (MD2/MD4/MD5/SHA-1), `weak_rsa_key` (default
-  `--min-rsa-bits 2048`), `weak_ec_key` (`< 224` bits), `missing_constraints`,
-  and `revocation_not_verified` (unless `--allow-revocation-unknown`).
-* **`paranoid_crypto`-style audits:**
-  * `low_entropy_ec_key`: O(1) detection of NIST P-256 and P-384 public keys
-    matching tiny private scalars ($d \le 512$, the flaw behind
-    `CVE-2026-111943` / `2026-150-AWS`).
-  * `invalid_ec_public_key`: curve equation and range checks for P-256 / P-384.
-  * `weak_rsa_small_factor`, `degenerate_rsa_key`, `weak_rsa_exponent`,
-    `low_rsa_exponent` (`e = 3`).
-  * Cross-inventory checks: `duplicate_key_across_subjects` (shared SPKI across
-    distinct Subject DNs) and `ecdsa_nonce_reuse` (identical ECDSA `r` across
-    distinct TBS payloads from the same issuer).
-
-### 3. Trust-Chain & Blocklist Validation ([`src/chain.rs`](src/chain.rs))
-* Pass `--trust-store <SOURCE>` (PEM, DER, directory, JSON, or URL) to verify
-  chains against trusted root anchors, and `--blocklist <FILE>` to flag
-  distrusted certificate SHA-256 or `spki:<sha256>` digests.
-* Verifies cycle-free path resolution, `BasicConstraints` (`CA=true`,
-  `pathLenConstraint`), `KeyUsage` (`keyCertSign`), issuer validity windows,
-  and cryptographic signatures via `ring`.
-* **Strict distrust precedence:** Any blocked certificate or SPKI in the chain
-  marks the chain `broken_chain` even if anchored to a trusted root.
-
-### 4. Long-Running Scans, Checkpoints & Mid-Scan Reporting ([`src/db.rs`](src/db.rs), [`src/scanner.rs`](src/scanner.rs))
-* Scans run in parallel batches (`--batch-size`, default `64`) committed
-  atomically to SQLite (WAL mode).
-* **Progress & ETA:** Live progress lines (`scanned/total`, `%`, findings,
-  errors, certs/s, ETA) print to `stderr` (suppress with `--quiet`).
-* **Graceful abort & resume:** `SIGINT`/`SIGTERM` finishes the current batch,
-  marks the run `interrupted`, and exits `130`; re-running `cert-check scan`
-  automatically resumes remaining `pending` rows. Use `--rescan` to reset and
-  re-evaluate the full inventory.
-* **Mid-scan incremental reporting:** Query `cert-check status` or
-  `cert-check report` from another terminal while a scan is active, or pass
-  `--checkpoint-report <PATH> [--checkpoint-format json|html|metrics] [--checkpoint-every N]`
-  to write atomic snapshots during execution. Partial reports clearly set
-  `is_partial: true` and `completion_percent`.
-* **CI gating:** Pass `--fail-on <critical|high|medium|low>` to `scan` or
-  `report` to exit non-zero when findings meet or exceed that severity.
-
-### 5. Restricted Lua Policy Checks ([`checks/`](checks/))
-Custom checks define `check(cert)` and return findings (`severity`, `code`,
-`message`, `remediation`, and optional `classification_basis` / `evidence`):
-* [`checks/ca-owner.lua`](checks/ca-owner.lua): Minimal CA ownership governance rule.
-* [`checks/deep-posture.lua`](checks/deep-posture.lua): Algorithm-aware key sizing,
-  RSA exponent, CA Key Usage, leaf SAN, revocation endpoint, and embedded SCT checks.
-* [`checks/tls-baseline-2026.lua`](checks/tls-baseline-2026.lua): CA/B Forum TLS
-  Baseline checks (200-day / 398-day leaf lifetime caps, 64-bit serial entropy,
-  CA KeyUsage misuse on leaves, multi-wildcard / large SAN fan-out, and
-  `anyExtendedKeyUsage`).
-* [`checks/ca-hygiene.lua`](checks/ca-hygiene.lua): RFC 5280 & root-program CA
-  hygiene checks (critical `BasicConstraints`, unconstrained intermediate CAs
-  lacking `pathLenConstraint`/`NameConstraints`, and multi-purpose CA EKU mixing).
-* Sandbox limits: `Text`-only chunks (no bytecode), 256 KiB source cap, 16 MiB
-  VM heap cap, 1,000,000 instructions/cert, `table|string|math|utf8` stdlibs only
-  (`dofile`/`loadfile`/`load` removed), `Option::None` mapped to Lua `nil`,
-  64 KiB / 100 findings output cap, and SSRF-hardened `--fetch-external` caching.
-
-### 6. Optional Passwordless AWS Account Trust Store Scan (`aws-scan`, [`src/aws.rs`](src/aws.rs))
-Invoke `cert-check aws-scan` ONLY when you want to audit Trust Stores and
-certificates inside a single AWS account. Standard `ingest`/`scan`/`report`
-commands never call AWS CLI or touch AWS credentials.
-
-* **Account-only isolation:** Defaults to `aws-cert-check.sqlite` (and fails
-  closed if pointed at a DB containing non-AWS certificates) so AWS reports
-  never mix with local files or sample corpora.
-* **Strictly read-only (zero created resources):** Inspects ELBv2 Trust Stores
-  (`elbv2`), IAM Roles Anywhere Trust Anchors (`rolesanywhere`), ACM (`acm`),
-  ACM Private CA (`acm-pca`), and IAM Server Certificates (`iam`).
-* **No static access keys or tokens:** Refuses `AWS_ACCESS_KEY_ID=AKIA...` and
-  never prompts for keys or tokens. Relies solely on OIDC web identity
-  federation (`--role-arn` + `--web-identity-token-file`), `aws login` /
-  `aws sso login` (`--profile`), or attached compute IAM Roles.
-* **Guided setup & permission diagnostics:** Run `cert-check aws-scan --setup-guide`
-  for step-by-step OIDC + least-privilege IAM instructions using
-  [`policies/aws-trust-scan-iam-policy.json`](policies/aws-trust-scan-iam-policy.json)
-  and [`policies/aws-oidc-trust-policy.example.json`](policies/aws-oidc-trust-policy.example.json).
-  If your session lacks specific read-only permissions, `aws-scan` flags the
-  exact missing IAM actions (use `--strict-permissions` to fail closed on any
-  blocked service).
-
-```bash
-# Print full OIDC + read-only IAM setup steps without touching AWS
-cargo run -- aws-scan --setup-guide
-
-# OIDC web identity scan focused solely on your AWS account
-cargo run -- aws-scan \
-  --role-arn arn:aws:iam::<ACCOUNT_ID>:role/CertCheckTrustAuditRole \
-  --web-identity-token-file "$AWS_WEB_IDENTITY_TOKEN_FILE" \
-  --region us-east-1 \
-  --blocklist policies/distrusted-cas.txt \
-  --lua-check checks/deep-posture.lua \
-  --format html \
-  --output aws-trust-report.html
-
-# Local developer browser login (AWS CLI v2 >= 2.32.0) or SSO profile
-aws login --profile cert-audit
-cargo run -- aws-scan --profile cert-audit --region us-east-1 --output aws-trust-report.json
-```
-
-See [`docs/AWS-OIDC-SETUP.md`](docs/AWS-OIDC-SETUP.md) for complete OIDC trust
-policies, IAM permissions, and service scoping.
+View the sortable dashboard on **[GitHub Pages](https://sethusrinivasan.github.io/cert-check/)**
+(or [`samples/report.html`](samples/report.html)), refreshed weekly via GitHub
+Actions—covering AWS RDS, AWS Trust Services, Google PKI, Mozilla/CCADB, Apple,
+Microsoft, Android, Linux/container distros, US Top-100 Corporate TLS chains,
+UEFI Secure Boot (`PK`/`KEK`/`DB`), and Hardware Attestation Roots (`AMD SEV-SNP`,
+`Intel SGX`, `Yubico PIV`). HTML reports include built-in **Copy report as Markdown**,
+**Preview**, and **Download `.md`** actions.
 
 ---
 
-## Sample Corpus & Vendor Reports
+## Documentation (`docs/` & `specs/`)
 
-The [`samples/`](samples/) directory contains 19 normalized trust stores,
-vendor root bundles, and live TLS chain corpora (1,779 scanned certificates
-total): AWS RDS, AWS Trust Services, Google PKI, CCADB Mozilla Websites,
-Python `certifi`, Ubuntu `ca-certificates`, US Top-100 Corporate TLS Chains,
-Mozilla, Java, Android, Apple, Microsoft, Amazon Linux, Bottlerocket, Wolfi,
-Go, Envoy, Kubernetes, and `badssl`.
-
-* Open [`samples/report.html`](samples/report.html) for the sortable global
-  dashboard. Each row has **Copy vendor report**, **Preview**, and **Markdown**
-  actions backed by per-folder `vendor-report.md` files (and
-  [`samples/rds-global-vendor-report.md`](samples/rds-global-vendor-report.md))
-  citing source provenance, timestamps, issue summary, and full technical
-  details and references for every `Critical` finding.
-* Refresh stale (`>= 1 day` old) upstream downloads and regenerate all sample
-  reports locally:
-  ```bash
-  cargo build --release
-  python3 scripts/refresh-stale-bundles.py
-  ./scripts/collect-samples.sh
-  ```
-
----
-
-## Verification, Formal Specs & Documentation
-
-| Artifact | Purpose |
+| Guide | Contents |
 |---|---|
-| [`AGENTS.md`](AGENTS.md) | Coding-agent & contributor guide: architecture, invariants, and extension recipes. |
-| [`docs/DESIGN.md`](docs/DESIGN.md) | Data flow, batch resumability, report contract, and Lua contract. |
-| [`docs/AWS-OIDC-SETUP.md`](docs/AWS-OIDC-SETUP.md) | Passwordless OIDC & least-privilege read-only IAM guide for `cert-check aws-scan`. |
-| [`docs/SECURITY.md`](docs/SECURITY.md) | Threat model, Lua/SSRF/SQLite/dependency security controls, and limitations. |
-| [`docs/TRUST-STORE-ANALYSIS.md`](docs/TRUST-STORE-ANALYSIS.md) | Deep dive on `CVE-2026-111943` (`2026-150-AWS`), Entrust/Camerfirma, `CVE-2026-119375`, and 19-corpus results (incl. US Top-100 TLS). |
-| [`docs/CERTIFICATE-SOURCES.md`](docs/CERTIFICATE-SOURCES.md) | Source coverage matrix and future intelligence/CT/OCSP adapters. |
-| [`docs/SAMPLE-AUDIT.md`](docs/SAMPLE-AUDIT.md) | Sample corpus regeneration audit and provenance boundaries. |
+| [`docs/CAPABILITIES.md`](docs/CAPABILITIES.md) | Full CLI architecture, X.509/crypto/chain rules, Lua policies, AWS scan flags & CI/Pages automation. |
+| [`docs/AWS-OIDC-SETUP.md`](docs/AWS-OIDC-SETUP.md) | Step-by-step passwordless OIDC, `aws login`, and least-privilege read-only IAM policy setup. |
+| [`docs/DESIGN.md`](docs/DESIGN.md) | Data flow, SQLite WAL batch resumability, report schema, and Lua sandbox contract. |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Threat model, SSRF controls, Lua VM limits, and known boundaries. |
+| [`docs/TRUST-STORE-ANALYSIS.md`](docs/TRUST-STORE-ANALYSIS.md) | Research findings on `CVE-2026-111943`, Entrust/Camerfirma, and sample corpora. |
+| [`docs/CERTIFICATE-SOURCES.md`](docs/CERTIFICATE-SOURCES.md) | Non-classified public bundle & firmware/hardware source catalog. |
+| [`docs/SAMPLE-AUDIT.md`](docs/SAMPLE-AUDIT.md) | Sample corpus provenance, caching, and regeneration workflow. |
 | [`docs/SBOM.md`](docs/SBOM.md) / [`docs/sbom.cdx.json`](docs/sbom.cdx.json) | CycloneDX 1.5 dependency inventory. |
-| [`specs/`](specs/README.md) | TLA+ formal models (`CertCheckResumableScan.tla`, `TrustChainValidation.tla`) + [`scripts/verify-tla.sh`](scripts/verify-tla.sh). |
-
-Run all Rust checks and tests:
-```bash
-cargo clippy --all-targets -- -D warnings
-cargo test
-```
+| [`specs/README.md`](specs/README.md) | TLA+ safety models and verification scripts. |
+| [`AGENTS.md`](AGENTS.md) | Contributor & coding-agent guide. |
 
 ---
 
-## GitHub Actions & GitHub Pages
+## Attributions & References
 
-* [`.github/workflows/ci.yml`](.github/workflows/ci.yml): Runs `cargo clippy --all-targets -- -D warnings`, `cargo test`, `aws-scan --setup-guide`, and `./scripts/demo.sh` on every push to `main` and pull request.
-* [`.github/workflows/weekly-report.yml`](.github/workflows/weekly-report.yml): Runs weekly (Monday 06:00 UTC) and on manual dispatch to refresh stale public bundles (`scripts/refresh-stale-bundles.py`), regenerate all sample JSON/HTML/Markdown vendor reports (`scripts/collect-samples.sh`), commit updates back to `main`, and redeploy GitHub Pages.
-* [`.github/workflows/pages.yml`](.github/workflows/pages.yml): Publishes [`samples/report.html`](samples/report.html) (as `index.html`), all per-corpus HTML reports, and `vendor-report.md` files to GitHub Pages using GitHub Actions.
-* [`.github/workflows/aws-oidc-scan.yml`](.github/workflows/aws-oidc-scan.yml): Manual-dispatch workflow running passwordless AWS OIDC account scans via `aws-actions/configure-aws-credentials`.
-
-To publish this repository and enable GitHub Pages (`build_type: workflow`):
-```bash
-gh repo create cert-check --public --source=. --remote=origin --push
-gh api -X POST repos/sethusrinivasan/cert-check/pages -f build_type=workflow
-```
+* **Advisories & Standards:** NSA/CISA/ONCD PQC Advisory ([`Article 4662430`](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/),
+  [CSA `PP-26-4956` PDF](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF)),
+  CNSA 2.0, NIST FIPS 203–205 / SP 800-56A / SP 800-57, [`CVE-2026-111943`](https://nvd.nist.gov/vuln/detail/CVE-2026-111943)
+  ([`AWS-2026-150`](https://aws.amazon.com/security/security-bulletins/2026-150-AWS/),
+  [`RHSB-2026-012`](https://access.redhat.com/security/cve/cve-2026-111943)),
+  RFC 5280 / 6960 / 8708, CA/B Forum TLS Baseline & Ballot SC-081v3, and `paranoid_crypto`.
+* **Public Corpora:** Mozilla/curl.se, CCADB, AWS RDS & Trust Services, Google PKI, Microsoft Trusted Root & `secureboot_objects`, AMD SEV-SNP KDS, Intel SGX Root CA, Yubico PIV, Apple, Android AOSP, Ubuntu, `certifi`, Amazon Linux, Bottlerocket, Wolfi, Go, Envoy, Kubernetes, and `badssl.com`.
+* **Libraries:** `x509-parser`, `ring`, `mlua` (Lua 5.4), `rusqlite` (SQLite), `reqwest` (`rustls-tls`), `rayon`, `clap`, `serde`, `sha2`, `chrono`, `time`, and `tracing`.
 
 ---
+
+## Disclaimer & Limitation of Liability
+
+**Educational & Security Awareness Only:** `cert-check` was created for educational, research, and security awareness purposes. It does not constitute formal compliance certification or security advice. Only scan endpoints, bundles, and AWS accounts you own or are explicitly authorized to assess.
+
+**No Warranty & Zero Liability:** THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. THE AUTHOR (`Sethu Srinivasan`) AND CONTRIBUTORS ASSUME NO LIABILITY WHATSOEVER FOR ANY DIRECT, INDIRECT, INCIDENTAL, CONSEQUENTIAL, OR SPECIAL DAMAGES, LOSS OF DATA, SERVICE DISRUPTION, AUDIT RELIANCE, OR OTHER CLAIMS ARISING FROM THE USE OR MISUSE OF THIS TOOL (SEE [`LICENSE`](LICENSE) SECTIONS 7 AND 8).
 
 ## License
 
-Licensed under the [Apache License, Version 2.0](LICENSE) (see also [NOTICE](NOTICE)).
+Licensed under the [Apache License, Version 2.0](LICENSE) (see [NOTICE](NOTICE)).

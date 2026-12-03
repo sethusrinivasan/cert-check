@@ -6,8 +6,8 @@
 - **Source Artifact / Normalized File:** `source-files.tar.gz` (bundle SHA-256: `e5800ec5bfb94f7c4dc138886e2a27c3aa3f9f5c81299f7229c71250d35d1fb1`)
 - **Collection / Normalization Note:** Android hashed PEM files concatenated in lexical order.
 - **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 01:43:02
-- **Report Generated Timestamp (UTC):** 2026-12-03T01:43:02.852218476+00:00
+- **Database Capture Timestamp (UTC):** 2026-12-03 02:05:10
+- **Report Generated Timestamp (UTC):** 2026-12-03T02:05:10.707257866+00:00
 - **Certificates Scanned:** 149 (Compliant: 116, Total Findings: 70)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=62 (32), High=3 (3), Medium=5 (3), Low=0 (0)
 

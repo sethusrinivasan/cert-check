@@ -24,8 +24,9 @@ root = Path("samples")
 expected = {
     "amazon-linux", "android", "apple", "aws-trust-services", "badssl",
     "bottlerocket", "ccadb-mozilla-websites", "envoy", "go", "google-pki",
-    "java", "kubernetes", "microsoft", "mozilla", "python-certifi",
-    "rds-global", "ubuntu-ca-certificates", "us-top100-tls", "wolfi",
+    "hardware-attestation", "java", "kubernetes", "microsoft", "mozilla",
+    "python-certifi", "rds-global", "ubuntu-ca-certificates",
+    "uefi-secure-boot", "us-top100-tls", "wolfi",
 }
 manifest_paths = list(root.glob("*/manifest.json")) + [root / "rds-global-manifest.json"]
 actual = {
@@ -51,7 +52,7 @@ for manifest_path in sorted(manifest_paths):
         )
 PY
 
-for name in amazon-linux android apple aws-trust-services badssl bottlerocket ccadb-mozilla-websites envoy go google-pki java kubernetes microsoft mozilla python-certifi rds-global ubuntu-ca-certificates us-top100-tls wolfi; do
+for name in amazon-linux android apple aws-trust-services badssl bottlerocket ccadb-mozilla-websites envoy go google-pki hardware-attestation java kubernetes microsoft mozilla python-certifi rds-global ubuntu-ca-certificates uefi-secure-boot us-top100-tls wolfi; do
   if [[ "$name" == "rds-global" ]]; then
     input="samples/rds-global-bundle.pem"
     report_json="samples/rds-global-report.json"
@@ -87,6 +88,8 @@ for name in amazon-linux android apple aws-trust-services badssl bottlerocket cc
     kubernetes) source_url="https://kubernetes.io/docs/setup/best-practices/certificates/" ;;
     envoy) source_url="https://github.com/salrashid123/envoy_mtls" ;;
     go) source_url="https://github.com/golang/go/blob/master/src/crypto/x509/root_linux.go" ;;
+    hardware-attestation) source_url="https://kdsintf.amd.com/vcek/v1/Milan/cert_chain" ;;
+    uefi-secure-boot) source_url="https://github.com/microsoft/secureboot_objects" ;;
     wolfi) source_url="https://github.com/wolfi-dev/os" ;;
   esac
   "$bin" --db "$db" ingest "$input" --source-kind "sample-$name" --source-reference "$source_url"
