@@ -386,9 +386,9 @@ impl U384 {
 
     fn to_be_vec(self, len: usize) -> Vec<u8> {
         let mut full = [0u8; 48];
-        for i in 0..6 {
+        for (i, limb) in self.0.iter().enumerate() {
             let off = 48 - (i + 1) * 8;
-            full[off..off + 8].copy_from_slice(&self.0[i].to_be_bytes());
+            full[off..off + 8].copy_from_slice(&limb.to_be_bytes());
         }
         full[48 - len..].to_vec()
     }
