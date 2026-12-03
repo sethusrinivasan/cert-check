@@ -107,6 +107,14 @@ pub fn audit_certificate_key(cert: &X509Certificate<'_>) -> Vec<Finding> {
 ///
 /// Returns a map from `certificate_id -> Vec<Finding>`.
 pub fn audit_inventory_anomalies(items: &[(i64, Vec<u8>)]) -> HashMap<i64, Vec<Finding>> {
+    audit_inventory_anomalies_with_progress(items, |_, _, _| {})
+}
+
+/// Progress-reporting variant of [`audit_inventory_anomalies`].
+pub fn audit_inventory_anomalies_with_progress<F: FnMut(&str, usize, usize)>(
+    items: &[(i64, Vec<u8>)],
+    mut progress_cb: F,
+) -> HashMap<i64, Vec<Finding>> {
     let mut findings_by_id: HashMap<i64, Vec<Finding>> = HashMap::new();
 
     type SpkiSubjectMap = HashMap<Vec<u8>, HashMap<Vec<u8>, Vec<i64>>>;
@@ -153,7 +161,9 @@ pub fn audit_inventory_anomalies(items: &[(i64, Vec<u8>)]) -> HashMap<i64, Vec<F
     }
 
     if rsa_moduli_map.len() > 1 {
-        for vulnerable_mod in find_shared_rsa_prime_moduli(rsa_moduli_map.keys()) {
+        for vulnerable_mod in
+            find_shared_rsa_prime_moduli_with_progress(rsa_moduli_map.keys(), &mut progress_cb)
+        {
             if let Some(ids) = rsa_moduli_map.get(&vulnerable_mod) {
                 for &id in ids {
                     findings_by_id.entry(id).or_default().push(Finding {
@@ -843,17 +853,24 @@ pub fn sweep_compact_ec_targets_range(
         return (Vec::new(), max_d, false, p256_count, p384_count);
     }
 
-    let (hits, last_d, timed_out) =
-        sweep_ec_target_maps(&p256_targets, &p384_targets, start_d, max_d, time_budget_ms);
+    let (hits, last_d, timed_out) = sweep_ec_target_maps(
+        &p256_targets,
+        &p384_targets,
+        start_d,
+        max_d,
+        time_budget_ms,
+        &mut |_, _, _| {},
+    );
     (hits, last_d, timed_out, p256_count, p384_count)
 }
 
-fn sweep_ec_target_maps<K: Clone>(
+fn sweep_ec_target_maps<K: Clone, F: FnMut(&str, u32, u32)>(
     p256_targets: &HashMap<Vec<u8>, Vec<(K, Vec<u8>)>>,
     p384_targets: &HashMap<Vec<u8>, Vec<(K, Vec<u8>)>>,
     start_d: u32,
     max_d: u32,
     time_budget_ms: Option<u64>,
+    progress_cb: &mut F,
 ) -> (Vec<(K, Finding)>, u32, bool) {
     #[cfg(not(target_arch = "wasm32"))]
     let started = std::time::Instant::now();
@@ -940,6 +957,7 @@ fn sweep_ec_target_maps<K: Clone>(
             }
             let checked_end = d + count as u32 - 1;
             curve_last = checked_end;
+            progress_cb(curve.name(), checked_end, max_d);
             if checked_end == max_d {
                 break;
             }
@@ -963,6 +981,17 @@ pub fn sweep_ec_small_scalars_range(
     start_d: u32,
     max_d: u32,
     time_budget_ms: Option<u64>,
+) -> ScalarSweepResult {
+    sweep_ec_small_scalars_range_with_progress(items, start_d, max_d, time_budget_ms, |_, _, _| {})
+}
+
+/// Progress-reporting variant of [`sweep_ec_small_scalars_range`].
+pub fn sweep_ec_small_scalars_range_with_progress<F: FnMut(&str, u32, u32)>(
+    items: &[(i64, Vec<u8>)],
+    start_d: u32,
+    max_d: u32,
+    time_budget_ms: Option<u64>,
+    mut progress_cb: F,
 ) -> ScalarSweepResult {
     let mut result = ScalarSweepResult::default();
     let start_d = start_d.max(1);
@@ -1019,8 +1048,14 @@ pub fn sweep_ec_small_scalars_range(
         return result;
     }
 
-    let (hits, last_checked_d, timed_out) =
-        sweep_ec_target_maps(&p256_targets, &p384_targets, start_d, max_d, time_budget_ms);
+    let (hits, last_checked_d, timed_out) = sweep_ec_target_maps(
+        &p256_targets,
+        &p384_targets,
+        start_d,
+        max_d,
+        time_budget_ms,
+        &mut progress_cb,
+    );
     for (id, finding) in hits {
         result.matches.entry(id).or_default().push(finding);
     }
@@ -1302,7 +1337,10 @@ fn is_fermat_close_prime_modulus(mod_bytes: &[u8]) -> bool {
 
 /// Find all RSA moduli (stripped big-endian bytes) sharing a prime factor `gcd(N_i, N_j) > 1`
 /// across distinct moduli in the inventory using Bernstein's product-tree / remainder-tree batch GCD.
-fn find_shared_rsa_prime_moduli<'a>(moduli: impl Iterator<Item = &'a Vec<u8>>) -> HashSet<Vec<u8>> {
+fn find_shared_rsa_prime_moduli_with_progress<'a, F: FnMut(&str, usize, usize)>(
+    moduli: impl Iterator<Item = &'a Vec<u8>>,
+    progress_cb: &mut F,
+) -> HashSet<Vec<u8>> {
     let entries: Vec<(Vec<u8>, BigNat)> = moduli
         .map(|bytes| (bytes.clone(), BigNat::from_be_slice(bytes)))
         .filter(|(_, bn)| !bn.is_zero() && !bn.is_one() && bn.is_odd())
@@ -1316,12 +1354,20 @@ fn find_shared_rsa_prime_moduli<'a>(moduli: impl Iterator<Item = &'a Vec<u8>>) -
         return HashSet::new();
     }
     let mut vulnerable = HashSet::new();
-    for chunk in entries.chunks(256) {
+    let chunks: Vec<&[(Vec<u8>, BigNat)]> = entries.chunks(256).collect();
+    let total_chunks = chunks.len().max(1);
+    for (chunk_idx, chunk) in chunks.into_iter().enumerate() {
         if chunk.len() < 2 {
             continue;
         }
         let nums: Vec<BigNat> = chunk.iter().map(|(_, bn)| bn.clone()).collect();
-        let remainders = batch_gcd_remainders(&nums);
+        let remainders = batch_gcd_remainders_with_progress(&nums, |done, total| {
+            progress_cb(
+                "Batch GCD",
+                chunk_idx * total + done,
+                total_chunks * total,
+            );
+        });
         for ((orig_bytes, n), rem) in chunk.iter().zip(remainders.into_iter()) {
             let quot = rem.div_rem(n).0;
             let g = quot.gcd(n);
@@ -1333,8 +1379,14 @@ fn find_shared_rsa_prime_moduli<'a>(moduli: impl Iterator<Item = &'a Vec<u8>>) -
     vulnerable
 }
 
-fn batch_gcd_remainders(nums: &[BigNat]) -> Vec<BigNat> {
+fn batch_gcd_remainders_with_progress<F: FnMut(usize, usize)>(
+    nums: &[BigNat],
+    mut progress_cb: F,
+) -> Vec<BigNat> {
     let mut tree: Vec<Vec<BigNat>> = vec![nums.to_vec()];
+    let expected_levels = (nums.len().next_power_of_two().trailing_zeros() as usize).max(1);
+    let total_steps = expected_levels * 2;
+    let mut step = 0usize;
     while tree.last().unwrap().len() > 1 {
         let prev = tree.last().unwrap();
         let mut next = Vec::with_capacity(prev.len().div_ceil(2));
@@ -1346,6 +1398,8 @@ fn batch_gcd_remainders(nums: &[BigNat]) -> Vec<BigNat> {
             }
         }
         tree.push(next);
+        step += 1;
+        progress_cb(step.min(total_steps), total_steps);
     }
     let mut rems = tree.pop().unwrap();
     for level in tree.into_iter().rev() {
@@ -1356,7 +1410,10 @@ fn batch_gcd_remainders(nums: &[BigNat]) -> Vec<BigNat> {
             next_rems.push(parent_rem.rem(&sq));
         }
         rems = next_rems;
+        step += 1;
+        progress_cb(step.min(total_steps), total_steps);
     }
+    progress_cb(total_steps, total_steps);
     rems
 }
 
@@ -1478,7 +1535,15 @@ impl BigNat {
         res
     }
 
-    fn mul(&self, other: &Self) -> Self {
+    fn from_limbs(slice: &[u32]) -> Self {
+        let mut out = Self {
+            limbs: slice.to_vec(),
+        };
+        out.trim();
+        out
+    }
+
+    fn mul_schoolbook(&self, other: &Self) -> Self {
         if self.is_zero() || other.is_zero() {
             return Self { limbs: Vec::new() };
         }
@@ -1491,6 +1556,47 @@ impl BigNat {
                 carry = prod >> 32;
             }
             out[i + other.limbs.len()] = carry as u32;
+        }
+        let mut res = Self { limbs: out };
+        res.trim();
+        res
+    }
+
+    fn mul(&self, other: &Self) -> Self {
+        if self.is_zero() || other.is_zero() {
+            return Self { limbs: Vec::new() };
+        }
+        if self.limbs.len().min(other.limbs.len()) <= 32 {
+            return self.mul_schoolbook(other);
+        }
+        let m = self.limbs.len().max(other.limbs.len()).div_ceil(2);
+        let a_split = m.min(self.limbs.len());
+        let b_split = m.min(other.limbs.len());
+        let a0 = Self::from_limbs(&self.limbs[..a_split]);
+        let a1 = Self::from_limbs(&self.limbs[a_split..]);
+        let b0 = Self::from_limbs(&other.limbs[..b_split]);
+        let b1 = Self::from_limbs(&other.limbs[b_split..]);
+
+        let z0 = a0.mul(&b0);
+        let z2 = a1.mul(&b1);
+        let z1 = a0.add(&a1).mul(&b0.add(&b1)).sub(&z0).sub(&z2);
+
+        let mut out = vec![0u32; self.limbs.len() + other.limbs.len() + 2];
+        out[..z0.limbs.len()].copy_from_slice(&z0.limbs);
+        for (src, shift) in [(&z1.limbs, m), (&z2.limbs, 2 * m)] {
+            let mut carry = 0u64;
+            for (i, &limb) in src.iter().enumerate() {
+                let sum = u64::from(out[shift + i]) + u64::from(limb) + carry;
+                out[shift + i] = sum as u32;
+                carry = sum >> 32;
+            }
+            let mut pos = shift + src.len();
+            while carry != 0 {
+                let sum = u64::from(out[pos]) + carry;
+                out[pos] = sum as u32;
+                carry = sum >> 32;
+                pos += 1;
+            }
         }
         let mut res = Self { limbs: out };
         res.trim();
@@ -1814,5 +1920,18 @@ mod tests {
         assert_eq!(sq_minus_1.isqrt_fast(), big.sub(&BigNat::from_u64(1)));
         let sq_plus_1 = sq.add(&BigNat::from_u64(1));
         assert_eq!(sq_plus_1.isqrt_fast(), big);
+    }
+
+    #[test]
+    fn bignat_karatsuba_mul_matches_schoolbook() {
+        for (la, lb) in [(33, 33), (35, 90), (96, 40), (128, 128)] {
+            let a = BigNat {
+                limbs: (0..la).map(|i| (i as u32).wrapping_mul(0x9e37_79b9) ^ 0xdead_beef).collect(),
+            };
+            let b = BigNat {
+                limbs: (0..lb).map(|i| (i as u32).wrapping_mul(0x85eb_ca6b) ^ 0xcafe_babe).collect(),
+            };
+            assert_eq!(a.mul(&b), a.mul_schoolbook(&b), "mismatch for {la}x{lb}");
+        }
     }
 }

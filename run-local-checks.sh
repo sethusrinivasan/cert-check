@@ -90,8 +90,7 @@ rm -f "$rds_db"
   --check-timeout-secs 60 \
   --checkpoint-report "$out_dir/rds-checkpoint.json" \
   --checkpoint-format json \
-  --checkpoint-every 32 \
-  --quiet
+  --checkpoint-every 32
 "$bin" --db "$rds_db" report --format json --output "$out_dir/rds-deep-posture.json"
 "$bin" --db "$rds_db" report --format html --output "$out_dir/rds-deep-posture.html"
 "$bin" --db "$rds_db" report --format markdown --output "$out_dir/rds-deep-posture.md"
@@ -103,8 +102,7 @@ for policy in pqc-nsa-advisory ca-hygiene ca-owner firmware-workload; do
     --rescan \
     --allow-revocation-unknown \
     --blocklist policies/distrusted-cas.txt \
-    --lua-check "checks/${policy}.lua" \
-    --quiet
+    --lua-check "checks/${policy}.lua"
   "$bin" --db "$rds_db" report --format json --output "$out_dir/rds-${policy}.json"
 done
 "$bin" --db "$rds_db" status >"$out_dir/rds-status.json"
@@ -120,8 +118,7 @@ rm -f "$tls_db"
   --trust-store samples/ubuntu-ca-certificates/normalized.pem \
   --allow-revocation-unknown \
   --blocklist policies/distrusted-cas.txt \
-  --lua-check checks/tls-baseline-2026.lua \
-  --quiet
+  --lua-check checks/tls-baseline-2026.lua
 "$bin" --db "$tls_db" report --format json --output "$out_dir/us-top100-tls.json"
 "$bin" --db "$tls_db" report --format html --output "$out_dir/us-top100-tls.html"
 echo "US Top-100 TLS checks complete."
@@ -143,8 +140,7 @@ for corpus in badssl uefi-secure-boot hardware-attestation; do
     --lua-check "$lua_policy" \
     --exhaustive-ec-sweep \
     --exhaustive-ec-max-scalar 65535 \
-    --check-timeout-secs 60 \
-    --quiet
+    --check-timeout-secs 60
   "$bin" --db "$corpus_db" report --format json --output "$out_dir/$corpus.json"
   "$bin" --db "$corpus_db" report --format html --output "$out_dir/$corpus.html"
 done
@@ -154,13 +150,21 @@ echo
 if [[ "$run_all_samples" == true ]]; then
   echo "== 5. Scanning all remaining local sample corpora into $out_dir/samples =="
   mkdir -p "$out_dir/samples"
-  scanned_count=0
+  extra_manifests=()
   for manifest in samples/*/manifest.json; do
-    sample_dir="$(dirname "$manifest")"
-    name="$(basename "$sample_dir")"
+    name="$(basename "$(dirname "$manifest")")"
     if [[ "$name" == "us-top100-tls" || "$name" == "badssl" || "$name" == "uefi-secure-boot" || "$name" == "hardware-attestation" ]]; then
       continue
     fi
+    extra_manifests+=("$manifest")
+  done
+  scanned_count=0
+  total_extra="${#extra_manifests[@]}"
+  for manifest in "${extra_manifests[@]}"; do
+    sample_dir="$(dirname "$manifest")"
+    name="$(basename "$sample_dir")"
+    scanned_count=$((scanned_count + 1))
+    echo "-- [$scanned_count/$total_extra] Scanning sample corpus: $name --"
     input="$sample_dir/normalized.pem"
     sample_db="$out_dir/samples/$name.sqlite"
     rm -f "$sample_db"
@@ -168,11 +172,9 @@ if [[ "$run_all_samples" == true ]]; then
     "$bin" --db "$sample_db" scan \
       --allow-revocation-unknown \
       --blocklist policies/distrusted-cas.txt \
-      --lua-check checks/deep-posture.lua \
-      --quiet
+      --lua-check checks/deep-posture.lua
     "$bin" --db "$sample_db" report --format json --output "$out_dir/samples/$name.json"
     "$bin" --db "$sample_db" report --format html --output "$out_dir/samples/$name.html"
-    scanned_count=$((scanned_count + 1))
   done
   echo "Scanned $scanned_count additional sample corpora (+ 5 core corpora = all 21 bundles)."
   echo

@@ -40,7 +40,8 @@ impl FailOnSeverity {
 #[command(
     name = "cert-check",
     version,
-    about = "Resumable certificate and trust-chain security posture scanner"
+    about = "Resumable certificate and trust-chain security posture scanner",
+    after_help = "Examples:\n  cert-check ingest samples/rds-global-bundle.pem --source-kind aws-rds\n  cert-check scan --allow-revocation-unknown --blocklist policies/distrusted-cas.txt --lua-check checks/deep-posture.lua\n  cert-check scan --rescan --exhaustive-ec-sweep --check-timeout-secs 60\n  cert-check report --format html --output report.html\n  cert-check serve --port 8080\n  cert-check mcp"
 )]
 struct Cli {
     /// Path to the SQLite inventory and findings database.
@@ -126,9 +127,9 @@ enum Command {
         #[arg(long, value_enum)]
         fail_on: Option<FailOnSeverity>,
     },
-    /// Generate a report from the persisted scan (json, html, or metrics).
+    /// Generate a report from the persisted scan (json, html, markdown, or metrics).
     Report {
-        /// Output format: json, html, or metrics.
+        /// Output format: json, html, markdown, or metrics.
         #[arg(long, default_value = "json")]
         format: String,
         /// Destination file path (prints to stdout when omitted).
@@ -345,6 +346,12 @@ fn main() -> Result<()> {
                 if let Ok(report) = db.report() {
                     print_cli_finding_summary(&report.finding_summary, stdout_color);
                 }
+                if std::io::stderr().is_terminal() {
+                    eprintln!(
+                        "Next: cert-check --db {} report --format html --output report.html",
+                        cli.db.display()
+                    );
+                }
             }
             if let Some(threshold) = fail_on {
                 enforce_fail_on(&db, threshold)?;
@@ -360,6 +367,11 @@ fn main() -> Result<()> {
             if let Some(path) = output {
                 std::fs::write(&path, report)
                     .with_context(|| format!("writing {}", path.display()))?;
+                if stderr_color {
+                    eprintln!("\x1b[32mwrote {format} report to {}\x1b[0m", path.display());
+                } else {
+                    eprintln!("wrote {format} report to {}", path.display());
+                }
             } else {
                 println!("{report}");
             }
@@ -498,6 +510,11 @@ fn main() -> Result<()> {
             if let Some(path) = output {
                 std::fs::write(&path, report)
                     .with_context(|| format!("writing {}", path.display()))?;
+                if stderr_color {
+                    eprintln!("\x1b[32mwrote {format} report to {}\x1b[0m", path.display());
+                } else {
+                    eprintln!("wrote {format} report to {}", path.display());
+                }
             } else {
                 println!("{report}");
             }

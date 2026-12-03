@@ -24,7 +24,9 @@ use x509_parser::prelude::*;
 
 use crate::{
     chain::{current_utc_timestamp, Blocklist, ChainValidator},
-    crypto_audit::{audit_inventory_anomalies, sweep_ec_small_scalars_range},
+    crypto_audit::{
+        audit_inventory_anomalies_with_progress, sweep_ec_small_scalars_range_with_progress,
+    },
     db::{Database, RunProgress, ScanOutcome},
     engine::{builtin_finding, inspect_certificate_at},
     model::{Finding, Report},
@@ -118,6 +120,121 @@ fn install_interrupt_handler() {
     }
 }
 
+struct CliProgress {
+    enabled: bool,
+    use_color: bool,
+    is_tty: bool,
+    last_bucket: Option<(String, usize)>,
+    last_completed: Option<String>,
+}
+
+impl CliProgress {
+    fn new(quiet: bool) -> Self {
+        let is_tty = std::io::stderr().is_terminal();
+        let use_color = std::env::var_os("NO_COLOR").is_none()
+            && (is_tty || std::env::var("CLICOLOR_FORCE").as_deref() == Ok("1"));
+        Self {
+            enabled: !quiet,
+            use_color,
+            is_tty,
+            last_bucket: None,
+            last_completed: None,
+        }
+    }
+
+    fn format_bar(done: usize, total: usize, width: usize) -> String {
+        let total = total.max(1);
+        let clamped = done.min(total);
+        let filled = (clamped * width) / total;
+        format!("{}{}", "█".repeat(filled), "░".repeat(width - filled))
+    }
+
+    fn write_line(&self, text: &str, final_step: bool) {
+        if !self.enabled {
+            return;
+        }
+        let mut err = std::io::stderr();
+        if self.is_tty {
+            if final_step {
+                let _ = writeln!(err, "\r{text}\x1b[K");
+            } else {
+                let _ = write!(err, "\r{text}\x1b[K");
+            }
+            let _ = err.flush();
+        } else {
+            let _ = writeln!(err, "{text}");
+        }
+    }
+
+    fn stage_info(&self, step: &str, message: &str) {
+        if !self.enabled {
+            return;
+        }
+        if self.use_color {
+            self.write_line(&format!("\x1b[36;1m[{step}]\x1b[0m {message}"), !self.is_tty);
+        } else {
+            self.write_line(&format!("[{step}] {message}"), !self.is_tty);
+        }
+    }
+
+    fn update_bar(
+        &mut self,
+        step: &str,
+        label: &str,
+        done: usize,
+        total: usize,
+        detail: &str,
+        every_step_non_tty: bool,
+    ) {
+        if !self.enabled {
+            return;
+        }
+        let safe_total = total.max(1);
+        let clamped = done.min(safe_total);
+        let pct = (clamped as f64 / safe_total as f64) * 100.0;
+        let is_done = clamped >= safe_total;
+
+        if is_done && self.last_completed.as_deref() == Some(step) {
+            return;
+        }
+        if !self.is_tty && !every_step_non_tty && !is_done {
+            let bucket = (pct as usize) / 25;
+            if self
+                .last_bucket
+                .as_ref()
+                .is_some_and(|(prev_step, prev_b)| prev_step == step && *prev_b == bucket)
+            {
+                return;
+            }
+            self.last_bucket = Some((step.to_string(), bucket));
+        } else if is_done {
+            self.last_bucket = Some((step.to_string(), 4));
+            self.last_completed = Some(step.to_string());
+        }
+
+        let bar = Self::format_bar(clamped, safe_total, 22);
+        let line = if self.use_color {
+            let bar_color = if is_done { "\x1b[32m" } else { "\x1b[36m" };
+            let detail_part = if detail.is_empty() {
+                String::new()
+            } else {
+                format!(" | \x1b[2m{detail}\x1b[0m")
+            };
+            format!(
+                "\x1b[36;1m[{step}]\x1b[0m {label:<16} {bar_color}[{bar}]\x1b[0m \x1b[1m{pct:5.1}%\x1b[0m ({clamped}/{safe_total}){detail_part}"
+            )
+        } else {
+            let detail_part = if detail.is_empty() {
+                String::new()
+            } else {
+                format!(" | {detail}")
+            };
+            format!("[{step}] {label:<16} [{bar}] {pct:5.1}% ({clamped}/{safe_total}){detail_part}")
+        };
+        self.write_line(&line, is_done);
+    }
+}
+
 /// Write an atomic incremental checkpoint report (`<path>.tmp` -> `<path>`) so
 /// downstream monitors never observe a half-written JSON/HTML file.
 fn write_checkpoint_report(db: &Database, path: &Path, format: &str) -> Result<()> {
@@ -155,16 +272,76 @@ pub fn scan_pending(db: &Database, config: &ScanConfig) -> Result<ScanSummary> {
     let blocklist = Blocklist::load(config.blocklist.as_deref())?;
     let all_certs = db.all_certificates()?;
     let inventory_ders: Vec<Vec<u8>> = all_certs.iter().map(|(_, der)| der.clone()).collect();
+    let total_stages = if config.exhaustive_ec_sweep { 4 } else { 3 };
+    let mut progress = CliProgress::new(config.quiet);
+
+    progress.stage_info(
+        &format!("1/{total_stages}"),
+        &format!("Building trust-chain graph ({} cert(s))...", all_certs.len()),
+    );
     let chain_validator =
         ChainValidator::build(config.trust_store.as_deref(), &inventory_ders)?;
-    let mut inventory_anomalies = audit_inventory_anomalies(&all_certs);
+    progress.update_bar(
+        &format!("1/{total_stages}"),
+        "Trust chains",
+        all_certs.len().max(1),
+        all_certs.len().max(1),
+        "ready",
+        false,
+    );
+
+    progress.stage_info(
+        &format!("2/{total_stages}"),
+        "Running inventory crypto audits (Batch GCD / SPKI / ECDSA nonce)...",
+    );
+    let mut inventory_anomalies =
+        audit_inventory_anomalies_with_progress(&all_certs, |_, done, total| {
+            progress.update_bar(
+                &format!("2/{total_stages}"),
+                "Inventory audit",
+                done,
+                total,
+                "Batch GCD",
+                false,
+            );
+        });
+    progress.update_bar(
+        &format!("2/{total_stages}"),
+        "Inventory audit",
+        1,
+        1,
+        "complete",
+        false,
+    );
+
     if config.exhaustive_ec_sweep && !all_certs.is_empty() {
+        let max_d = config.exhaustive_ec_max_scalar.max(513);
         let budget_ms = Some(config.check_timeout_secs.max(1).saturating_mul(1000));
-        let sweep = sweep_ec_small_scalars_range(
+        let sweep_total = (max_d - 512) as usize;
+        let sweep = sweep_ec_small_scalars_range_with_progress(
             &all_certs,
             513,
-            config.exhaustive_ec_max_scalar.max(513),
+            max_d,
             budget_ms,
+            |curve, d, _| {
+                let done = d.saturating_sub(512) as usize;
+                progress.update_bar(
+                    &format!("3/{total_stages}"),
+                    "EC scalar sweep",
+                    done,
+                    sweep_total,
+                    &format!("{curve} d={d}/{max_d}"),
+                    false,
+                );
+            },
+        );
+        progress.update_bar(
+            &format!("3/{total_stages}"),
+            "EC scalar sweep",
+            sweep.last_checked_d.saturating_sub(512) as usize,
+            sweep_total,
+            if sweep.timed_out { "timed out cleanly" } else { "complete" },
+            false,
         );
         for (id, hits) in sweep.matches {
             inventory_anomalies.entry(id).or_default().extend(hits);
@@ -240,6 +417,13 @@ pub fn scan_pending(db: &Database, config: &ScanConfig) -> Result<ScanSummary> {
                 db.ensure_finding(*id, f)?;
             }
         }
+    }
+
+    if total_target == 0 {
+        progress.stage_info(
+            &format!("{total_stages}/{total_stages}"),
+            "0 pending certificate(s) to scan (use --rescan to re-evaluate existing inventory)",
+        );
     }
 
     for chunk in pending.chunks(batch_size) {
@@ -337,7 +521,6 @@ pub fn scan_pending(db: &Database, config: &ScanConfig) -> Result<ScanSummary> {
         )?;
 
         if !config.quiet && total_target > 0 {
-            let pct = (total_scanned as f64 / total_target as f64) * 100.0;
             let elapsed_secs = (elapsed_ms as f64 / 1000.0).max(0.001);
             let rate = total_scanned as f64 / elapsed_secs;
             let remaining = total_target.saturating_sub(total_scanned);
@@ -346,21 +529,11 @@ pub fn scan_pending(db: &Database, config: &ScanConfig) -> Result<ScanSummary> {
             } else {
                 0.0
             };
-            let use_color = std::env::var_os("NO_COLOR").is_none()
-                && (std::io::stderr().is_terminal()
-                    || std::env::var("CLICOLOR_FORCE").as_deref() == Ok("1"));
-            if use_color {
-                let f_color = if total_findings > 0 { "\x1b[33m" } else { "\x1b[32m" };
-                let _ = writeln!(
-                    std::io::stderr(),
-                    "\x1b[36m[progress]\x1b[0m \x1b[1m{total_scanned}/{total_target}\x1b[0m ({pct:.1}%) | {f_color}findings={total_findings}\x1b[0m | errors={total_errors} | \x1b[2mrate={rate:.1}/s | eta={eta_secs:.1}s\x1b[0m"
-                );
-            } else {
-                let _ = writeln!(
-                    std::io::stderr(),
-                    "[progress] {total_scanned}/{total_target} ({pct:.1}%) | findings={total_findings} | errors={total_errors} | rate={rate:.1}/s | eta={eta_secs:.1}s"
-                );
-            }
+            let scan_step = format!("{total_stages}/{total_stages}");
+            let detail = format!(
+                "findings={total_findings} | errors={total_errors} | rate={rate:.1}/s | eta={eta_secs:.1}s"
+            );
+            progress.update_bar(&scan_step, "Scanning certs", total_scanned, total_target, &detail, true);
         }
 
         if let Some(cp_path) = &config.checkpoint_report {
