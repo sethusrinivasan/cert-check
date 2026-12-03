@@ -11,7 +11,7 @@ runners, and AWS Emulator verification workflows in `cert-check`.
 |---|---|---|
 | `./run-tests.sh` | Runs the Rust unit, integration, and formal invariant test suites (`cargo test`). | No |
 | `./run-aws-emulator-tests.sh` | Forces all AWS-specific Rust tests (`cargo test aws_`) and full 5-service `aws-scan` checks to run strictly via local `aws/aws-emulator` (scrubs live AWS env vars). | No |
-| `./run-local-checks.sh` | Runs `cert-check` CLI workflows across offline bundles, trust chains, blocklists, all Lua policies, and all report formats (`--all-samples` scans all 21 corpora; `--emulator` runs `aws-scan --emulator`). | No |
+| `./run-local-checks.sh` | Runs all non-AWS-account `cert-check` scans: all 21 sample corpora, trust chains, blocklists, all 6 Lua policies, exhaustive EC scalar sweep, all report formats, MCP stdio, and Cloudflare WASM smoke tests (`--quick` limits to core corpora; `--emulator` adds `aws-scan --emulator`). | No |
 | `cargo clippy --all-targets -- -D warnings` | Enforces lint-free builds across library, binary, and test targets. | No |
 | `./scripts/demo.sh` | Reproducible RDS global-bundle demo generating JSON and HTML reports. | No |
 | `./scripts/collect-samples.sh` | Validates manifests and regenerates all 21 sample reports + dashboard. | No |
@@ -45,14 +45,16 @@ Executable Rust checks verifying the live `Database`, `ChainValidator`, and
 
 ## 3. Local Offline CLI Runner (`./run-local-checks.sh`)
 
-`./run-local-checks.sh` exercises the compiled `cert-check` binary without
-requiring any live AWS credentials:
+`./run-local-checks.sh` exercises all `cert-check` scans and checks except those
+that require a live AWS account:
 1. Verifies `cert-check aws-scan --setup-guide`.
-2. Scans `samples/rds-global-bundle.pem` with `policies/distrusted-cas.txt`, `--checkpoint-report`, `--rescan`, `status`, all 5 policies in `checks/*.lua`, and exports `json`, `html`, `markdown`, and `metrics` reports.
+2. Scans `samples/rds-global-bundle.pem` with `policies/distrusted-cas.txt`, `--exhaustive-ec-sweep --check-timeout-secs 60`, `--checkpoint-report`, `--rescan`, `status`, all Lua policies (`deep-posture`, `pqc-nsa-advisory`, `ca-hygiene`, `ca-owner`, `firmware-workload`), and exports `json`, `html`, `markdown`, and `metrics` reports.
 3. Validates `samples/us-top100-tls/normalized.pem` against `--trust-store samples/ubuntu-ca-certificates/normalized.pem` with `checks/tls-baseline-2026.lua`.
-4. Scans negative and firmware/hardware corpora (`badssl`, `uefi-secure-boot`, `hardware-attestation`).
-5. With `--all-samples`, scans all remaining normalized corpora under `samples/` into `OUT_DIR` (defaults to `/tmp/cert-check-local-run` so the git tree remains clean).
-6. With `--emulator`, runs `cert-check aws-scan --emulator` against a local `aws/aws-emulator` instance and writes JSON, HTML, and Markdown reports into `OUT_DIR`.
+4. Scans negative and firmware/hardware corpora (`badssl`, `uefi-secure-boot`, `hardware-attestation`) with `deep-posture` / `firmware-workload` and `--exhaustive-ec-sweep`.
+5. Scans all remaining normalized corpora under `samples/` (all 21 corpora total unless `--quick` is passed) into `OUT_DIR` (defaults to `/tmp/cert-check-local-run` so the git tree remains clean).
+6. Verifies the `cert-check mcp` stdio server (`initialize`, `tools/list`, `list_policies`, `get_rule_metadata`).
+7. Runs `./cloudflare/build.sh` and `node cloudflare/test-wasm.mjs` when `node` and `wasm32-unknown-unknown` are installed (skip with `--skip-wasm`).
+8. With `--emulator`, runs `cert-check aws-scan --emulator` against a local `aws/aws-emulator` instance and writes JSON, HTML, and Markdown reports into `OUT_DIR`.
 
 ---
 
