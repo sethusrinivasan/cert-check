@@ -79,89 +79,96 @@ function jsonResponse(data, status = 200) {
 
 export default {
   async fetch(request) {
-    const url = new URL(request.url);
-    const method = request.method.toUpperCase();
-    const path = url.pathname;
-    const nowUnix = Math.floor(Date.now() / 1000);
+    try {
+      const url = new URL(request.url);
+      const method = request.method.toUpperCase();
+      const path = url.pathname;
+      const nowUnix = Math.floor(Date.now() / 1000);
 
-    if (method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
-    }
-
-    if (method === "GET" && (path === "/" || path === "/index.html")) {
-      return new Response(uiHtml, {
-        status: 200,
-        headers: {
-          "Content-Type": "text/html; charset=utf-8",
-          "Content-Security-Policy": HTML_CSP,
-          ...SECURITY_HEADERS,
-        },
-      });
-    }
-
-    if (method === "GET" && path === "/api/health") {
-      return jsonResponse({
-        status: "ok",
-        mode: "cloudflare-worker-wasm",
-        version: "0.1.0",
-        mcp_endpoint: "/mcp",
-      });
-    }
-
-    if (method === "GET" && path === "/api/policies") {
-      const exports = await getWasm();
-      const packed = exports.wasm_list_policies();
-      return jsonResponse(JSON.parse(readPackedString(exports, packed)));
-    }
-
-    if (method === "GET" && path === "/mcp") {
-      return jsonResponse({
-        name: "cert-check",
-        transport: "streamable-http",
-        protocol: "mcp-jsonrpc-2.0",
-        post_endpoint: "/mcp",
-      });
-    }
-
-    const contentLengthHeader = Number(request.headers.get("content-length") || "0");
-    if (Number.isFinite(contentLengthHeader) && contentLengthHeader > MAX_HTTP_BODY_BYTES) {
-      return jsonResponse({ error: "request body exceeds 1 MB (1048576 byte) limit" }, 413);
-    }
-
-    const bodyText = await request.text();
-    if (encoder.encode(bodyText).length > MAX_HTTP_BODY_BYTES) {
-      return jsonResponse({ error: "request body exceeds 1 MB (1048576 byte) limit" }, 413);
-    }
-
-    if (method === "POST" && path === "/api/inspect") {
-      const out = await callWasm("wasm_inspect_certificate", bodyText);
-      return jsonResponse(out, out.error ? 400 : 200);
-    }
-
-    if (method === "POST" && path === "/api/scan") {
-      const out = await callWasm("wasm_scan_certificates", bodyText, nowUnix);
-      return jsonResponse(out, out.error ? 400 : 200);
-    }
-
-    if (method === "POST" && path === "/api/blocklist") {
-      const out = await callWasm("wasm_check_blocklist", bodyText);
-      return jsonResponse(out, out.error ? 400 : 200);
-    }
-
-    if (method === "POST" && path === "/api/scalar-sweep") {
-      const out = await callWasm("wasm_scalar_sweep", bodyText);
-      return jsonResponse(out, out.error ? 400 : 200);
-    }
-
-    if (method === "POST" && path === "/mcp") {
-      const out = await callWasm("wasm_handle_mcp", bodyText, nowUnix);
-      if (out === null) {
-        return new Response(null, { status: 202, headers: CORS_HEADERS });
+      if (method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: CORS_HEADERS });
       }
-      const status = out.error && out.error.code === -32700 ? 400 : 200;
-      return jsonResponse(out, status);
-    }
 
-    return jsonResponse({ error: "not found" }, 404);
+      if (method === "GET" && (path === "/" || path === "/index.html")) {
+        return new Response(uiHtml, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Content-Security-Policy": HTML_CSP,
+            ...SECURITY_HEADERS,
+          },
+        });
+      }
+
+      if (method === "GET" && path === "/api/health") {
+        return jsonResponse({
+          status: "ok",
+          mode: "cloudflare-worker-wasm",
+          version: "0.1.0",
+          mcp_endpoint: "/mcp",
+        });
+      }
+
+      if (method === "GET" && path === "/api/policies") {
+        const exports = await getWasm();
+        const packed = exports.wasm_list_policies();
+        return jsonResponse(JSON.parse(readPackedString(exports, packed)));
+      }
+
+      if (method === "GET" && path === "/mcp") {
+        return jsonResponse({
+          name: "cert-check",
+          transport: "streamable-http",
+          protocol: "mcp-jsonrpc-2.0",
+          post_endpoint: "/mcp",
+        });
+      }
+
+      const contentLengthHeader = Number(request.headers.get("content-length") || "0");
+      if (Number.isFinite(contentLengthHeader) && contentLengthHeader > MAX_HTTP_BODY_BYTES) {
+        return jsonResponse({ error: "request body exceeds 1 MB (1048576 byte) limit" }, 413);
+      }
+
+      const bodyText = await request.text();
+      if (encoder.encode(bodyText).length > MAX_HTTP_BODY_BYTES) {
+        return jsonResponse({ error: "request body exceeds 1 MB (1048576 byte) limit" }, 413);
+      }
+
+      if (method === "POST" && path === "/api/inspect") {
+        const out = await callWasm("wasm_inspect_certificate", bodyText);
+        return jsonResponse(out, out.error ? 400 : 200);
+      }
+
+      if (method === "POST" && path === "/api/scan") {
+        const out = await callWasm("wasm_scan_certificates", bodyText, nowUnix);
+        return jsonResponse(out, out.error ? 400 : 200);
+      }
+
+      if (method === "POST" && path === "/api/blocklist") {
+        const out = await callWasm("wasm_check_blocklist", bodyText);
+        return jsonResponse(out, out.error ? 400 : 200);
+      }
+
+      if (method === "POST" && path === "/api/scalar-sweep") {
+        const out = await callWasm("wasm_scalar_sweep", bodyText);
+        return jsonResponse(out, out.error ? 400 : 200);
+      }
+
+      if (method === "POST" && path === "/mcp") {
+        const out = await callWasm("wasm_handle_mcp", bodyText, nowUnix);
+        if (out === null) {
+          return new Response(null, { status: 202, headers: CORS_HEADERS });
+        }
+        const status = out.error && out.error.code === -32700 ? 400 : 200;
+        return jsonResponse(out, status);
+      }
+
+      return jsonResponse({ error: "not found" }, 404);
+    } catch (err) {
+      return jsonResponse(
+        { error: "Edge worker error: " + (err && err.message ? err.message : String(err)) },
+        500
+      );
+    }
   },
 };

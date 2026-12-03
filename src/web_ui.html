@@ -499,9 +499,14 @@ async function postJsonWithTimeout(url, payloadObj, timeoutMs) {
       data = null;
     }
     if (!data || typeof data !== 'object') {
-      const snippet = rawText.trim().slice(0, 140).replace(/\s+/g, ' ');
-      const isHtmlOrEdge = rawText.trim().startsWith('<') || rawText.includes('1102') || resp.status >= 500;
-      const err = new Error('HTTP ' + resp.status + ' non-JSON response from edge/server' + (snippet ? ': ' + snippet : ''));
+      const trimmed = rawText.trim();
+      const isHtml = trimmed.startsWith('<');
+      const isHtmlOrEdge = isHtml || trimmed.includes('1102') || resp.status >= 500;
+      const cfCode = trimmed.match(/error code:\s*(\d+)/i) || trimmed.match(/Error\s+(\d{4})/i);
+      const msg = isHtmlOrEdge
+        ? 'Edge worker CPU/time limit reached (HTTP ' + resp.status + (cfCode ? ', code ' + cfCode[1] : '') + ').'
+        : 'HTTP ' + resp.status + ' non-JSON response from server' + (trimmed ? ': ' + trimmed.slice(0, 120).replace(/\s+/g, ' ') : '');
+      const err = new Error(msg);
       err.status = resp.status;
       err.isEdgeLimit = isHtmlOrEdge;
       throw err;
@@ -914,6 +919,34 @@ async function runScan() {
                 batchSize = Math.max(1, Math.floor(batchSize / 2));
                 continue;
               }
+              if (batchReports.length > 0 && slice.length === 1) {
+                batchReports.push({
+                  metrics: { certificates: { total: 1, compliant_count: 0 }, severity_occurrences: { critical: 0, high: 0, medium: 1, low: 0 } },
+                  finding_summary: [],
+                  certificates: [{
+                    id: idx + 1,
+                    fingerprint_sha256: 'unscanned-' + (idx + 1),
+                    spki_fingerprint_sha256: '',
+                    subject: 'Certificate #' + (idx + 1) + ' (edge limit / unparsed)',
+                    issuer: 'unknown',
+                    key_algorithm_name: 'unknown',
+                    signature_algorithm_name: 'unknown',
+                    not_before: '',
+                    not_after: '',
+                    chain_status: 'broken_chain',
+                    findings: [{
+                      severity: 'medium',
+                      code: 'check_timed_out',
+                      message: 'Certificate #' + (idx + 1) + ' could not complete within edge CPU/timeout budget: ' + (batchErr ? batchErr.message : 'limit'),
+                      remediation: 'Scan this certificate locally using the native `cert-check` CLI.',
+                      classification_basis: 'Fail-gracefully partial batch isolation preserved results for all other certificates.',
+                      evidence: ['Batch certificate index ' + (idx + 1)]
+                    }]
+                  }]
+                });
+                idx += 1;
+                continue;
+              }
               throw batchErr;
             }
           }
@@ -931,7 +964,18 @@ async function runScan() {
     }
 
     if (runSweep) {
-      await runExhaustiveEcScalarSweep(bundle, timeoutSecs, progressEl, data);
+      try {
+        await runExhaustiveEcScalarSweep(bundle, timeoutSecs, progressEl, data);
+      } catch (sweepErr) {
+        appendSyntheticFinding(data, null, {
+          severity: 'medium',
+          code: 'check_timed_out',
+          message: 'Exhaustive EC scalar sweep yielded cleanly: ' + (sweepErr && sweepErr.message ? sweepErr.message : 'unexpected edge error'),
+          remediation: 'Run locally via `cert-check scan --exhaustive-ec-sweep` for unrestricted CPU time.',
+          classification_basis: 'Fail-gracefully isolation preserved primary scan findings.',
+          evidence: ['Web UI EC scalar sweep']
+        });
+      }
     }
 
     LAST_REPORT = data;
@@ -951,7 +995,8 @@ async function runScan() {
     }
     renderResults(data);
   } catch (err) {
-    errBox.textContent = err.message || String(err);
+    progressEl.hidden = true;
+    errBox.textContent = (err && err.message ? err.message : String(err)) + ' — Tip: for huge bundles, use the native `cert-check` CLI (`cargo run -- ingest ...`).';
     errBox.hidden = false;
   } finally {
     btn.disabled = false;
