@@ -10,6 +10,7 @@ runners, and AWS Emulator verification workflows in `cert-check`.
 | Command | Purpose | Requires Live AWS? |
 |---|---|---|
 | `./run-tests.sh` | Runs the Rust unit, integration, and formal invariant test suites (`cargo test`). | No |
+| `./run-aws-emulator-tests.sh` | Forces all AWS-specific Rust tests (`cargo test aws_`) and full 5-service `aws-scan` checks to run strictly via local `aws/aws-emulator` (scrubs live AWS env vars). | No |
 | `./run-local-checks.sh` | Runs `cert-check` CLI workflows across offline bundles, trust chains, blocklists, all Lua policies, and all report formats (`--all-samples` scans all 21 corpora; `--emulator` runs `aws-scan --emulator`). | No |
 | `cargo clippy --all-targets -- -D warnings` | Enforces lint-free builds across library, binary, and test targets. | No |
 | `./scripts/demo.sh` | Reproducible RDS global-bundle demo generating JSON and HTML reports. | No |
@@ -55,7 +56,19 @@ requiring any live AWS credentials:
 
 ## 4. Testing `aws-scan` Against `aws/aws-emulator`
 
-You can run `cert-check aws-scan` against a local [`aws/aws-emulator`](https://github.com/aws/aws-emulator) instance with no AWS account:
+Run [`./run-aws-emulator-tests.sh`](../run-aws-emulator-tests.sh) to force all
+AWS-specific tests through a local [`aws/aws-emulator`](https://github.com/aws/aws-emulator)
+instance (scrubbing live AWS credentials, launching an isolated local emulator
+if needed, seeding test certificates across `elbv2`, `rolesanywhere`, `acm`,
+`acm-pca`, and `iam`, and verifying `cert-check aws-scan --emulator`):
+
+```bash
+./run-aws-emulator-tests.sh
+# Skip auto-building the emulator Docker image when testing without Docker build:
+./run-aws-emulator-tests.sh --no-build-docker
+```
+
+You can also invoke `cert-check aws-scan` directly against a running emulator:
 
 ```bash
 # Default port 9297 (auto-discovers ~/.aws/emulator/9297/{ca.pem,emulator_credentials,config})

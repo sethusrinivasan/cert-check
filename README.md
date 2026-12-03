@@ -41,8 +41,9 @@ cargo run -- report --format html --output report.html
 # 2. Run all offline local checks (no live AWS account needed)
 ./run-local-checks.sh
 
-# 3. Run the test suite
+# 3. Run the full test suite or force AWS tests through local AWS Emulator
 ./run-tests.sh
+./run-aws-emulator-tests.sh
 
 # 4. Scan an AWS account (passwordless OIDC/IAM) or a local AWS Emulator
 cargo run -- aws-scan --setup-guide

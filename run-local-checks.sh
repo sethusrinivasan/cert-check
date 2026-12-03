@@ -169,20 +169,8 @@ if [[ "$run_all_samples" == true ]]; then
 fi
 
 if [[ "$run_emulator" == true ]]; then
-  echo "== 6. Running aws-scan against local aws/aws-emulator =="
-  emu_db="$out_dir/aws-emulator.sqlite"
-  rm -f "$emu_db"
-  "$bin" --db "$emu_db" aws-scan \
-    --emulator \
-    --region "${AWS_REGION:-us-east-1}" \
-    --allow-revocation-unknown \
-    --blocklist policies/distrusted-cas.txt \
-    --lua-check checks/deep-posture.lua \
-    --format json \
-    --output "$out_dir/aws-emulator.json"
-  "$bin" --db "$emu_db" report --format html --output "$out_dir/aws-emulator.html"
-  "$bin" --db "$emu_db" report --format markdown --output "$out_dir/aws-emulator.md"
-  echo "AWS Emulator checks complete."
+  echo "== 6. Running AWS checks via local aws/aws-emulator =="
+  "$repo_root/run-aws-emulator-tests.sh"
   echo
 fi
 
