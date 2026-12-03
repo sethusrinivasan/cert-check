@@ -6,8 +6,8 @@
 - **Source Artifact / Normalized File:** `roots.pem` (bundle SHA-256: `ec989df46c8f4419ef2ee2517cad7619d555e4973f3307be697662aa2497e480`)
 - **Collection / Normalization Note:** Direct PEM download from Google Trust Services PKI repository.
 - **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 01:02:15
-- **Report Generated Timestamp (UTC):** 2026-12-03T01:02:15.636631811+00:00
+- **Database Capture Timestamp (UTC):** 2026-12-03 01:43:04
+- **Report Generated Timestamp (UTC):** 2026-12-03T01:43:04.421356696+00:00
 - **Certificates Scanned:** 21 (Compliant: 21, Total Findings: 0)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=0 (0), High=0 (0), Medium=0 (0), Low=0 (0)
 

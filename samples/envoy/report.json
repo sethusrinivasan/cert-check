@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-03T01:02:14.888395988+00:00",
+  "generated_at": "2026-12-03T01:43:03.930834396+00:00",
   "is_partial": false,
   "completion_percent": 100.0,
   "source": "https://github.com/salrashid123/envoy_mtls",
   "source_kind": "sample-envoy",
-  "source_captured_at": "2026-12-03 01:02:14",
+  "source_captured_at": "2026-12-03 01:43:03",
   "sources": [
     {
       "source": "https://github.com/salrashid123/envoy_mtls",
       "source_kind": "sample-envoy",
-      "captured_at": "2026-12-03 01:02:14",
+      "captured_at": "2026-12-03 01:43:03",
       "certificate_count": 5
     }
   ],
@@ -24,9 +24,9 @@
     "last_run": {
       "id": 1,
       "status": "completed",
-      "started_at": "2026-12-03 01:02:14",
-      "last_checkpoint_at": "2026-12-03 01:02:14",
-      "completed_at": "2026-12-03 01:02:14",
+      "started_at": "2026-12-03 01:43:03",
+      "last_checkpoint_at": "2026-12-03 01:43:03",
+      "completed_at": "2026-12-03 01:43:03",
       "duration_ms": 2,
       "target_count": 5,
       "scanned": 5,

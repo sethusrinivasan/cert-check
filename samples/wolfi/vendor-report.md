@@ -6,8 +6,8 @@
 - **Source Artifact / Normalized File:** `source-package.txt` (bundle SHA-256: `427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285`)
 - **Collection / Normalization Note:** Wolfi package provenance; normalized comparison corpus because the trust bundle is assembled by the image package.
 - **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 01:02:18
-- **Report Generated Timestamp (UTC):** 2026-12-03T01:02:18.322171477+00:00
+- **Database Capture Timestamp (UTC):** 2026-12-03 01:43:06
+- **Report Generated Timestamp (UTC):** 2026-12-03T01:43:06.391321313+00:00
 - **Certificates Scanned:** 118 (Compliant: 113, Total Findings: 8)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=7 (4), High=0 (0), Medium=1 (1), Low=0 (0)
 

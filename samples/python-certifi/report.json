@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-03T01:02:16.974998949+00:00",
+  "generated_at": "2026-12-03T01:43:05.430413377+00:00",
   "is_partial": false,
   "completion_percent": 100.0,
   "source": "https://raw.githubusercontent.com/certifi/python-certifi/master/certifi/cacert.pem",
   "source_kind": "sample-python-certifi",
-  "source_captured_at": "2026-12-03 01:02:16",
+  "source_captured_at": "2026-12-03 01:43:05",
   "sources": [
     {
       "source": "https://raw.githubusercontent.com/certifi/python-certifi/master/certifi/cacert.pem",
       "source_kind": "sample-python-certifi",
-      "captured_at": "2026-12-03 01:02:16",
+      "captured_at": "2026-12-03 01:43:05",
       "certificate_count": 113
     }
   ],
@@ -24,16 +24,16 @@
     "last_run": {
       "id": 1,
       "status": "completed",
-      "started_at": "2026-12-03 01:02:16",
-      "last_checkpoint_at": "2026-12-03 01:02:16",
-      "completed_at": "2026-12-03 01:02:16",
-      "duration_ms": 296,
+      "started_at": "2026-12-03 01:43:05",
+      "last_checkpoint_at": "2026-12-03 01:43:05",
+      "completed_at": "2026-12-03 01:43:05",
+      "duration_ms": 217,
       "target_count": 113,
       "scanned": 113,
       "findings": 8,
       "errors": 0,
       "last_certificate_id": 113,
-      "certs_per_second": 381.76,
+      "certs_per_second": 520.74,
       "policy_summary": "min_rsa_bits=2048, trust_store=none, blocklist=policies/distrusted-cas.txt, lua_check=checks/deep-posture.lua, allow_revocation_unknown=true, fetch_external=false"
     }
   },

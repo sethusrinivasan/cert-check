@@ -6,8 +6,8 @@
 - **Source Artifact / Normalized File:** `IncludedRootsPEM.txt` (bundle SHA-256: `4d5d68b49a30f7a28efb573a9dce4fbe54a91dd99cf53419fbf783638e39b852`)
 - **Collection / Normalization Note:** Live Common CA Database (CCADB) Mozilla Websites-trusted root PEM export.
 - **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 01:02:14
-- **Report Generated Timestamp (UTC):** 2026-12-03T01:02:14.864442550+00:00
+- **Database Capture Timestamp (UTC):** 2026-12-03 01:43:03
+- **Report Generated Timestamp (UTC):** 2026-12-03T01:43:03.904878100+00:00
 - **Certificates Scanned:** 112 (Compliant: 107, Total Findings: 8)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=7 (4), High=0 (0), Medium=1 (1), Low=0 (0)
 

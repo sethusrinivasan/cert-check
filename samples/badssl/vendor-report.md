@@ -6,8 +6,8 @@
 - **Source Artifact / Normalized File:** `*.pem` (bundle SHA-256: `7b09f9d494df27bde6a348ae28dac4128a73462161982c2ffe457c1ab46f4836`)
 - **Collection / Normalization Note:** Certificates fetched from public badssl test endpoints.
 - **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 01:02:14
-- **Report Generated Timestamp (UTC):** 2026-12-03T01:02:14.237595631+00:00
+- **Database Capture Timestamp (UTC):** 2026-12-03 01:43:03
+- **Report Generated Timestamp (UTC):** 2026-12-03T01:43:03.416294152+00:00
 - **Certificates Scanned:** 15 (Compliant: 1, Total Findings: 31)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=6 (4), High=15 (12), Medium=4 (4), Low=6 (4)
 

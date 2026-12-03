@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-03T01:02:14.060481565+00:00",
+  "generated_at": "2026-12-03T01:43:03.269008166+00:00",
   "is_partial": false,
   "completion_percent": 100.0,
   "source": "https://www.amazontrust.com/repository/",
   "source_kind": "sample-aws-trust-services",
-  "source_captured_at": "2026-12-03 01:02:13",
+  "source_captured_at": "2026-12-03 01:43:03",
   "sources": [
     {
       "source": "https://www.amazontrust.com/repository/",
       "source_kind": "sample-aws-trust-services",
-      "captured_at": "2026-12-03 01:02:13",
+      "captured_at": "2026-12-03 01:43:03",
       "certificate_count": 5
     }
   ],
@@ -24,16 +24,16 @@
     "last_run": {
       "id": 1,
       "status": "completed",
-      "started_at": "2026-12-03 01:02:13",
-      "last_checkpoint_at": "2026-12-03 01:02:14",
-      "completed_at": "2026-12-03 01:02:14",
-      "duration_ms": 158,
+      "started_at": "2026-12-03 01:43:03",
+      "last_checkpoint_at": "2026-12-03 01:43:03",
+      "completed_at": "2026-12-03 01:43:03",
+      "duration_ms": 123,
       "target_count": 5,
       "scanned": 5,
       "findings": 0,
       "errors": 0,
       "last_certificate_id": 5,
-      "certs_per_second": 31.65,
+      "certs_per_second": 40.65,
       "policy_summary": "min_rsa_bits=2048, trust_store=none, blocklist=policies/distrusted-cas.txt, lua_check=checks/deep-posture.lua, allow_revocation_unknown=true, fetch_external=false"
     }
   },

@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-03T01:02:15.216683932+00:00",
+  "generated_at": "2026-12-03T01:43:04.189059913+00:00",
   "is_partial": false,
   "completion_percent": 100.0,
   "source": "https://github.com/golang/go/blob/master/src/crypto/x509/root_linux.go",
   "source_kind": "sample-go",
-  "source_captured_at": "2026-12-03 01:02:14",
+  "source_captured_at": "2026-12-03 01:43:03",
   "sources": [
     {
       "source": "https://github.com/golang/go/blob/master/src/crypto/x509/root_linux.go",
       "source_kind": "sample-go",
-      "captured_at": "2026-12-03 01:02:14",
+      "captured_at": "2026-12-03 01:43:03",
       "certificate_count": 118
     }
   ],
@@ -24,16 +24,16 @@
     "last_run": {
       "id": 1,
       "status": "completed",
-      "started_at": "2026-12-03 01:02:14",
-      "last_checkpoint_at": "2026-12-03 01:02:15",
-      "completed_at": "2026-12-03 01:02:15",
-      "duration_ms": 303,
+      "started_at": "2026-12-03 01:43:03",
+      "last_checkpoint_at": "2026-12-03 01:43:04",
+      "completed_at": "2026-12-03 01:43:04",
+      "duration_ms": 232,
       "target_count": 118,
       "scanned": 118,
       "findings": 8,
       "errors": 0,
       "last_certificate_id": 118,
-      "certs_per_second": 389.44,
+      "certs_per_second": 508.62,
       "policy_summary": "min_rsa_bits=2048, trust_store=none, blocklist=policies/distrusted-cas.txt, lua_check=checks/deep-posture.lua, allow_revocation_unknown=true, fetch_external=false"
     }
   },

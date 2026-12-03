@@ -6,8 +6,8 @@
 - **Source Artifact / Normalized File:** `roots` (bundle SHA-256: `25843f3e4d56b0368dab8a462606876b2ca67e6320fbad701283ec75dceff19b`)
 - **Collection / Normalization Note:** Apple OSS DER roots converted to PEM.
 - **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 01:02:13
-- **Report Generated Timestamp (UTC):** 2026-12-03T01:02:13.759744514+00:00
+- **Database Capture Timestamp (UTC):** 2026-12-03 01:43:02
+- **Report Generated Timestamp (UTC):** 2026-12-03T01:43:03.118633230+00:00
 - **Certificates Scanned:** 158 (Compliant: 122, Total Findings: 79)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=70 (35), High=4 (4), Medium=5 (3), Low=0 (0)
 
