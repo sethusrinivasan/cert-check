@@ -6,12 +6,14 @@ use anyhow::{bail, Result};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use x509_parser::prelude::*;
+use x509_parser::public_key::PublicKey;
 
 use crate::{
     bundle::parse_bytes,
     chain::{Blocklist, ChainValidator},
     crypto_audit::{
-        audit_certificate_key, audit_inventory_anomalies, sweep_ec_small_scalars_range,
+        audit_certificate_key, audit_inventory_anomalies, sweep_compact_ec_targets_range,
+        sweep_ec_small_scalars_range, CompactEcTarget,
     },
     model::{
         CertificateInput, CertificatePopulationMetrics, CertificateReport, ChainMetrics,
@@ -1105,6 +1107,96 @@ pub fn evaluate_in_memory_bundle(
     })
 }
 
+/// Extract compact NIST P-256 / P-384 targets from PEM/DER/JSON certificates once for chunked scalar sweeps.
+pub fn extract_compact_ec_targets(bundle_bytes: &[u8]) -> Result<Vec<CompactEcTarget>> {
+    use sha2::{Digest, Sha256};
+
+    let inputs = parse_bytes("scalar-sweep", bundle_bytes)?;
+    let mut seen = HashSet::new();
+    let mut targets = Vec::new();
+    for item in inputs {
+        if !seen.insert(item.der.clone()) {
+            continue;
+        }
+        let Ok((rem, cert)) = parse_x509_certificate(&item.der) else {
+            continue;
+        };
+        if !rem.is_empty() {
+            continue;
+        }
+        let Ok(PublicKey::EC(ec)) = cert.public_key().parsed() else {
+            continue;
+        };
+        let Some(curve_oid) = cert
+            .public_key()
+            .algorithm
+            .parameters
+            .as_ref()
+            .and_then(|p| p.as_oid().ok())
+            .map(|o| o.to_id_string())
+        else {
+            continue;
+        };
+        let raw_point = ec.data();
+        let curve = match curve_oid.as_str() {
+            "1.2.840.10045.3.1.7" if raw_point.len() == 65 && raw_point[0] == 0x04 => "P-256",
+            "1.3.132.0.34" if raw_point.len() == 97 && raw_point[0] == 0x04 => "P-384",
+            _ => continue,
+        };
+        targets.push(CompactEcTarget {
+            fingerprint_sha256: hex::encode(Sha256::digest(&item.der)),
+            curve: curve.to_string(),
+            point_hex: hex::encode(raw_point),
+        });
+    }
+    Ok(targets)
+}
+
+/// Sweep pre-extracted `CompactEcTarget` values across `start_d..start_d+count-1`.
+pub fn sweep_ec_scalar_targets(
+    targets: &[CompactEcTarget],
+    start_d: u32,
+    count: u32,
+    timeout_secs: u64,
+    include_targets: bool,
+) -> serde_json::Value {
+    let safe_start = start_d.max(513);
+    let clamped_count = if cfg!(target_arch = "wasm32") {
+        count.clamp(1, 1024)
+    } else {
+        count.clamp(1, 8192)
+    };
+    let end_d = safe_start.saturating_add(clamped_count - 1);
+    let budget_ms = Some(timeout_secs.max(1).saturating_mul(1000));
+    let (hits, last_checked_d, timed_out, p256_targets, p384_targets) =
+        sweep_compact_ec_targets_range(targets, safe_start, end_d, budget_ms);
+
+    let matches_json: Vec<serde_json::Value> = hits
+        .into_iter()
+        .map(|(fp, finding)| {
+            serde_json::json!({
+                "fingerprint_sha256": fp,
+                "finding": finding,
+            })
+        })
+        .collect();
+
+    let mut out = serde_json::json!({
+        "checked_from": safe_start,
+        "last_checked_d": last_checked_d,
+        "timed_out": timed_out,
+        "p256_targets": p256_targets,
+        "p384_targets": p384_targets,
+        "matches": matches_json,
+    });
+    if include_targets {
+        if let Some(obj) = out.as_object_mut() {
+            obj.insert("targets".into(), serde_json::to_value(targets).unwrap_or_default());
+        }
+    }
+    out
+}
+
 /// Run a bounded EC small-scalar sweep slice (`start_d..end_d`) over PEM/DER/JSON certificates.
 /// Used by chunked HTTP/WASM endpoints (`/api/scalar-sweep`) so browsers can enforce fair per-check timeouts.
 pub fn sweep_ec_scalar_chunk(
@@ -1113,55 +1205,8 @@ pub fn sweep_ec_scalar_chunk(
     count: u32,
     timeout_secs: u64,
 ) -> Result<serde_json::Value> {
-    use sha2::{Digest, Sha256};
-
-    let inputs = parse_bytes("scalar-sweep", bundle_bytes)?;
-    let mut deduped = Vec::new();
-    let mut seen = HashSet::new();
-    for item in inputs {
-        if seen.insert(item.der.clone()) {
-            deduped.push(item);
-        }
-    }
-
-    let mut indexed = Vec::with_capacity(deduped.len());
-    let mut fp_by_id = HashMap::new();
-    for (idx, item) in deduped.iter().enumerate() {
-        let id = (idx + 1) as i64;
-        fp_by_id.insert(id, hex::encode(Sha256::digest(&item.der)));
-        indexed.push((id, item.der.clone()));
-    }
-
-    let safe_start = start_d.max(513);
-    // Keep WASM slice count bounded (<= 512 scalars per Worker HTTP call) to stay cleanly under 10 ms edge CPU.
-    let clamped_count = if cfg!(target_arch = "wasm32") {
-        count.clamp(1, 512)
-    } else {
-        count.clamp(1, 8192)
-    };
-    let end_d = safe_start.saturating_add(clamped_count - 1);
-    let budget_ms = Some(timeout_secs.max(1).saturating_mul(1000));
-    let res = sweep_ec_small_scalars_range(&indexed, safe_start, end_d, budget_ms);
-
-    let mut matches_json = Vec::new();
-    for (cert_id, findings) in res.matches {
-        let fp = fp_by_id.get(&cert_id).cloned().unwrap_or_default();
-        for finding in findings {
-            matches_json.push(serde_json::json!({
-                "fingerprint_sha256": fp,
-                "finding": finding,
-            }));
-        }
-    }
-
-    Ok(serde_json::json!({
-        "checked_from": safe_start,
-        "last_checked_d": res.last_checked_d,
-        "timed_out": res.timed_out,
-        "p256_targets": res.p256_targets,
-        "p384_targets": res.p384_targets,
-        "matches": matches_json,
-    }))
+    let targets = extract_compact_ec_targets(bundle_bytes)?;
+    Ok(sweep_ec_scalar_targets(&targets, start_d, count, timeout_secs, false))
 }
 
 fn compute_metrics(

@@ -12,9 +12,10 @@ use x509_parser::prelude::*;
 use crate::{
     bundle::parse_bytes,
     chain::Blocklist,
+    crypto_audit::CompactEcTarget,
     engine::{
-        available_policy_presets, evaluate_in_memory_bundle, render_markdown,
-        sweep_ec_scalar_chunk, InMemoryScanOptions,
+        available_policy_presets, evaluate_in_memory_bundle, extract_compact_ec_targets,
+        render_markdown, sweep_ec_scalar_targets, InMemoryScanOptions,
     },
     x509::{extract_certificate_facts, rule_metadata},
 };
@@ -447,11 +448,6 @@ pub fn tool_scan_certificates(args: &Value) -> Result<Value> {
 
 /// Run a single bounded chunk of the exhaustive EC small-scalar sweep (`start_d..start_d+count-1`).
 pub fn tool_scalar_sweep(args: &Value) -> Result<Value> {
-    let bundle_text = args
-        .get("bundle")
-        .and_then(|v| v.as_str())
-        .context("missing 'bundle' string")?;
-    let bundle_bytes = decode_bundle_input(bundle_text)?;
     let start_d = args.get("start_d").and_then(|v| v.as_u64()).unwrap_or(513) as u32;
     let count = args.get("count").and_then(|v| v.as_u64()).unwrap_or(512) as u32;
     let timeout_secs = args
@@ -459,7 +455,47 @@ pub fn tool_scalar_sweep(args: &Value) -> Result<Value> {
         .and_then(|v| v.as_u64())
         .unwrap_or(60)
         .clamp(1, 300);
-    sweep_ec_scalar_chunk(&bundle_bytes, start_d, count, timeout_secs)
+
+    if let Some(raw_targets) = args.get("targets") {
+        let targets: Vec<CompactEcTarget> = serde_json::from_value(raw_targets.clone())
+            .context("invalid 'targets' array for scalar_sweep")?;
+        return Ok(sweep_ec_scalar_targets(
+            &targets,
+            start_d,
+            count,
+            timeout_secs,
+            false,
+        ));
+    }
+
+    let bundle_text = args
+        .get("bundle")
+        .and_then(|v| v.as_str())
+        .context("missing 'bundle' string or 'targets' array")?;
+    let bundle_bytes = decode_bundle_input(bundle_text)?;
+    let targets = extract_compact_ec_targets(&bundle_bytes)?;
+    if args.get("extract_only").and_then(|v| v.as_bool()).unwrap_or(false) {
+        let p256_targets = targets.iter().filter(|t| t.curve == "P-256").count();
+        let p384_targets = targets.iter().filter(|t| t.curve == "P-384").count();
+        return Ok(json!({
+            "p256_targets": p256_targets,
+            "p384_targets": p384_targets,
+            "targets": targets,
+            "matches": [],
+            "timed_out": false
+        }));
+    }
+    let include_targets = args
+        .get("include_targets")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    Ok(sweep_ec_scalar_targets(
+        &targets,
+        start_d,
+        count,
+        timeout_secs,
+        include_targets,
+    ))
 }
 
 /// Check certificate bundle or SHA-256/SPKI digests against the blocklist.

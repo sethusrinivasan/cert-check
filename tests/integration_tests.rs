@@ -2203,6 +2203,34 @@ fn exhaustive_crypto_audits_cover_roca_fermat_batch_gcd_ec_and_ed25519() {
         Some(0),
     );
     assert!(sweep_timeout.timed_out);
+
+    // 6. Compact EC target extraction & chunked sweep at d = 2100 (inside 2049..2560 slice).
+    let weak_2100_pub = cert_check::crypto_audit::scalar_mult_base_uncompressed("1.2.840.10045.3.1.7", 2100).unwrap();
+    let weak_2100_cert = build_signed_cert(
+        &CertSpec {
+            serial: 108,
+            subject_cn: "scalar-2100.example",
+            issuer_cn: "Test CA",
+            not_before: "20250101000000Z",
+            not_after: "20300101000000Z",
+            spki: spki_ec(&[1, 2, 840, 10045, 3, 1, 7], &weak_2100_pub),
+            extensions: vec![],
+        },
+        &root,
+    );
+    let compact_targets =
+        cert_check::engine::extract_compact_ec_targets(der_to_pem(&weak_2100_cert).as_bytes())
+            .unwrap();
+    assert_eq!(compact_targets.len(), 1);
+    let slice_res =
+        cert_check::engine::sweep_ec_scalar_targets(&compact_targets, 2049, 512, 60, false);
+    assert_eq!(slice_res["last_checked_d"].as_u64(), Some(2560));
+    let slice_matches = slice_res["matches"].as_array().unwrap();
+    assert_eq!(slice_matches.len(), 1);
+    assert!(slice_matches[0]["finding"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("2100"));
 }
 
 #[test]

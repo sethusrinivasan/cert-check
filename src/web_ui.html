@@ -491,9 +491,26 @@ async function postJsonWithTimeout(url, payloadObj, timeoutMs) {
       body: bodyJson,
       signal: ctrl.signal
     });
-    const data = await resp.json();
+    const rawText = await resp.text();
+    let data = null;
+    try {
+      data = rawText ? JSON.parse(rawText) : {};
+    } catch (_) {
+      data = null;
+    }
+    if (!data || typeof data !== 'object') {
+      const snippet = rawText.trim().slice(0, 140).replace(/\s+/g, ' ');
+      const isHtmlOrEdge = rawText.trim().startsWith('<') || rawText.includes('1102') || resp.status >= 500;
+      const err = new Error('HTTP ' + resp.status + ' non-JSON response from edge/server' + (snippet ? ': ' + snippet : ''));
+      err.status = resp.status;
+      err.isEdgeLimit = isHtmlOrEdge;
+      throw err;
+    }
     if (!resp.ok || data.error) {
-      throw new Error(data.error || ('HTTP ' + resp.status));
+      const err = new Error(data.error || ('HTTP ' + resp.status));
+      err.status = resp.status;
+      err.isEdgeLimit = resp.status === 502 || resp.status === 503 || resp.status === 504;
+      throw err;
     }
     return data;
   } catch (err) {
@@ -518,7 +535,7 @@ function appendSyntheticFinding(report, targetFp, finding) {
       if (!dup) {
         c.findings.push(finding);
       }
-      if (targetFp) break;
+      break;
     }
   }
   // Recompute summary entry and severity counts cleanly
@@ -568,10 +585,33 @@ function appendSyntheticFinding(report, targetFp, finding) {
 async function runExhaustiveEcScalarSweep(bundle, timeoutSecs, progressEl, report) {
   const MAX_D = 65535;
   let d = 513;
+  let sliceCount = 512;
   const startedMs = Date.now();
   const budgetMs = timeoutSecs * 1000;
   let scannedAnything = false;
+  let compactTargets = null;
 
+  progressEl.textContent = 'Extracting P-256 / P-384 targets for exhaustive EC scalar sweep...';
+  progressEl.hidden = false;
+  try {
+    const prep = await postJsonWithTimeout('/api/scalar-sweep', {
+      bundle,
+      extract_only: true,
+      check_timeout_secs: timeoutSecs
+    }, Math.max(1000, budgetMs));
+    if (Array.isArray(prep.targets)) {
+      compactTargets = prep.targets;
+    }
+    if ((prep.p256_targets || 0) === 0 && (prep.p384_targets || 0) === 0) {
+      progressEl.textContent = 'No P-256 or P-384 certificates require exhaustive EC scalar sweep.';
+      return;
+    }
+  } catch (prepErr) {
+    // Fallback cleanly to inline bundle chunking if target extraction itself hits an error.
+    compactTargets = null;
+  }
+
+  let consecutiveEdgeErrors = 0;
   while (d <= MAX_D) {
     const elapsedMs = Date.now() - startedMs;
     const remainMs = budgetMs - elapsedMs;
@@ -587,16 +627,67 @@ async function runExhaustiveEcScalarSweep(bundle, timeoutSecs, progressEl, repor
       progressEl.textContent = 'EC scalar sweep timed out at d = ' + (d - 1) + ' (' + timeoutSecs + 's limit). Proceeding.';
       break;
     }
-    progressEl.textContent = 'Sweeping P-256 / P-384 EC scalars d = ' + d + '..' + Math.min(MAX_D, d + 511) + ' (' + (elapsedMs / 1000).toFixed(1) + 's / ' + timeoutSecs + 's budget)...';
+
+    const reqCount = Math.min(sliceCount, MAX_D - d + 1);
+    progressEl.textContent = 'Sweeping P-256 / P-384 EC scalars d = ' + d + '..' + (d + reqCount - 1) + ' (' + (elapsedMs / 1000).toFixed(1) + 's / ' + timeoutSecs + 's budget)...';
     progressEl.hidden = false;
 
-    const chunk = await postJsonWithTimeout('/api/scalar-sweep', {
-      bundle,
-      start_d: d,
-      count: Math.min(512, MAX_D - d + 1),
-      check_timeout_secs: Math.max(1, Math.ceil(remainMs / 1000))
-    }, Math.max(1000, remainMs));
+    const reqPayload = compactTargets
+      ? {
+          targets: compactTargets,
+          start_d: d,
+          count: reqCount,
+          check_timeout_secs: Math.max(1, Math.ceil(remainMs / 1000))
+        }
+      : {
+          bundle,
+          start_d: d,
+          count: reqCount,
+          include_targets: true,
+          check_timeout_secs: Math.max(1, Math.ceil(remainMs / 1000))
+        };
 
+    let chunk;
+    try {
+      chunk = await postJsonWithTimeout('/api/scalar-sweep', reqPayload, Math.max(1000, remainMs));
+      consecutiveEdgeErrors = 0;
+    } catch (err) {
+      if (err && err.isTimeout) {
+        appendSyntheticFinding(report, null, {
+          severity: 'medium',
+          code: 'check_timed_out',
+          message: 'Exhaustive EC small-scalar sweep reached ' + timeoutSecs + 's timeout at d = ' + (d - 1) + '.',
+          remediation: 'Increase Per-Check Timeout to extend scalar sweep depth.',
+          classification_basis: 'Per-check timeout isolation.',
+          evidence: ['Web UI Per-Check Timeout (' + timeoutSecs + 's)']
+        });
+        progressEl.textContent = 'EC scalar sweep timed out at d = ' + (d - 1) + '. Proceeding.';
+        break;
+      }
+      consecutiveEdgeErrors += 1;
+      if (err && err.isEdgeLimit && (sliceCount > 32 || consecutiveEdgeErrors <= 2)) {
+        if (sliceCount > 32) {
+          sliceCount = Math.max(32, Math.floor(sliceCount / 2));
+        }
+        progressEl.textContent = 'Edge CPU limit at d = ' + d + '; reducing slice size to ' + sliceCount + ' and retrying...';
+        await new Promise(r => setTimeout(r, 150));
+        continue;
+      }
+      appendSyntheticFinding(report, null, {
+        severity: 'medium',
+        code: 'check_timed_out',
+        message: 'Exhaustive EC small-scalar sweep yielded cleanly at d = ' + (d - 1) + ' (' + (err ? err.message : 'edge limit') + ').',
+        remediation: 'Retry with a narrower bundle or run locally via CLI (`cert-check scan --exhaustive-ec-sweep`).',
+        classification_basis: 'Resilient edge worker execution yielded cleanly without failing the primary scan.',
+        evidence: ['Stopped cleanly at d = ' + (d - 1)]
+      });
+      progressEl.textContent = 'EC scalar sweep yielded at d = ' + (d - 1) + ' (' + (err ? err.message : 'limit') + ').';
+      break;
+    }
+
+    if (!compactTargets && Array.isArray(chunk.targets)) {
+      compactTargets = chunk.targets;
+    }
     if ((chunk.p256_targets || 0) === 0 && (chunk.p384_targets || 0) === 0) {
       progressEl.textContent = 'No P-256 or P-384 certificates require exhaustive EC scalar sweep.';
       break;
@@ -655,7 +746,7 @@ async function runScan() {
     try {
       data = await postJsonWithTimeout('/api/scan', basePayload, timeoutMs);
     } catch (err) {
-      if (err && err.isTimeout && policies.length > 0) {
+      if (err && (err.isTimeout || err.isEdgeLimit) && policies.length > 0) {
         // Fair per-check isolation fallback: run baseline, then each policy independently with its own timeout budget.
         progressEl.textContent = 'Combined scan exceeded ' + timeoutSecs + 's; isolating checks so remaining policies run fairly...';
         progressEl.hidden = false;

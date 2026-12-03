@@ -543,32 +543,83 @@ fn sub_mod(a: U384, b: U384, p: &U384) -> U384 {
     }
 }
 
-fn mul_mod(a: U384, b: U384, p: &U384) -> U384 {
-    let mut prod = [0u64; 12];
-    for i in 0..6 {
-        let mut carry = 0u128;
-        for j in 0..6 {
-            let cur = u128::from(prod[i + j]) + u128::from(a.0[i]) * u128::from(b.0[j]) + carry;
-            prod[i + j] = cur as u64;
-            carry = cur >> 64;
-        }
-        prod[i + 6] = carry as u64;
+fn mont_n0_inv(p0: u64) -> u64 {
+    let mut inv = 1u64;
+    for _ in 0..6 {
+        inv = inv.wrapping_mul(2u64.wrapping_sub(p0.wrapping_mul(inv)));
     }
-    // Horner reduction over the product bits: acc = (2 * acc + bit_k) mod p.
-    // Using the exact top non-zero limb boundary makes P-256 reduction ~1.5x faster.
-    let top_bit = (0..12)
-        .rev()
-        .find(|&i| prod[i] != 0)
-        .map(|i| (i + 1) * 64)
-        .unwrap_or(0);
-    let mut acc = U384::ZERO;
-    for bit_idx in (0..top_bit).rev() {
+    inv.wrapping_neg()
+}
+
+fn compute_r2_mod_p(p: &U384) -> U384 {
+    let mut acc = U384::ONE;
+    for _ in 0..768 {
         acc = add_mod(acc, acc, p);
-        if ((prod[bit_idx / 64] >> (bit_idx % 64)) & 1) == 1 {
-            acc = add_mod(acc, U384::ONE, p);
-        }
     }
     acc
+}
+
+fn mont_constants(p: &U384) -> (u64, U384) {
+    static P256_CONST: OnceLock<(U384, u64, U384)> = OnceLock::new();
+    static P384_CONST: OnceLock<(U384, u64, U384)> = OnceLock::new();
+
+    let c256 = P256_CONST.get_or_init(|| {
+        let p256 = p256_params().p;
+        (p256, mont_n0_inv(p256.0[0]), compute_r2_mod_p(&p256))
+    });
+    if *p == c256.0 {
+        return (c256.1, c256.2);
+    }
+
+    let c384 = P384_CONST.get_or_init(|| {
+        let p384 = p384_params().p;
+        (p384, mont_n0_inv(p384.0[0]), compute_r2_mod_p(&p384))
+    });
+    if *p == c384.0 {
+        return (c384.1, c384.2);
+    }
+
+    (mont_n0_inv(p.0[0]), compute_r2_mod_p(p))
+}
+
+fn mont_mul(a: U384, b: U384, p: &U384, n0_inv: u64) -> U384 {
+    let mut t = [0u64; 8];
+    for i in 0..6 {
+        let mut carry = 0u128;
+        let ai = u128::from(a.0[i]);
+        for (tj, &bj) in t[..6].iter_mut().zip(b.0.iter()) {
+            let sum = u128::from(*tj) + ai * u128::from(bj) + carry;
+            *tj = sum as u64;
+            carry = sum >> 64;
+        }
+        let sum_hi = u128::from(t[6]) + carry;
+        t[6] = sum_hi as u64;
+        t[7] = (sum_hi >> 64) as u64;
+
+        let m = t[0].wrapping_mul(n0_inv);
+        let mut carry2 = (u128::from(t[0]) + u128::from(m) * u128::from(p.0[0])) >> 64;
+        for j in 1..6 {
+            let sum = u128::from(t[j]) + u128::from(m) * u128::from(p.0[j]) + carry2;
+            t[j - 1] = sum as u64;
+            carry2 = sum >> 64;
+        }
+        let sum6 = u128::from(t[6]) + carry2;
+        t[5] = sum6 as u64;
+        t[6] = t[7] + (sum6 >> 64) as u64;
+        t[7] = 0;
+    }
+    let res = U384([t[0], t[1], t[2], t[3], t[4], t[5]]);
+    if t[6] != 0 || res.gte(p) {
+        sub_raw(res, *p)
+    } else {
+        res
+    }
+}
+
+fn mul_mod(a: U384, b: U384, p: &U384) -> U384 {
+    let (n0_inv, r2) = mont_constants(p);
+    let ab_r_inv = mont_mul(a, b, p, n0_inv);
+    mont_mul(ab_r_inv, r2, p, n0_inv)
 }
 
 fn pow_mod(base: U384, exp: U384, p: &U384) -> U384 {
@@ -736,6 +787,14 @@ fn lookup_small_ec_scalar(curve: Curve, uncompressed_point: &[u8]) -> Option<u32
     table.get(uncompressed_point).copied()
 }
 
+/// Compact pre-extracted EC target for chunked small-scalar sweeps without re-parsing PEM/X.509.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct CompactEcTarget {
+    pub fingerprint_sha256: String,
+    pub curve: String,
+    pub point_hex: String,
+}
+
 /// Outcome of an exhaustive EC small-scalar sweep across `start_d..=max_d`.
 #[derive(Debug, Clone, Default)]
 pub struct ScalarSweepResult {
@@ -744,6 +803,157 @@ pub struct ScalarSweepResult {
     pub timed_out: bool,
     pub p256_targets: usize,
     pub p384_targets: usize,
+}
+
+/// Sweep pre-extracted `CompactEcTarget` entries across `start_d..=max_d` without re-parsing X.509 DER.
+pub fn sweep_compact_ec_targets_range(
+    targets: &[CompactEcTarget],
+    start_d: u32,
+    max_d: u32,
+    time_budget_ms: Option<u64>,
+) -> (Vec<(String, Finding)>, u32, bool, usize, usize) {
+    let mut p256_targets: HashMap<Vec<u8>, Vec<(String, Vec<u8>)>> = HashMap::new();
+    let mut p384_targets: HashMap<Vec<u8>, Vec<(String, Vec<u8>)>> = HashMap::new();
+
+    for t in targets {
+        let Ok(raw_point) = hex::decode(t.point_hex.trim()) else {
+            continue;
+        };
+        match t.curve.as_str() {
+            "P-256" | "1.2.840.10045.3.1.7" if raw_point.len() == 65 && raw_point[0] == 0x04 => {
+                p256_targets
+                    .entry(raw_point[1..33].to_vec())
+                    .or_default()
+                    .push((t.fingerprint_sha256.clone(), raw_point));
+            }
+            "P-384" | "1.3.132.0.34" if raw_point.len() == 97 && raw_point[0] == 0x04 => {
+                p384_targets
+                    .entry(raw_point[1..49].to_vec())
+                    .or_default()
+                    .push((t.fingerprint_sha256.clone(), raw_point));
+            }
+            _ => {}
+        }
+    }
+
+    let p256_count: usize = p256_targets.values().map(Vec::len).sum();
+    let p384_count: usize = p384_targets.values().map(Vec::len).sum();
+    let start_d = start_d.max(1);
+    if max_d < start_d || (p256_count == 0 && p384_count == 0) {
+        return (Vec::new(), max_d, false, p256_count, p384_count);
+    }
+
+    let (hits, last_d, timed_out) =
+        sweep_ec_target_maps(&p256_targets, &p384_targets, start_d, max_d, time_budget_ms);
+    (hits, last_d, timed_out, p256_count, p384_count)
+}
+
+fn sweep_ec_target_maps<K: Clone>(
+    p256_targets: &HashMap<Vec<u8>, Vec<(K, Vec<u8>)>>,
+    p384_targets: &HashMap<Vec<u8>, Vec<(K, Vec<u8>)>>,
+    start_d: u32,
+    max_d: u32,
+    time_budget_ms: Option<u64>,
+) -> (Vec<(K, Finding)>, u32, bool) {
+    #[cfg(not(target_arch = "wasm32"))]
+    let started = std::time::Instant::now();
+    let deadline_exceeded = || -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(limit_ms) = time_budget_ms {
+            return started.elapsed().as_millis() >= u128::from(limit_ms);
+        }
+        let _ = time_budget_ms;
+        false
+    };
+
+    if deadline_exceeded() {
+        return (Vec::new(), start_d.saturating_sub(1), true);
+    }
+
+    let mut matches = Vec::new();
+    let mut timed_out = false;
+    let mut per_curve_last: Vec<u32> = Vec::new();
+
+    for (curve, targets) in [(Curve::P256, p256_targets), (Curve::P384, p384_targets)] {
+        if targets.is_empty() {
+            continue;
+        }
+        let params = curve.params();
+        let p = &params.p;
+        let mut cur = scalar_mult_base_jacobian(&params, start_d);
+        let mut d = start_d;
+        let mut curve_last = start_d.saturating_sub(1);
+        const BATCH: usize = 256;
+
+        while d <= max_d {
+            if deadline_exceeded() {
+                timed_out = true;
+                break;
+            }
+            let count = ((max_d - d) as usize + 1).min(BATCH);
+            let mut batch_pts = Vec::with_capacity(count);
+            for offset in 0..count {
+                if offset > 0 {
+                    cur = cur.add_affine(params.gx, params.gy, p);
+                }
+                batch_pts.push((d + offset as u32, cur));
+            }
+            let mut prefix = Vec::with_capacity(count);
+            let mut acc = U384::ONE;
+            for (_, pt) in &batch_pts {
+                prefix.push(acc);
+                acc = mul_mod(acc, pt.z, p);
+            }
+            let mut inv_all = inv_mod(acc, p);
+            for idx in (0..count).rev() {
+                let (scalar_d, pt) = batch_pts[idx];
+                let z_inv = mul_mod(inv_all, prefix[idx], p);
+                inv_all = mul_mod(inv_all, pt.z, p);
+                let z_inv2 = mul_mod(z_inv, z_inv, p);
+                let ax = mul_mod(pt.x, z_inv2, p).to_be_vec(params.coord_bytes);
+                if let Some(cert_matches) = targets.get(&ax) {
+                    let z_inv3 = mul_mod(z_inv2, z_inv, p);
+                    let ay = mul_mod(pt.y, z_inv3, p);
+                    let neg_ay = sub_mod(*p, ay, p);
+                    let ay_bytes = ay.to_be_vec(params.coord_bytes);
+                    let neg_bytes = neg_ay.to_be_vec(params.coord_bytes);
+                    for (cert_key, full_point) in cert_matches {
+                        let y_slice = &full_point[1 + params.coord_bytes..];
+                        if y_slice == ay_bytes.as_slice() || y_slice == neg_bytes.as_slice() {
+                            let sign = if y_slice == ay_bytes.as_slice() { "" } else { "-" };
+                            matches.push((
+                                cert_key.clone(),
+                                crypto_finding(
+                                    "critical",
+                                    "low_entropy_ec_key",
+                                    format!(
+                                        "EC {} public key matches a trivially recoverable small private scalar (d = {sign}{scalar_d}) discovered via exhaustive scalar sweep.",
+                                        curve.name()
+                                    ),
+                                    "Immediately revoke and distrust this certificate and any issued children; private key is trivially recoverable.",
+                                    "Critical because the private scalar falls within the brute-forceable small-scalar range (CVE-2026-111943 / eMudhra P-384 failure class).",
+                                ),
+                            ));
+                        }
+                    }
+                }
+            }
+            let checked_end = d + count as u32 - 1;
+            curve_last = checked_end;
+            if checked_end == max_d {
+                break;
+            }
+            cur = cur.add_affine(params.gx, params.gy, p);
+            d = checked_end + 1;
+        }
+        per_curve_last.push(curve_last);
+        if timed_out {
+            break;
+        }
+    }
+
+    let last_checked_d = per_curve_last.into_iter().min().unwrap_or(max_d);
+    (matches, last_checked_d, timed_out)
 }
 
 /// Exhaustively check NIST P-256 and P-384 certificates in `items` for recoverable small private
@@ -809,101 +1019,13 @@ pub fn sweep_ec_small_scalars_range(
         return result;
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
-    let started = std::time::Instant::now();
-    let deadline_exceeded = || -> bool {
-        #[cfg(not(target_arch = "wasm32"))]
-        if let Some(limit_ms) = time_budget_ms {
-            return started.elapsed().as_millis() >= u128::from(limit_ms);
-        }
-        let _ = time_budget_ms;
-        false
-    };
-
-    if deadline_exceeded() {
-        result.timed_out = true;
-        result.last_checked_d = start_d.saturating_sub(1);
-        return result;
+    let (hits, last_checked_d, timed_out) =
+        sweep_ec_target_maps(&p256_targets, &p384_targets, start_d, max_d, time_budget_ms);
+    for (id, finding) in hits {
+        result.matches.entry(id).or_default().push(finding);
     }
-
-    let mut per_curve_last: Vec<u32> = Vec::new();
-    for (curve, targets) in [(Curve::P256, &p256_targets), (Curve::P384, &p384_targets)] {
-        if targets.is_empty() {
-            continue;
-        }
-        let params = curve.params();
-        let p = &params.p;
-        let mut cur = scalar_mult_base_jacobian(&params, start_d);
-        let mut d = start_d;
-        let mut curve_last = start_d.saturating_sub(1);
-        const BATCH: usize = 256;
-
-        while d <= max_d {
-            if deadline_exceeded() {
-                result.timed_out = true;
-                break;
-            }
-            let count = ((max_d - d) as usize + 1).min(BATCH);
-            let mut batch_pts = Vec::with_capacity(count);
-            for offset in 0..count {
-                if offset > 0 {
-                    cur = cur.add_affine(params.gx, params.gy, p);
-                }
-                batch_pts.push((d + offset as u32, cur));
-            }
-            // Montgomery batch inversion computes 1/(Z_i) for all 256 points using ONE `inv_mod`.
-            let mut prefix = Vec::with_capacity(count);
-            let mut acc = U384::ONE;
-            for (_, pt) in &batch_pts {
-                prefix.push(acc);
-                acc = mul_mod(acc, pt.z, p);
-            }
-            let mut inv_all = inv_mod(acc, p);
-            for idx in (0..count).rev() {
-                let (scalar_d, pt) = batch_pts[idx];
-                let z_inv = mul_mod(inv_all, prefix[idx], p);
-                inv_all = mul_mod(inv_all, pt.z, p);
-                let z_inv2 = mul_mod(z_inv, z_inv, p);
-                let ax = mul_mod(pt.x, z_inv2, p).to_be_vec(params.coord_bytes);
-                if let Some(cert_matches) = targets.get(&ax) {
-                    let z_inv3 = mul_mod(z_inv2, z_inv, p);
-                    let ay = mul_mod(pt.y, z_inv3, p);
-                    let neg_ay = sub_mod(*p, ay, p);
-                    let ay_bytes = ay.to_be_vec(params.coord_bytes);
-                    let neg_bytes = neg_ay.to_be_vec(params.coord_bytes);
-                    for (cert_id, full_point) in cert_matches {
-                        let y_slice = &full_point[1 + params.coord_bytes..];
-                        if y_slice == ay_bytes.as_slice() || y_slice == neg_bytes.as_slice() {
-                            let sign = if y_slice == ay_bytes.as_slice() { "" } else { "-" };
-                            result.matches.entry(*cert_id).or_default().push(crypto_finding(
-                                "critical",
-                                "low_entropy_ec_key",
-                                format!(
-                                    "EC {} public key matches a trivially recoverable small private scalar (d = {sign}{scalar_d}) discovered via exhaustive scalar sweep.",
-                                    curve.name()
-                                ),
-                                "Immediately revoke and distrust this certificate and any issued children; private key is trivially recoverable.",
-                                "Critical because the private scalar falls within the brute-forceable small-scalar range (CVE-2026-111943 / eMudhra P-384 failure class).",
-                            ));
-                        }
-                    }
-                }
-            }
-            let checked_end = d + count as u32 - 1;
-            curve_last = checked_end;
-            if checked_end == max_d {
-                break;
-            }
-            cur = cur.add_affine(params.gx, params.gy, p);
-            d = checked_end + 1;
-        }
-        per_curve_last.push(curve_last);
-        if result.timed_out {
-            break;
-        }
-    }
-
-    result.last_checked_d = per_curve_last.into_iter().min().unwrap_or(max_d);
+    result.last_checked_d = last_checked_d;
+    result.timed_out = timed_out;
     result
 }
 

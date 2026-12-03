@@ -134,16 +134,23 @@ assert(toolNames.includes("scan_certificates"));
 assert(toolNames.includes("scalar_sweep"));
 assert(!toolNames.includes("scan_local_source"), "HTTP/WASM MCP must not expose local fs tool");
 
-// 6. Bounded exhaustive EC scalar sweep via WASM
-const sweepRes = callWasm("wasm_scalar_sweep", {
+// 6. Bounded exhaustive EC scalar sweep via WASM (extract_only + compact targets)
+const prepRes = callWasm("wasm_scalar_sweep", {
   bundle: badsslPem,
+  extract_only: true,
+  check_timeout_secs: 60,
+});
+assert(Array.isArray(prepRes.targets) && prepRes.targets.length >= 1, "expected extracted EC targets");
+const sweepRes = callWasm("wasm_scalar_sweep", {
+  targets: prepRes.targets,
   start_d: 513,
-  count: 64,
+  count: 512,
   check_timeout_secs: 60,
 });
 assert.equal(sweepRes.checked_from, 513);
-assert.equal(sweepRes.last_checked_d, 576);
+assert.equal(sweepRes.last_checked_d, 1024);
 assert.equal(sweepRes.timed_out, false);
+assert(uiHtml.includes("isEdgeLimit"), "UI HTML missing resilient non-JSON/edge error handling");
 
 const callResp = callWasm(
   "wasm_handle_mcp",
