@@ -88,6 +88,26 @@ Attach `CertCheckTrustScanReadOnly` to the compute role and invoke directly:
 cert-check aws-scan --region us-east-1 --output aws-trust-report.json
 ```
 
+### Option D: Local Testing with AWS Emulator (`aws/aws-emulator`)
+
+Test `cert-check aws-scan` locally without an AWS account using [`aws/aws-emulator`](https://github.com/aws/aws-emulator):
+
+```bash
+# Auto-discovers ~/.aws/emulator/9297/{ca.pem,emulator_credentials,config}
+cert-check aws-scan --emulator --region us-east-1 \
+  --blocklist policies/distrusted-cas.txt \
+  --lua-check checks/deep-posture.lua \
+  --output aws-emulator-report.json
+
+# Or pass explicit endpoint and CA bundle flags (AWS_ENDPOINT_URL / AWS_CA_BUNDLE also work)
+cert-check aws-scan \
+  --endpoint-url https://127.0.0.1:9297 \
+  --ca-bundle ~/.aws/emulator/9297/ca.pem \
+  --region us-east-1
+```
+
+`cert-check` enforces loopback-only endpoints (`127.0.0.1`, `localhost`, `[::1]`) when `--emulator` is set and verifies the emulator's self-signed HTTPS certificate against `--ca-bundle` / `ca.pem` rather than disabling TLS validation.
+
 ---
 
 ## Permission Diagnostics & Strict Mode

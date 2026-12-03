@@ -4,11 +4,11 @@ mod common;
 
 use cert_check::{
     aws::{
-        parse_acm_certificate_arns, parse_acm_certificate_payload, parse_acmpca_arns,
-        parse_acmpca_certificate_payload, parse_elbv2_bundle_location, parse_elbv2_trust_stores,
-        parse_iam_server_certificate_names, parse_iam_server_certificate_payload,
-        parse_rolesanywhere_anchors, setup_guide_text, validate_passwordless_auth, AwsScanOptions,
-        AwsService,
+        is_loopback_endpoint, parse_acm_certificate_arns, parse_acm_certificate_payload,
+        parse_acmpca_arns, parse_acmpca_certificate_payload, parse_elbv2_bundle_location,
+        parse_elbv2_trust_stores, parse_iam_server_certificate_names,
+        parse_iam_server_certificate_payload, parse_rolesanywhere_anchors, setup_guide_text,
+        validate_passwordless_auth, AwsScanOptions, AwsService,
     },
     bundle::{load_source, load_source_with_cache, parse_bytes, DownloadCacheConfig},
     chain::{Blocklist, ChainValidator},
@@ -1232,6 +1232,7 @@ fn aws_parsers_and_validation_work_without_static_keys() {
         role_arn: Some("arn:aws:iam::111122223333:role/CertCheckTrustAuditRole".into()),
         web_identity_token_file: None,
         services: AwsService::defaults(),
+        ..Default::default()
     };
     assert!(validate_passwordless_auth(&bad_missing_token).is_err());
 
@@ -1241,6 +1242,7 @@ fn aws_parsers_and_validation_work_without_static_keys() {
         role_arn: None,
         web_identity_token_file: Some(token_path.clone()),
         services: AwsService::defaults(),
+        ..Default::default()
     };
     assert!(validate_passwordless_auth(&bad_missing_role).is_err());
 
@@ -1250,6 +1252,7 @@ fn aws_parsers_and_validation_work_without_static_keys() {
         role_arn: Some("not-an-arn".into()),
         web_identity_token_file: Some(token_path.clone()),
         services: AwsService::defaults(),
+        ..Default::default()
     };
     assert!(validate_passwordless_auth(&bad_role_arn).is_err());
 
@@ -1259,8 +1262,30 @@ fn aws_parsers_and_validation_work_without_static_keys() {
         role_arn: Some("arn:aws:iam::111122223333:role/CertCheckTrustAuditRole".into()),
         web_identity_token_file: Some(token_path),
         services: AwsService::defaults(),
+        ..Default::default()
     };
     assert!(validate_passwordless_auth(&valid_oidc).is_ok());
+
+    // Emulator loopback validation & non-loopback refusal
+    assert!(is_loopback_endpoint("https://127.0.0.1:9297"));
+    assert!(is_loopback_endpoint("http://localhost:4566"));
+    assert!(is_loopback_endpoint("https://[::1]:9297"));
+    assert!(!is_loopback_endpoint("https://127.0.0.1.attacker.example:9297"));
+    assert!(!is_loopback_endpoint("https://sts.us-east-1.amazonaws.com"));
+
+    let valid_emulator = AwsScanOptions {
+        emulator: true,
+        region: Some("us-east-1".into()),
+        ..Default::default()
+    };
+    assert!(validate_passwordless_auth(&valid_emulator).is_ok());
+
+    let bad_remote_emulator = AwsScanOptions {
+        emulator: true,
+        endpoint_url: Some("https://169.254.169.254:9297".into()),
+        ..Default::default()
+    };
+    assert!(validate_passwordless_auth(&bad_remote_emulator).is_err());
 }
 
 #[cfg(unix)]
@@ -1626,4 +1651,111 @@ esac
         .output()
         .unwrap();
     assert!(!strict_out.status.success());
+}
+
+#[cfg(unix)]
+#[test]
+fn aws_scan_emulator_discovery_and_loopback_enforcement() {
+    let dir = TempDir::new("aws-emulator-e2e");
+    let bin = env!("CARGO_BIN_EXE_cert-check");
+    let mock_bin_dir = dir.path("bin");
+    std::fs::create_dir_all(&mock_bin_dir).unwrap();
+
+    let emulator_dir = dir.path("emulator");
+    let port_dir = emulator_dir.join("9297");
+    std::fs::create_dir_all(&port_dir).unwrap();
+    let root_kp = TestSigner::new_p256();
+    let root_der = make_root_ca("Emulator Test Root CA", &root_kp, 601, None);
+    let root_pem = der_to_pem(&root_der);
+    let ca_pem_path = port_dir.join("ca.pem");
+    let creds_path = port_dir.join("emulator_credentials");
+    let cfg_path = port_dir.join("config");
+    std::fs::write(&ca_pem_path, &root_pem).unwrap();
+    std::fs::write(
+        &creds_path,
+        "[default]\naws_access_key_id = AKIAEMULATORLOCAL\naws_secret_access_key = emulator-secret-key-32-chars-minimum\n",
+    )
+    .unwrap();
+    std::fs::write(
+        &cfg_path,
+        "[default]\nregion = us-east-1\nendpoint_url = https://127.0.0.1:9297\n",
+    )
+    .unwrap();
+
+    let args_log = dir.path("aws-args.log");
+    let aws_script = dir.path("bin/aws");
+    let script_body = format!(
+        r#"#!/usr/bin/env bash
+set -euo pipefail
+echo "$*|CREDS=${{AWS_SHARED_CREDENTIALS_FILE:-}}|CFG=${{AWS_CONFIG_FILE:-}}" >> "{args_log}"
+svc="${{1:-}}"
+op="${{2:-}}"
+case "$svc/$op" in
+  "sts/get-caller-identity")
+    echo '{{"UserId":"EMULATOR","Account":"000000000000","Arn":"arn:aws:iam::000000000000:root"}}'
+    ;;
+  "iam/list-server-certificates")
+    echo '{{"ServerCertificateMetadataList":[]}}'
+    ;;
+  *)
+    echo "unexpected aws call: $*" >&2
+    exit 2
+    ;;
+esac
+"#,
+        args_log = args_log.display(),
+    );
+    write_executable_script(&aws_script, &script_body);
+
+    let orig_path = std::env::var("PATH").unwrap_or_default();
+    let test_path = format!("{}:{orig_path}", mock_bin_dir.display());
+
+    // 1. `--emulator` auto-discovers ~/.aws/emulator/<port>/ files and passes endpoint/CA flags.
+    let emu_out = Command::new(bin)
+        .env("PATH", &test_path)
+        .env("AWS_EMULATOR_DIR", &emulator_dir)
+        .env_remove("AWS_ENDPOINT_URL")
+        .env_remove("AWS_CA_BUNDLE")
+        .env_remove("AWS_SHARED_CREDENTIALS_FILE")
+        .env_remove("AWS_CONFIG_FILE")
+        .args([
+            "--db",
+            dir.path("emu.sqlite").to_str().unwrap(),
+            "aws-scan",
+            "--emulator",
+            "--region",
+            "us-east-1",
+            "--services",
+            "iam",
+            "--allow-revocation-unknown",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        emu_out.status.success(),
+        "emulator aws-scan failed: {}",
+        String::from_utf8_lossy(&emu_out.stderr)
+    );
+    let logged = std::fs::read_to_string(&args_log).unwrap();
+    assert!(logged.contains("--endpoint-url https://127.0.0.1:9297"));
+    assert!(logged.contains(&format!("--ca-bundle {}", ca_pem_path.display())));
+    assert!(logged.contains(&format!("CREDS={}", creds_path.display())));
+    assert!(logged.contains(&format!("CFG={}", cfg_path.display())));
+
+    // 2. `--emulator` fails closed if combined with a non-loopback `--endpoint-url`.
+    let remote_out = Command::new(bin)
+        .env("PATH", &test_path)
+        .args([
+            "--db",
+            dir.path("emu-remote.sqlite").to_str().unwrap(),
+            "aws-scan",
+            "--emulator",
+            "--endpoint-url",
+            "https://sts.us-east-1.amazonaws.com",
+        ])
+        .output()
+        .unwrap();
+    assert!(!remote_out.status.success());
+    let remote_stderr = String::from_utf8_lossy(&remote_out.stderr);
+    assert!(remote_stderr.contains("loopback"));
 }

@@ -3,7 +3,7 @@
 This document explains the major 2025–2026 certificate authority and
 cryptographic library vulnerabilities analyzed in `cert-check`, how the
 weaknesses work technically, how `cert-check` detects them, and what scanning
-the checked-in **19-corpus (1,779-certificate)** benchmark revealed.
+the checked-in **21-corpus (1,793-certificate)** benchmark revealed.
 
 ---
 
@@ -79,9 +79,9 @@ patched:
 
 ---
 
-## 3. Findings Across the 19 Sample Trust Stores & Corporate TLS Audit
+## 3. Findings Across the 21 Sample Trust Stores, Firmware & Corporate TLS Audit
 
-All 19 checked-in normalized bundles were scanned with `--blocklist policies/distrusted-cas.txt`,
+All 21 checked-in normalized bundles were scanned with `--blocklist policies/distrusted-cas.txt`,
 `--allow-revocation-unknown`, and `--lua-check checks/deep-posture.lua`
 (with `us-top100-tls` additionally anchored against `ubuntu-ca-certificates`):
 
@@ -100,6 +100,8 @@ All 19 checked-in normalized bundles were scanned with `--blocklist policies/dis
 | `badssl` | 15 | 1 | 31 | 12 `broken_chain`, 4 `expired`, 3 `expired_chain_issuer`, 4 `duplicate_key_across_subjects`, 1 SHA-1 intermediate. |
 | `envoy` | 5 | 1 | 4 | 4 `no_embedded_sct` (private mTLS test certs chaining cleanly). |
 | `kubernetes` | 1 | 0 | 1 | 1 `ca_missing_key_usage` on the generated test CA. |
+| `uefi-secure-boot` | 8 | 0 | 13 | 8 `broken_chain`, 3 `expired` (legacy UEFI/MicCor 2011 roots), 1 `leaf_missing_san`, 1 `no_embedded_sct`. |
+| `hardware-attestation` | 6 | 6 | 0 | All 6 AMD SEV-SNP, Intel SGX, and Yubico PIV roots pass cleanly. |
 
 For interactive inspection and one-click vendor disclosure export (with full
 provenance, timestamps, and technical references for every `Critical` finding),

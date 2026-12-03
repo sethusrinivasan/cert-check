@@ -13,7 +13,7 @@ use reqwest::blocking::Client;
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::io::Read;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
@@ -87,13 +87,174 @@ impl AwsService {
 }
 
 /// Configuration for an AWS account trust-store and certificate collection run.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct AwsScanOptions {
     pub profile: Option<String>,
     pub region: Option<String>,
     pub role_arn: Option<String>,
     pub web_identity_token_file: Option<PathBuf>,
     pub services: Vec<AwsService>,
+    pub endpoint_url: Option<String>,
+    pub ca_bundle: Option<PathBuf>,
+    pub emulator: bool,
+}
+
+#[derive(Debug, Clone, Default)]
+struct ResolvedEndpointConfig {
+    endpoint_url: Option<String>,
+    ca_bundle: Option<PathBuf>,
+    shared_credentials_file: Option<PathBuf>,
+    config_file: Option<PathBuf>,
+    is_local_emulator: bool,
+}
+
+fn is_loopback_host(host: &str) -> bool {
+    let bare = host.trim().trim_start_matches('[').trim_end_matches(']');
+    bare.eq_ignore_ascii_case("localhost") || bare == "127.0.0.1" || bare == "::1"
+}
+
+fn parse_endpoint_host_and_port(url: &str) -> Option<(String, Option<u16>)> {
+    let rest = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))?;
+    let authority = rest.split('/').next()?.split('?').next()?.trim();
+    if authority.is_empty() || authority.contains('@') {
+        return None;
+    }
+    if let Some(after_open) = authority.strip_prefix('[') {
+        let close_idx = after_open.find(']')?;
+        let host = &after_open[..close_idx];
+        let tail = &after_open[close_idx + 1..];
+        let port = if let Some(p) = tail.strip_prefix(':') {
+            p.parse::<u16>().ok()
+        } else if tail.is_empty() {
+            None
+        } else {
+            return None;
+        };
+        return Some((host.to_string(), port));
+    }
+    match authority.rsplit_once(':') {
+        Some((host, port_str)) if !host.contains(':') => {
+            let port = port_str.parse::<u16>().ok()?;
+            Some((host.to_string(), Some(port)))
+        }
+        _ => Some((authority.to_string(), None)),
+    }
+}
+
+/// Returns true when `url` is an HTTP(S) URL whose authority resolves strictly
+/// to a loopback host (`127.0.0.1`, `localhost`, or `[::1]`).
+pub fn is_loopback_endpoint(url: &str) -> bool {
+    parse_endpoint_host_and_port(url)
+        .map(|(host, _)| is_loopback_host(&host))
+        .unwrap_or(false)
+}
+
+fn emulator_base_dir() -> Option<PathBuf> {
+    if let Ok(dir) = std::env::var("AWS_EMULATOR_DIR") {
+        let trimmed = dir.trim();
+        if !trimmed.is_empty() {
+            return Some(PathBuf::from(trimmed));
+        }
+    }
+    std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".aws").join("emulator"))
+}
+
+fn resolve_endpoint_config(opts: &AwsScanOptions) -> Result<ResolvedEndpointConfig> {
+    let env_endpoint = std::env::var("AWS_ENDPOINT_URL")
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+
+    let default_port = std::env::var("EMULATOR_PORT")
+        .ok()
+        .and_then(|s| s.trim().parse::<u16>().ok())
+        .unwrap_or(9297);
+
+    let endpoint_url = opts
+        .endpoint_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .or(env_endpoint)
+        .or_else(|| {
+            if opts.emulator {
+                Some(format!("https://127.0.0.1:{default_port}"))
+            } else {
+                None
+            }
+        });
+
+    let is_loopback = endpoint_url
+        .as_deref()
+        .map(is_loopback_endpoint)
+        .unwrap_or(false);
+
+    if opts.emulator && !is_loopback {
+        bail!(
+            "--emulator requires a loopback endpoint URL (127.0.0.1, localhost, or [::1]), got '{}'",
+            endpoint_url.as_deref().unwrap_or("<none>")
+        );
+    }
+
+    let is_local_emulator = opts.emulator || is_loopback;
+
+    let env_ca = std::env::var("AWS_CA_BUNDLE")
+        .ok()
+        .map(|s| PathBuf::from(s.trim()))
+        .filter(|p| !p.as_os_str().is_empty());
+
+    let mut ca_bundle = opts.ca_bundle.clone().or(env_ca);
+    let mut shared_credentials_file = None;
+    let mut config_file = None;
+
+    if is_local_emulator {
+        let port = endpoint_url
+            .as_deref()
+            .and_then(parse_endpoint_host_and_port)
+            .and_then(|(_, p)| p)
+            .unwrap_or(default_port);
+        if let Some(base) = emulator_base_dir() {
+            let port_dir = base.join(port.to_string());
+            if ca_bundle.is_none() {
+                let candidate = port_dir.join("ca.pem");
+                if candidate.is_file() {
+                    ca_bundle = Some(candidate);
+                }
+            }
+            if std::env::var_os("AWS_SHARED_CREDENTIALS_FILE").is_none()
+                && opts.profile.is_none()
+                && opts.role_arn.is_none()
+            {
+                let creds = port_dir.join("emulator_credentials");
+                if creds.is_file() {
+                    shared_credentials_file = Some(creds);
+                }
+            }
+            if std::env::var_os("AWS_CONFIG_FILE").is_none()
+                && opts.profile.is_none()
+                && opts.role_arn.is_none()
+            {
+                for name in ["config", "emulator_config"] {
+                    let cfg = port_dir.join(name);
+                    if cfg.is_file() {
+                        config_file = Some(cfg);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    Ok(ResolvedEndpointConfig {
+        endpoint_url,
+        ca_bundle,
+        shared_credentials_file,
+        config_file,
+        is_local_emulator,
+    })
 }
 
 /// Verified AWS STS caller identity returned by `aws sts get-caller-identity`.
@@ -195,6 +356,13 @@ Option C — Attached Compute IAM Role (EC2 IMDSv2 / ECS Task Role / EKS Pod Ide
 
      cert-check aws-scan --region us-east-1
 
+Option D — Local AWS Emulator (`https://github.com/aws/aws-emulator`):
+  Test locally without an AWS account (auto-discovers `~/.aws/emulator/<port>/`):
+
+     cert-check aws-scan --emulator --region us-east-1
+     # or with explicit endpoint/CA flags:
+     cert-check aws-scan --endpoint-url https://127.0.0.1:9297 --ca-bundle ~/.aws/emulator/9297/ca.pem
+
 See `docs/AWS-OIDC-SETUP.md` for full trust-policy examples and troubleshooting.
 "#
     .to_string()
@@ -204,6 +372,14 @@ See `docs/AWS-OIDC-SETUP.md` for full trust-policy examples and troubleshooting.
 /// Fails closed if static long-lived IAM user keys (`AKIA...`) or mismatched
 /// OIDC role/token flags are detected.
 pub fn validate_passwordless_auth(opts: &AwsScanOptions) -> Result<()> {
+    let resolved = resolve_endpoint_config(opts)?;
+    validate_passwordless_auth_with_endpoint(opts, &resolved)
+}
+
+fn validate_passwordless_auth_with_endpoint(
+    opts: &AwsScanOptions,
+    resolved: &ResolvedEndpointConfig,
+) -> Result<()> {
     let using_explicit_oidc = opts.role_arn.is_some() || opts.web_identity_token_file.is_some();
 
     if using_explicit_oidc {
@@ -230,6 +406,13 @@ pub fn validate_passwordless_auth(opts: &AwsScanOptions) -> Result<()> {
                 token_file.display()
             );
         }
+        return Ok(());
+    }
+
+    // Local loopback AWS Emulator instances issue ephemeral test credentials
+    // (`emulator_credentials`) or run with `--auth off`; never relax static key
+    // checks for live or non-loopback AWS endpoints.
+    if resolved.is_local_emulator {
         return Ok(());
     }
 
@@ -295,20 +478,17 @@ pub fn format_permission_gaps(gaps: &[PermissionGap]) -> String {
 /// Discovers AWS Trust Stores and certificate inventories from the single
 /// authenticated AWS account using read-only AWS CLI v2 calls.
 pub fn collect_aws_certificates(opts: &AwsScanOptions) -> Result<AwsCollectionResult> {
-    validate_passwordless_auth(opts)?;
+    let resolved = resolve_endpoint_config(opts)?;
+    validate_passwordless_auth_with_endpoint(opts, &resolved)?;
 
-    let identity = verify_caller_identity(opts)?;
+    let identity = verify_caller_identity(opts, &resolved)?;
     let services: BTreeSet<AwsService> = if opts.services.is_empty() {
         AwsService::defaults().into_iter().collect()
     } else {
         opts.services.iter().copied().collect()
     };
 
-    let http = Client::builder()
-        .timeout(Duration::from_secs(HTTP_TIMEOUT_SECS))
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .context("initializing HTTPS client for AWS trust-store bundle downloads")?;
+    let http = build_aws_http_client(resolved.ca_bundle.as_deref())?;
 
     let mut batches = Vec::new();
     let mut permission_gaps = Vec::new();
@@ -321,6 +501,7 @@ pub fn collect_aws_certificates(opts: &AwsScanOptions) -> Result<AwsCollectionRe
             AwsService::Elbv2 => {
                 collect_elbv2_trust_stores(
                     opts,
+                    &resolved,
                     &http,
                     &identity.account,
                     region_label,
@@ -333,6 +514,7 @@ pub fn collect_aws_certificates(opts: &AwsScanOptions) -> Result<AwsCollectionRe
             AwsService::Rolesanywhere => {
                 collect_rolesanywhere_anchors(
                     opts,
+                    &resolved,
                     &identity.account,
                     region_label,
                     &mut batches,
@@ -344,6 +526,7 @@ pub fn collect_aws_certificates(opts: &AwsScanOptions) -> Result<AwsCollectionRe
             AwsService::Acm => {
                 collect_acm_certificates(
                     opts,
+                    &resolved,
                     &identity.account,
                     region_label,
                     &mut batches,
@@ -355,6 +538,7 @@ pub fn collect_aws_certificates(opts: &AwsScanOptions) -> Result<AwsCollectionRe
             AwsService::AcmPca => {
                 collect_acmpca_certificates(
                     opts,
+                    &resolved,
                     &identity.account,
                     region_label,
                     &mut batches,
@@ -366,6 +550,7 @@ pub fn collect_aws_certificates(opts: &AwsScanOptions) -> Result<AwsCollectionRe
             AwsService::Iam => {
                 collect_iam_server_certificates(
                     opts,
+                    &resolved,
                     &identity.account,
                     &mut batches,
                     &mut permission_gaps,
@@ -389,13 +574,34 @@ pub fn collect_aws_certificates(opts: &AwsScanOptions) -> Result<AwsCollectionRe
     })
 }
 
-fn verify_caller_identity(opts: &AwsScanOptions) -> Result<CallerIdentity> {
-    let stdout = run_aws_cli(opts, &["sts", "get-caller-identity"])
+fn build_aws_http_client(ca_bundle: Option<&Path>) -> Result<Client> {
+    let mut builder = Client::builder()
+        .timeout(Duration::from_secs(HTTP_TIMEOUT_SECS))
+        .redirect(reqwest::redirect::Policy::none());
+    if let Some(ca_path) = ca_bundle {
+        let pem = std::fs::read(ca_path)
+            .with_context(|| format!("reading AWS CA bundle {}", ca_path.display()))?;
+        let certs = reqwest::Certificate::from_pem_bundle(&pem)
+            .with_context(|| format!("parsing PEM certificates from {}", ca_path.display()))?;
+        for cert in certs {
+            builder = builder.add_root_certificate(cert);
+        }
+    }
+    builder
+        .build()
+        .context("initializing HTTPS client for AWS trust-store bundle downloads")
+}
+
+fn verify_caller_identity(
+    opts: &AwsScanOptions,
+    resolved: &ResolvedEndpointConfig,
+) -> Result<CallerIdentity> {
+    let stdout = run_aws_cli(opts, resolved, &["sts", "get-caller-identity"])
         .with_context(|| format!("unable to authenticate to AWS via OIDC/IAM.\n\n{}", setup_guide_text()))?;
     let identity: CallerIdentity =
         serde_json::from_str(&stdout).context("parsing `aws sts get-caller-identity` JSON")?;
 
-    if identity.arn.contains(":user/") {
+    if identity.arn.contains(":user/") && !resolved.is_local_emulator {
         tracing::warn!(
             arn = %identity.arn,
             "caller identity resolved to an IAM user ARN; prefer an OIDC assumed role (`--role-arn` + `--web-identity-token-file`), IAM Identity Center SSO, or `aws login`"
@@ -433,7 +639,11 @@ fn record_service_error(
     notes.push(format!("{}: {err_msg}", service.label()));
 }
 
-fn run_aws_cli(opts: &AwsScanOptions, args: &[&str]) -> Result<String> {
+fn run_aws_cli(
+    opts: &AwsScanOptions,
+    resolved: &ResolvedEndpointConfig,
+    args: &[&str],
+) -> Result<String> {
     let mut cmd = Command::new("aws");
     cmd.stdin(Stdio::null());
     cmd.args(args);
@@ -444,6 +654,18 @@ fn run_aws_cli(opts: &AwsScanOptions, args: &[&str]) -> Result<String> {
     }
     if let Some(region) = opts.region.as_deref() {
         cmd.args(["--region", region]);
+    }
+    if let Some(endpoint_url) = resolved.endpoint_url.as_deref() {
+        cmd.args(["--endpoint-url", endpoint_url]);
+    }
+    if let Some(ca_bundle) = resolved.ca_bundle.as_ref() {
+        cmd.args(["--ca-bundle", &ca_bundle.to_string_lossy()]);
+    }
+    if let Some(creds) = resolved.shared_credentials_file.as_ref() {
+        cmd.env("AWS_SHARED_CREDENTIALS_FILE", creds);
+    }
+    if let Some(cfg) = resolved.config_file.as_ref() {
+        cmd.env("AWS_CONFIG_FILE", cfg);
     }
     if let (Some(role_arn), Some(token_file)) = (
         opts.role_arn.as_deref(),
@@ -488,6 +710,7 @@ fn run_aws_cli(opts: &AwsScanOptions, args: &[&str]) -> Result<String> {
 #[allow(clippy::too_many_arguments)]
 fn collect_elbv2_trust_stores(
     opts: &AwsScanOptions,
+    resolved: &ResolvedEndpointConfig,
     http: &Client,
     account: &str,
     region: &str,
@@ -496,7 +719,7 @@ fn collect_elbv2_trust_stores(
     notes: &mut Vec<String>,
     succeeded_services: &mut usize,
 ) {
-    let json = match run_aws_cli(opts, &["elbv2", "describe-trust-stores"]) {
+    let json = match run_aws_cli(opts, resolved, &["elbv2", "describe-trust-stores"]) {
         Ok(s) => s,
         Err(err) => {
             record_service_error(AwsService::Elbv2, err.to_string(), permission_gaps, notes);
@@ -516,6 +739,7 @@ fn collect_elbv2_trust_stores(
     for store in stores {
         match run_aws_cli(
             opts,
+            resolved,
             &[
                 "elbv2",
                 "get-trust-store-ca-certificates-bundle",
@@ -525,7 +749,12 @@ fn collect_elbv2_trust_stores(
         ) {
             Ok(bundle_resp) => match parse_elbv2_bundle_location(&bundle_resp) {
                 Ok(location) => {
-                    match fetch_presigned_https_bundle(http, &location, &store.trust_store_arn) {
+                    match fetch_presigned_https_bundle(
+                        http,
+                        &location,
+                        &store.trust_store_arn,
+                        resolved.is_local_emulator,
+                    ) {
                         Ok(certs) => {
                             let source =
                                 format!("aws://{account}/{region}/elbv2/trust-store/{}", store.name);
@@ -565,8 +794,10 @@ fn collect_elbv2_trust_stores(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn collect_rolesanywhere_anchors(
     opts: &AwsScanOptions,
+    resolved: &ResolvedEndpointConfig,
     account: &str,
     region: &str,
     batches: &mut Vec<AwsCollectedBatch>,
@@ -574,7 +805,7 @@ fn collect_rolesanywhere_anchors(
     notes: &mut Vec<String>,
     succeeded_services: &mut usize,
 ) {
-    let json = match run_aws_cli(opts, &["rolesanywhere", "list-trust-anchors"]) {
+    let json = match run_aws_cli(opts, resolved, &["rolesanywhere", "list-trust-anchors"]) {
         Ok(s) => s,
         Err(err) => {
             record_service_error(
@@ -605,8 +836,10 @@ fn collect_rolesanywhere_anchors(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn collect_acm_certificates(
     opts: &AwsScanOptions,
+    resolved: &ResolvedEndpointConfig,
     account: &str,
     region: &str,
     batches: &mut Vec<AwsCollectedBatch>,
@@ -614,7 +847,7 @@ fn collect_acm_certificates(
     notes: &mut Vec<String>,
     succeeded_services: &mut usize,
 ) {
-    let json = match run_aws_cli(opts, &["acm", "list-certificates"]) {
+    let json = match run_aws_cli(opts, resolved, &["acm", "list-certificates"]) {
         Ok(s) => s,
         Err(err) => {
             record_service_error(AwsService::Acm, err.to_string(), permission_gaps, notes);
@@ -632,7 +865,7 @@ fn collect_acm_certificates(
     let mut loaded = 0usize;
     let mut all_certs = Vec::new();
     for arn in &arns {
-        match run_aws_cli(opts, &["acm", "get-certificate", "--certificate-arn", arn]) {
+        match run_aws_cli(opts, resolved, &["acm", "get-certificate", "--certificate-arn", arn]) {
             Ok(cert_json) => match parse_acm_certificate_payload(&cert_json, arn, account, region) {
                 Ok(certs) => {
                     loaded += certs.len();
@@ -662,8 +895,10 @@ fn collect_acm_certificates(
     ));
 }
 
+#[allow(clippy::too_many_arguments)]
 fn collect_acmpca_certificates(
     opts: &AwsScanOptions,
+    resolved: &ResolvedEndpointConfig,
     account: &str,
     region: &str,
     batches: &mut Vec<AwsCollectedBatch>,
@@ -671,7 +906,7 @@ fn collect_acmpca_certificates(
     notes: &mut Vec<String>,
     succeeded_services: &mut usize,
 ) {
-    let json = match run_aws_cli(opts, &["acm-pca", "list-certificate-authorities"]) {
+    let json = match run_aws_cli(opts, resolved, &["acm-pca", "list-certificate-authorities"]) {
         Ok(s) => s,
         Err(err) => {
             record_service_error(AwsService::AcmPca, err.to_string(), permission_gaps, notes);
@@ -691,6 +926,7 @@ fn collect_acmpca_certificates(
     for arn in &arns {
         match run_aws_cli(
             opts,
+            resolved,
             &[
                 "acm-pca",
                 "get-certificate-authority-certificate",
@@ -731,13 +967,14 @@ fn collect_acmpca_certificates(
 
 fn collect_iam_server_certificates(
     opts: &AwsScanOptions,
+    resolved: &ResolvedEndpointConfig,
     account: &str,
     batches: &mut Vec<AwsCollectedBatch>,
     permission_gaps: &mut Vec<PermissionGap>,
     notes: &mut Vec<String>,
     succeeded_services: &mut usize,
 ) {
-    let json = match run_aws_cli(opts, &["iam", "list-server-certificates"]) {
+    let json = match run_aws_cli(opts, resolved, &["iam", "list-server-certificates"]) {
         Ok(s) => s,
         Err(err) => {
             record_service_error(AwsService::Iam, err.to_string(), permission_gaps, notes);
@@ -757,6 +994,7 @@ fn collect_iam_server_certificates(
     for name in &names {
         match run_aws_cli(
             opts,
+            resolved,
             &[
                 "iam",
                 "get-server-certificate",
@@ -798,8 +1036,11 @@ fn fetch_presigned_https_bundle(
     client: &Client,
     url: &str,
     label: &str,
+    allow_loopback_http: bool,
 ) -> Result<Vec<CertificateInput>> {
-    if !url.starts_with("https://") {
+    let valid_scheme = url.starts_with("https://")
+        || (allow_loopback_http && url.starts_with("http://") && is_loopback_endpoint(url));
+    if !valid_scheme {
         bail!("refusing non-HTTPS ELBv2 trust-store bundle URI");
     }
     let resp = client

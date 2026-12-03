@@ -2,7 +2,7 @@
 //! resumable posture and trust-chain scans, inspect status, and render reports.
 
 use anyhow::{bail, Context, Result};
-use clap::{Parser, Subcommand, ValueEnum};
+use clap::{Args, Parser, Subcommand, ValueEnum};
 use std::path::PathBuf;
 use std::time::Duration;
 use tracing_subscriber::EnvFilter;
@@ -130,71 +130,83 @@ enum Command {
     /// Show resumable scan status and latest scan-run metrics.
     Status,
     /// Optional passwordless scan of AWS account Trust Stores and certificates only (OIDC/IAM; no access keys).
-    AwsScan {
-        /// Print step-by-step OIDC and least-privilege IAM setup instructions and exit.
-        #[arg(long)]
-        setup_guide: bool,
-        /// AWS CLI profile configured with `aws login`, `aws sso login`, or `role_arn`+`web_identity_token_file`.
-        #[arg(long)]
-        profile: Option<String>,
-        /// AWS region to scan (for regional ELBv2, Roles Anywhere, ACM, and ACM-PCA endpoints).
-        #[arg(long)]
-        region: Option<String>,
-        /// IAM Role ARN to assume via OIDC web identity federation (requires --web-identity-token-file).
-        #[arg(long)]
-        role_arn: Option<String>,
-        /// Path to signed OIDC JWT token file for `AssumeRoleWithWebIdentity`.
-        #[arg(long)]
-        web_identity_token_file: Option<PathBuf>,
-        /// Comma-separated AWS services to inspect (default: elbv2,rolesanywhere,acm,acm-pca,iam).
-        #[arg(long, value_delimiter = ',')]
-        services: Vec<AwsService>,
-        /// Fail if any requested AWS service is blocked by IAM permissions.
-        #[arg(long)]
-        strict_permissions: bool,
-        /// Optional external trusted root CA bundle (file, directory, URL, or JSON) for chain validation.
-        #[arg(long)]
-        trust_store: Option<String>,
-        /// File containing distrusted certificate or `spki:<sha256>` digests (one per line).
-        #[arg(long)]
-        blocklist: Option<PathBuf>,
-        /// Restricted Lua script containing check(cert) -> findings.
-        #[arg(long)]
-        lua_check: Option<PathBuf>,
-        /// Suppress the `revocation_not_verified` finding during offline scans.
-        #[arg(long)]
-        allow_revocation_unknown: bool,
-        /// Fetch bounded HTTPS CRL/AIA artifacts referenced by certificates for Lua checks.
-        #[arg(long)]
-        fetch_external: bool,
-        /// Minimum acceptable RSA public key modulus size in bits.
-        #[arg(long, default_value_t = 2048)]
-        min_rsa_bits: u32,
-        /// Number of certificates persisted per SQLite transaction batch.
-        #[arg(long, default_value_t = 64)]
-        batch_size: usize,
-        /// Periodically write an atomic incremental report snapshot during long scans.
-        #[arg(long)]
-        checkpoint_report: Option<PathBuf>,
-        /// Format for --checkpoint-report: json, html, or metrics.
-        #[arg(long, default_value = "json")]
-        checkpoint_format: String,
-        /// Write a checkpoint snapshot after at least this many certificates (0 = every batch).
-        #[arg(long, default_value_t = 0)]
-        checkpoint_every: usize,
-        /// Suppress per-batch progress lines on stderr.
-        #[arg(long)]
-        quiet: bool,
-        /// Output report format: json, html, or metrics.
-        #[arg(long, default_value = "json")]
-        format: String,
-        /// Destination report file path (prints summary + report to stdout when omitted).
-        #[arg(long)]
-        output: Option<PathBuf>,
-        /// Exit non-zero if any persisted finding meets or exceeds this severity.
-        #[arg(long, value_enum)]
-        fail_on: Option<FailOnSeverity>,
-    },
+    AwsScan(Box<AwsScanArgs>),
+}
+
+#[derive(Args)]
+struct AwsScanArgs {
+    /// Print step-by-step OIDC and least-privilege IAM setup instructions and exit.
+    #[arg(long)]
+    setup_guide: bool,
+    /// AWS CLI profile configured with `aws login`, `aws sso login`, or `role_arn`+`web_identity_token_file`.
+    #[arg(long)]
+    profile: Option<String>,
+    /// AWS region to scan (for regional ELBv2, Roles Anywhere, ACM, and ACM-PCA endpoints).
+    #[arg(long)]
+    region: Option<String>,
+    /// IAM Role ARN to assume via OIDC web identity federation (requires --web-identity-token-file).
+    #[arg(long)]
+    role_arn: Option<String>,
+    /// Path to signed OIDC JWT token file for `AssumeRoleWithWebIdentity`.
+    #[arg(long)]
+    web_identity_token_file: Option<PathBuf>,
+    /// Target a local AWS Emulator endpoint (https://127.0.0.1:9297 by default).
+    #[arg(long)]
+    emulator: bool,
+    /// Custom AWS endpoint URL (e.g. https://127.0.0.1:9297 for aws/aws-emulator).
+    #[arg(long)]
+    endpoint_url: Option<String>,
+    /// Custom CA bundle PEM file for verifying AWS or emulator HTTPS endpoints.
+    #[arg(long)]
+    ca_bundle: Option<PathBuf>,
+    /// Comma-separated AWS services to inspect (default: elbv2,rolesanywhere,acm,acm-pca,iam).
+    #[arg(long, value_delimiter = ',')]
+    services: Vec<AwsService>,
+    /// Fail if any requested AWS service is blocked by IAM permissions.
+    #[arg(long)]
+    strict_permissions: bool,
+    /// Optional external trusted root CA bundle (file, directory, URL, or JSON) for chain validation.
+    #[arg(long)]
+    trust_store: Option<String>,
+    /// File containing distrusted certificate or `spki:<sha256>` digests (one per line).
+    #[arg(long)]
+    blocklist: Option<PathBuf>,
+    /// Restricted Lua script containing check(cert) -> findings.
+    #[arg(long)]
+    lua_check: Option<PathBuf>,
+    /// Suppress the `revocation_not_verified` finding during offline scans.
+    #[arg(long)]
+    allow_revocation_unknown: bool,
+    /// Fetch bounded HTTPS CRL/AIA artifacts referenced by certificates for Lua checks.
+    #[arg(long)]
+    fetch_external: bool,
+    /// Minimum acceptable RSA public key modulus size in bits.
+    #[arg(long, default_value_t = 2048)]
+    min_rsa_bits: u32,
+    /// Number of certificates persisted per SQLite transaction batch.
+    #[arg(long, default_value_t = 64)]
+    batch_size: usize,
+    /// Periodically write an atomic incremental report snapshot during long scans.
+    #[arg(long)]
+    checkpoint_report: Option<PathBuf>,
+    /// Format for --checkpoint-report: json, html, or metrics.
+    #[arg(long, default_value = "json")]
+    checkpoint_format: String,
+    /// Write a checkpoint snapshot after at least this many certificates (0 = every batch).
+    #[arg(long, default_value_t = 0)]
+    checkpoint_every: usize,
+    /// Suppress per-batch progress lines on stderr.
+    #[arg(long)]
+    quiet: bool,
+    /// Output report format: json, html, or metrics.
+    #[arg(long, default_value = "json")]
+    format: String,
+    /// Destination report file path (prints summary + report to stdout when omitted).
+    #[arg(long)]
+    output: Option<PathBuf>,
+    /// Exit non-zero if any persisted finding meets or exceeds this severity.
+    #[arg(long, value_enum)]
+    fail_on: Option<FailOnSeverity>,
 }
 
 fn main() -> Result<()> {
@@ -307,29 +319,33 @@ fn main() -> Result<()> {
             let status = db.status()?;
             println!("{}", serde_json::to_string_pretty(&status)?);
         }
-        Command::AwsScan {
-            setup_guide,
-            profile,
-            region,
-            role_arn,
-            web_identity_token_file,
-            services,
-            strict_permissions,
-            trust_store,
-            blocklist,
-            lua_check,
-            allow_revocation_unknown,
-            fetch_external,
-            min_rsa_bits,
-            batch_size,
-            checkpoint_report,
-            checkpoint_format,
-            checkpoint_every,
-            quiet,
-            format,
-            output,
-            fail_on,
-        } => {
+        Command::AwsScan(args) => {
+            let AwsScanArgs {
+                setup_guide,
+                profile,
+                region,
+                role_arn,
+                web_identity_token_file,
+                emulator,
+                endpoint_url,
+                ca_bundle,
+                services,
+                strict_permissions,
+                trust_store,
+                blocklist,
+                lua_check,
+                allow_revocation_unknown,
+                fetch_external,
+                min_rsa_bits,
+                batch_size,
+                checkpoint_report,
+                checkpoint_format,
+                checkpoint_every,
+                quiet,
+                format,
+                output,
+                fail_on,
+            } = *args;
             if setup_guide {
                 print!("{}", setup_guide_text());
                 return Ok(());
@@ -354,6 +370,9 @@ fn main() -> Result<()> {
                 role_arn,
                 web_identity_token_file,
                 services,
+                endpoint_url,
+                ca_bundle,
+                emulator,
             };
             let collected = collect_aws_certificates(&aws_opts)?;
 

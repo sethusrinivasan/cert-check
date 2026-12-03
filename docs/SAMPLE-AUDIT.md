@@ -1,7 +1,7 @@
 # Sample Regeneration Audit
 
-This audit tracks the reproducible scan pipeline over the 19 checked-in sample
-trust stores and live corporate chain corpora under [`samples/`](../samples/).
+This audit tracks the reproducible scan pipeline over the 21 checked-in sample
+trust stores, firmware roots, and live corporate chain corpora under [`samples/`](../samples/).
 
 ## Pipeline Coverage & Behavior
 
@@ -21,7 +21,7 @@ Each bundle is scanned with:
 * [`checks/deep-posture.lua`](../checks/deep-posture.lua) (`--lua-check`)
 * For `us-top100-tls`: anchored against [`samples/ubuntu-ca-certificates/normalized.pem`](../samples/ubuntu-ca-certificates/normalized.pem) via `--trust-store`
 
-After scanning all 19 corpora,
+After scanning all 21 corpora,
 [`scripts/generate-samples-index.py`](../scripts/generate-samples-index.py)
 rebuilds [`samples/report.html`](../samples/report.html) with severity totals,
 links to every individual JSON/HTML report, and per-row **Copy vendor report** /
@@ -31,11 +31,12 @@ finding.
 
 ## Corpus Totals (Current Snapshot)
 
-* **19 corpora**: `rds-global`, `aws-trust-services`, `google-pki`,
+* **21 corpora**: `rds-global`, `aws-trust-services`, `google-pki`,
   `ccadb-mozilla-websites`, `python-certifi`, `ubuntu-ca-certificates`,
   `us-top100-tls`, `amazon-linux`, `android`, `apple`, `badssl`, `bottlerocket`,
-  `envoy`, `go`, `java`, `kubernetes`, `microsoft`, `mozilla`, `wolfi`
-* **1,779 scanned certificates** across the corpus (`envoy/normalized.pem`
+  `envoy`, `go`, `hardware-attestation`, `java`, `kubernetes`, `microsoft`,
+  `mozilla`, `uefi-secure-boot`, `wolfi`
+* **1,793 scanned certificates** across the corpus (`envoy/normalized.pem`
   deduplicates 14 PEM blocks to 5 unique SHA-256 certs; `us-top100-tls`
   deduplicates 271 served leaf+intermediate PEMs from 99/100 US corporate HTTPS
   endpoints to 148 unique certificates)
