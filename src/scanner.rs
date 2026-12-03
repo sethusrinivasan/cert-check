@@ -3,13 +3,14 @@
 
 use ::time::OffsetDateTime;
 use anyhow::{Context, Result};
+use der_parser::der::parse_der;
 use mlua::{HookTriggers, Lua, LuaSerdeExt, SerializeOptions, StdLib};
 use rayon::prelude::*;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
-    io::Write,
+    io::{IsTerminal, Write},
     net::IpAddr,
     path::{Path, PathBuf},
     sync::{
@@ -23,7 +24,7 @@ use x509_parser::prelude::*;
 
 use crate::{
     chain::{current_utc_timestamp, Blocklist, ChainValidator},
-    crypto_audit::audit_inventory_anomalies,
+    crypto_audit::{audit_inventory_anomalies, sweep_ec_small_scalars_range},
     db::{Database, RunProgress, ScanOutcome},
     engine::{builtin_finding, inspect_certificate_at},
     model::{Finding, Report},
@@ -46,6 +47,7 @@ const MAX_LUA_FINDINGS: usize = 100;
 const MAX_EXTERNAL_ARTIFACT_BYTES: usize = 2 * 1024 * 1024;
 
 /// Configuration for a `cert-check scan` execution.
+#[derive(Debug, Clone)]
 pub struct ScanConfig {
     pub trust_store: Option<String>,
     pub blocklist: Option<PathBuf>,
@@ -59,6 +61,31 @@ pub struct ScanConfig {
     pub checkpoint_format: String,
     pub checkpoint_every: usize,
     pub quiet: bool,
+    pub check_timeout_secs: u64,
+    pub exhaustive_ec_sweep: bool,
+    pub exhaustive_ec_max_scalar: u32,
+}
+
+impl Default for ScanConfig {
+    fn default() -> Self {
+        Self {
+            trust_store: None,
+            blocklist: None,
+            allow_revocation_unknown: false,
+            fetch_external: false,
+            min_rsa_bits: 2048,
+            lua_check: None,
+            rescan: false,
+            batch_size: 64,
+            checkpoint_report: None,
+            checkpoint_format: "json".into(),
+            checkpoint_every: 0,
+            quiet: false,
+            check_timeout_secs: 60,
+            exhaustive_ec_sweep: false,
+            exhaustive_ec_max_scalar: 65_535,
+        }
+    }
 }
 
 /// Summary returned by `scan_pending` to the CLI caller.
@@ -130,7 +157,33 @@ pub fn scan_pending(db: &Database, config: &ScanConfig) -> Result<ScanSummary> {
     let inventory_ders: Vec<Vec<u8>> = all_certs.iter().map(|(_, der)| der.clone()).collect();
     let chain_validator =
         ChainValidator::build(config.trust_store.as_deref(), &inventory_ders)?;
-    let inventory_anomalies = audit_inventory_anomalies(&all_certs);
+    let mut inventory_anomalies = audit_inventory_anomalies(&all_certs);
+    if config.exhaustive_ec_sweep && !all_certs.is_empty() {
+        let budget_ms = Some(config.check_timeout_secs.max(1).saturating_mul(1000));
+        let sweep = sweep_ec_small_scalars_range(
+            &all_certs,
+            513,
+            config.exhaustive_ec_max_scalar.max(513),
+            budget_ms,
+        );
+        for (id, hits) in sweep.matches {
+            inventory_anomalies.entry(id).or_default().extend(hits);
+        }
+        if sweep.timed_out {
+            if let Some((first_id, _)) = all_certs.first() {
+                inventory_anomalies.entry(*first_id).or_default().push(builtin_finding(
+                    "medium",
+                    "check_timed_out",
+                    format!(
+                        "Exhaustive EC small-scalar sweep reached {}s timeout at d = {} and yielded cleanly.",
+                        config.check_timeout_secs.max(1),
+                        sweep.last_checked_d
+                    ),
+                    "Increase --check-timeout-secs to sweep deeper EC scalar ranges.",
+                ));
+            }
+        }
+    }
     let lua = config
         .lua_check
         .as_deref()
@@ -205,8 +258,30 @@ pub fn scan_pending(db: &Database, config: &ScanConfig) -> Result<ScanSummary> {
                     findings.extend(cross.clone());
                 }
 
+                let issuer_der = chain_eval
+                    .issuer_fingerprint_sha256
+                    .as_deref()
+                    .and_then(|fp| chain_validator.cert_der(fp));
+                if let Some(fetcher) = external_fetcher.as_ref() {
+                    if let Ok((rem, parsed_cert)) = parse_x509_certificate(der) {
+                        if rem.is_empty() {
+                            let (online_findings, revocation_confirmed) =
+                                evaluate_online_revocation(
+                                    fetcher,
+                                    &parsed_cert,
+                                    issuer_der,
+                                    now_ts,
+                                );
+                            if revocation_confirmed {
+                                findings.retain(|f| f.code != "revocation_not_verified");
+                            }
+                            findings.extend(online_findings);
+                        }
+                    }
+                }
+
                 if let Some(checker) = &lua {
-                    match checker.run(der, external_fetcher.as_ref()) {
+                    match checker.run(der, issuer_der, external_fetcher.as_ref(), now_ts) {
                         Ok(lua_findings) => findings.extend(lua_findings),
                         Err(error) => {
                             warn!(certificate_id = id, %error, "custom Lua check failed");
@@ -271,10 +346,21 @@ pub fn scan_pending(db: &Database, config: &ScanConfig) -> Result<ScanSummary> {
             } else {
                 0.0
             };
-            let _ = writeln!(
-                std::io::stderr(),
-                "[progress] {total_scanned}/{total_target} ({pct:.1}%) | findings={total_findings} | errors={total_errors} | rate={rate:.1}/s | eta={eta_secs:.1}s"
-            );
+            let use_color = std::env::var_os("NO_COLOR").is_none()
+                && (std::io::stderr().is_terminal()
+                    || std::env::var("CLICOLOR_FORCE").as_deref() == Ok("1"));
+            if use_color {
+                let f_color = if total_findings > 0 { "\x1b[33m" } else { "\x1b[32m" };
+                let _ = writeln!(
+                    std::io::stderr(),
+                    "\x1b[36m[progress]\x1b[0m \x1b[1m{total_scanned}/{total_target}\x1b[0m ({pct:.1}%) | {f_color}findings={total_findings}\x1b[0m | errors={total_errors} | \x1b[2mrate={rate:.1}/s | eta={eta_secs:.1}s\x1b[0m"
+                );
+            } else {
+                let _ = writeln!(
+                    std::io::stderr(),
+                    "[progress] {total_scanned}/{total_target} ({pct:.1}%) | findings={total_findings} | errors={total_errors} | rate={rate:.1}/s | eta={eta_secs:.1}s"
+                );
+            }
         }
 
         if let Some(cp_path) = &config.checkpoint_report {
@@ -363,6 +449,9 @@ struct LuaCertificate {
     extension_oids: Vec<String>,
     critical_extension_oids: Vec<String>,
     san_dns_names: Vec<String>,
+    san_ip_addresses: Vec<String>,
+    san_uri_names: Vec<String>,
+    san_rfc822_names: Vec<String>,
     key_usage: Vec<String>,
     extended_key_usage_oids: Vec<String>,
     path_len_constraint: Option<u32>,
@@ -398,12 +487,15 @@ struct LuaExternalArtifact {
     crl_next_update: Option<String>,
     crl_number: Option<String>,
     revoked_serial_count: Option<usize>,
+    revoked_serial_matched: Option<bool>,
+    ocsp_cert_status: Option<String>,
 }
 
 /// Shared, SSRF-hardened, per-run cached HTTPS artifact fetcher for CRL/AIA URLs.
 struct ExternalFetcher {
     client: reqwest::blocking::Client,
     cache: Mutex<HashMap<String, LuaExternalArtifact>>,
+    raw_crl_cache: Mutex<HashMap<String, Vec<u8>>>,
 }
 
 impl ExternalFetcher {
@@ -427,10 +519,16 @@ impl ExternalFetcher {
         Ok(Self {
             client,
             cache: Mutex::new(HashMap::new()),
+            raw_crl_cache: Mutex::new(HashMap::new()),
         })
     }
 
-    fn fetch_for_cert(&self, cert: &X509Certificate<'_>) -> Vec<LuaExternalArtifact> {
+    fn fetch_for_cert(
+        &self,
+        cert: &X509Certificate<'_>,
+        issuer_der: Option<&[u8]>,
+        now_ts: i64,
+    ) -> Vec<LuaExternalArtifact> {
         let mut urls = Vec::new();
         for extension in cert.extensions() {
             match extension.parsed_extension() {
@@ -464,19 +562,79 @@ impl ExternalFetcher {
             }
         }
 
+        let issuer_cert = issuer_der
+            .and_then(|d| parse_x509_certificate(d).ok())
+            .filter(|(rem, _)| rem.is_empty())
+            .map(|(_, c)| c);
+
         urls.into_iter()
-            .map(|(kind, url)| self.fetch_cached(&kind, &url))
+            .map(|(kind, url)| {
+                if kind == "ocsp" {
+                    self.fetch_ocsp(&url, cert, issuer_cert.as_ref())
+                } else {
+                    self.fetch_cached_crl_or_aia(&kind, &url, cert, now_ts)
+                }
+            })
             .collect()
     }
 
-    fn fetch_cached(&self, kind: &str, url: &str) -> LuaExternalArtifact {
+    fn fetch_cached_crl_or_aia(
+        &self,
+        kind: &str,
+        url: &str,
+        cert: &X509Certificate<'_>,
+        now_ts: i64,
+    ) -> LuaExternalArtifact {
         let cache_key = format!("{kind}:{url}");
+        if let Ok(guard) = self.cache.lock() {
+            if let Some(cached) = guard.get(&cache_key) {
+                return enrich_crl_match(cached.clone(), &self.raw_crl_cache, cert, now_ts);
+            }
+        }
+        let (fetched, raw_crl) = fetch_one(&self.client, kind, url);
+        if let Some(crl_bytes) = raw_crl {
+            if let Ok(mut guard) = self.raw_crl_cache.lock() {
+                guard.insert(url.to_string(), crl_bytes);
+            }
+        }
+        if let Ok(mut guard) = self.cache.lock() {
+            guard.insert(cache_key, fetched.clone());
+        }
+        enrich_crl_match(fetched, &self.raw_crl_cache, cert, now_ts)
+    }
+
+    fn fetch_ocsp(
+        &self,
+        url: &str,
+        cert: &X509Certificate<'_>,
+        issuer: Option<&X509Certificate<'_>>,
+    ) -> LuaExternalArtifact {
+        let cache_key = format!("ocsp:{url}:{}", cert.tbs_certificate.raw_serial_as_string());
         if let Ok(guard) = self.cache.lock() {
             if let Some(cached) = guard.get(&cache_key) {
                 return cached.clone();
             }
         }
-        let fetched = fetch_one(&self.client, kind, url);
+        let fetched = if let Some(issuer_cert) = issuer {
+            fetch_ocsp_post(&self.client, url, cert, issuer_cert)
+        } else {
+            LuaExternalArtifact {
+                kind: "ocsp".into(),
+                url: url.to_string(),
+                status: "endpoint_discovered".into(),
+                http_status: None,
+                content_type: None,
+                size_bytes: None,
+                sha256: None,
+                error: Some("Issuer certificate unavailable in inventory/trust-store to construct OCSP CertID".into()),
+                crl_this_update: None,
+                crl_next_update: None,
+                crl_number: None,
+                revoked_serial_count: None,
+                revoked_serial_matched: None,
+                ocsp_cert_status: None,
+            }
+        };
         if let Ok(mut guard) = self.cache.lock() {
             guard.insert(cache_key, fetched.clone());
         }
@@ -531,7 +689,11 @@ fn is_disallowed_ip(ip: IpAddr) -> bool {
     }
 }
 
-fn fetch_one(client: &reqwest::blocking::Client, kind: &str, url: &str) -> LuaExternalArtifact {
+fn fetch_one(
+    client: &reqwest::blocking::Client,
+    kind: &str,
+    url: &str,
+) -> (LuaExternalArtifact, Option<Vec<u8>>) {
     let base = || LuaExternalArtifact {
         kind: kind.to_string(),
         url: url.to_string(),
@@ -545,6 +707,8 @@ fn fetch_one(client: &reqwest::blocking::Client, kind: &str, url: &str) -> LuaEx
         crl_next_update: None,
         crl_number: None,
         revoked_serial_count: None,
+        revoked_serial_matched: None,
+        ocsp_cert_status: None,
     };
 
     let parsed = match reqwest::Url::parse(url) {
@@ -552,14 +716,14 @@ fn fetch_one(client: &reqwest::blocking::Client, kind: &str, url: &str) -> LuaEx
             if let Err(reason) = validate_external_url(&value) {
                 let mut item = base();
                 item.error = Some(reason);
-                return item;
+                return (item, None);
             }
             value
         }
         Err(error) => {
             let mut item = base();
             item.error = Some(format!("invalid URL: {error}"));
-            return item;
+            return (item, None);
         }
     };
 
@@ -572,7 +736,7 @@ fn fetch_one(client: &reqwest::blocking::Client, kind: &str, url: &str) -> LuaEx
         Err(error) => {
             let mut item = base();
             item.error = Some(error.to_string());
-            return item;
+            return (item, None);
         }
     };
 
@@ -588,7 +752,7 @@ fn fetch_one(client: &reqwest::blocking::Client, kind: &str, url: &str) -> LuaEx
     if response.content_length().unwrap_or(0) > MAX_EXTERNAL_ARTIFACT_BYTES as u64 {
         item.status = "rejected".into();
         item.error = Some("response exceeds 2 MiB limit".into());
-        return item;
+        return (item, None);
     }
 
     let bytes = match response.bytes() {
@@ -596,12 +760,12 @@ fn fetch_one(client: &reqwest::blocking::Client, kind: &str, url: &str) -> LuaEx
         Ok(_) => {
             item.status = "rejected".into();
             item.error = Some("response exceeds 2 MiB limit".into());
-            return item;
+            return (item, None);
         }
         Err(error) => {
             item.status = "error".into();
             item.error = Some(error.to_string());
-            return item;
+            return (item, None);
         }
     };
 
@@ -615,23 +779,380 @@ fn fetch_one(client: &reqwest::blocking::Client, kind: &str, url: &str) -> LuaEx
                 item.crl_next_update = crl.next_update().map(|value| value.to_string());
                 item.crl_number = crl.crl_number().map(|value| value.to_string());
                 item.revoked_serial_count = Some(crl.iter_revoked_certificates().count());
-            } else {
-                item.status = "fetched_unparsed".into();
-                item.error = Some("fetched CRL has trailing unparsed bytes".into());
+                return (item, Some(bytes.to_vec()));
             }
+            item.status = "fetched_unparsed".into();
+            item.error = Some("fetched CRL has trailing unparsed bytes".into());
         } else {
             item.status = "fetched_unparsed".into();
             item.error = Some("fetched bytes are not a parseable X.509 CRL".into());
         }
-    } else if kind == "ocsp" {
-        item.status = "endpoint_discovered".into();
-        item.error = Some(
-            "OCSP response requires a certificate-specific POST request; endpoint metadata was fetched only"
-                .into(),
-        );
     }
 
+    (item, None)
+}
+
+fn enrich_crl_match(
+    mut item: LuaExternalArtifact,
+    raw_crl_cache: &Mutex<HashMap<String, Vec<u8>>>,
+    cert: &X509Certificate<'_>,
+    now_ts: i64,
+) -> LuaExternalArtifact {
+    if item.kind != "crl" || item.status != "fetched" {
+        return item;
+    }
+    let crl_bytes = raw_crl_cache
+        .lock()
+        .ok()
+        .and_then(|g| g.get(&item.url).cloned());
+    if let Some(bytes) = crl_bytes {
+        let (matched, is_stale) = check_crl_bytes_for_cert(&bytes, cert.tbs_certificate.raw_serial(), now_ts);
+        item.revoked_serial_matched = Some(matched);
+        if is_stale && item.error.is_none() {
+            item.error = Some("fetched CRL nextUpdate timestamp is in the past".into());
+        }
+    }
     item
+}
+
+/// Evaluate downloaded CRL bytes for a certificate's raw serial number and freshness (`(revoked, stale)`).
+pub fn check_crl_bytes_for_cert(crl_bytes: &[u8], serial_raw: &[u8], now_ts: i64) -> (bool, bool) {
+    let Ok((rem, crl)) = parse_x509_crl(crl_bytes) else {
+        return (false, false);
+    };
+    if !rem.is_empty() {
+        return (false, false);
+    }
+    let target_serial = trim_leading_zeros_slice(serial_raw);
+    let revoked = crl
+        .iter_revoked_certificates()
+        .any(|entry| trim_leading_zeros_slice(entry.raw_serial()) == target_serial);
+    let stale = crl
+        .next_update()
+        .map(|ts| ts.timestamp() < now_ts)
+        .unwrap_or(false);
+    (revoked, stale)
+}
+
+fn trim_leading_zeros_slice(bytes: &[u8]) -> &[u8] {
+    match bytes.iter().position(|&b| b != 0) {
+        Some(i) => &bytes[i..],
+        None => &[],
+    }
+}
+
+fn fetch_ocsp_post(
+    client: &reqwest::blocking::Client,
+    url: &str,
+    cert: &X509Certificate<'_>,
+    issuer: &X509Certificate<'_>,
+) -> LuaExternalArtifact {
+    let mut item = LuaExternalArtifact {
+        kind: "ocsp".into(),
+        url: url.to_string(),
+        status: "error".into(),
+        http_status: None,
+        content_type: None,
+        size_bytes: None,
+        sha256: None,
+        error: None,
+        crl_this_update: None,
+        crl_next_update: None,
+        crl_number: None,
+        revoked_serial_count: None,
+        revoked_serial_matched: None,
+        ocsp_cert_status: None,
+    };
+
+    let parsed = match reqwest::Url::parse(url) {
+        Ok(value) => {
+            if let Err(reason) = validate_external_url(&value) {
+                item.error = Some(reason);
+                return item;
+            }
+            value
+        }
+        Err(error) => {
+            item.error = Some(format!("invalid URL: {error}"));
+            return item;
+        }
+    };
+
+    let req_der = build_ocsp_request_der(cert, issuer);
+    let response = match client
+        .post(parsed)
+        .header(reqwest::header::CONTENT_TYPE, "application/ocsp-request")
+        .header(reqwest::header::ACCEPT, "application/ocsp-response")
+        .body(req_der)
+        .send()
+        .and_then(|r| r.error_for_status())
+    {
+        Ok(r) => r,
+        Err(error) => {
+            item.error = Some(error.to_string());
+            return item;
+        }
+    };
+
+    item.http_status = Some(response.status().as_u16());
+    item.content_type = response
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_string);
+    if response.content_length().unwrap_or(0) > MAX_EXTERNAL_ARTIFACT_BYTES as u64 {
+        item.status = "rejected".into();
+        item.error = Some("OCSP response exceeds 2 MiB limit".into());
+        return item;
+    }
+    let bytes = match response.bytes() {
+        Ok(b) if b.len() <= MAX_EXTERNAL_ARTIFACT_BYTES => b,
+        Ok(_) => {
+            item.status = "rejected".into();
+            item.error = Some("OCSP response exceeds 2 MiB limit".into());
+            return item;
+        }
+        Err(error) => {
+            item.error = Some(error.to_string());
+            return item;
+        }
+    };
+    item.size_bytes = Some(bytes.len());
+    item.sha256 = Some(hex::encode(Sha256::digest(&bytes)));
+
+    match parse_ocsp_response_status(&bytes) {
+        Ok(status) => {
+            item.status = "fetched".into();
+            item.ocsp_cert_status = Some(status.clone());
+            if status == "revoked" {
+                item.revoked_serial_matched = Some(true);
+            } else if status == "good" {
+                item.revoked_serial_matched = Some(false);
+            }
+        }
+        Err(err) => {
+            item.status = "fetched_unparsed".into();
+            item.error = Some(err);
+        }
+    }
+    item
+}
+
+fn evaluate_online_revocation(
+    fetcher: &ExternalFetcher,
+    cert: &X509Certificate<'_>,
+    issuer_der: Option<&[u8]>,
+    now_ts: i64,
+) -> (Vec<Finding>, bool) {
+    let mut findings = Vec::new();
+    let mut confirmed_clean = false;
+    let artifacts = fetcher.fetch_for_cert(cert, issuer_der, now_ts);
+    for art in artifacts {
+        if art.revoked_serial_matched == Some(true) || art.ocsp_cert_status.as_deref() == Some("revoked") {
+            findings.push(builtin_finding(
+                "critical",
+                "revoked_certificate",
+                format!(
+                    "Online revocation check ({}) confirmed certificate serial is REVOKED at {}.",
+                    art.kind.to_ascii_uppercase(),
+                    art.url
+                ),
+                "Immediately remove and replace this revoked certificate across all endpoints.",
+            ));
+            confirmed_clean = true;
+            break;
+        }
+        if art.kind == "ocsp" && art.ocsp_cert_status.as_deref() == Some("good") {
+            confirmed_clean = true;
+        }
+        if art.kind == "crl" && art.status == "fetched" && art.revoked_serial_matched == Some(false) {
+            if art.error.as_deref().is_some_and(|e| e.contains("nextUpdate")) {
+                findings.push(builtin_finding(
+                    "medium",
+                    "stale_revocation_data",
+                    format!("Downloaded CRL from {} has a past nextUpdate timestamp.", art.url),
+                    "Verify the CA CRL publication schedule or fail closed against stale CRL data.",
+                ));
+            } else {
+                confirmed_clean = true;
+            }
+        }
+    }
+    (findings, confirmed_clean)
+}
+
+fn der_wrap(tag: u8, content: &[u8]) -> Vec<u8> {
+    let mut out = vec![tag];
+    let len = content.len();
+    if len < 0x80 {
+        out.push(len as u8);
+    } else if len <= 0xff {
+        out.push(0x81);
+        out.push(len as u8);
+    } else {
+        out.push(0x82);
+        out.push((len >> 8) as u8);
+        out.push(len as u8);
+    }
+    out.extend_from_slice(content);
+    out
+}
+
+/// Build an RFC 6960 DER `OCSPRequest` using SHA-1 `CertID` hashes over the issuer DN and SPKI bitstring.
+pub fn build_ocsp_request_der(cert: &X509Certificate<'_>, issuer: &X509Certificate<'_>) -> Vec<u8> {
+    let issuer_name_hash = sha1_digest(issuer.tbs_certificate.subject.as_raw());
+    let issuer_key_hash = sha1_digest(issuer.public_key().subject_public_key.data.as_ref());
+
+    // SHA-1 OID 1.3.14.3.2.26 + NULL
+    let mut sha1_alg_inner = vec![0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00];
+    let hash_alg = der_wrap(0x30, &sha1_alg_inner);
+    sha1_alg_inner.clear();
+
+    let mut serial_bytes = trim_leading_zeros_slice(cert.tbs_certificate.raw_serial()).to_vec();
+    if serial_bytes.is_empty() {
+        serial_bytes.push(0);
+    } else if (serial_bytes[0] & 0x80) != 0 {
+        serial_bytes.insert(0, 0);
+    }
+
+    let mut cert_id_inner = Vec::new();
+    cert_id_inner.extend_from_slice(&hash_alg);
+    cert_id_inner.extend_from_slice(&der_wrap(0x04, &issuer_name_hash));
+    cert_id_inner.extend_from_slice(&der_wrap(0x04, &issuer_key_hash));
+    cert_id_inner.extend_from_slice(&der_wrap(0x02, &serial_bytes));
+
+    let cert_id = der_wrap(0x30, &cert_id_inner);
+    let request = der_wrap(0x30, &cert_id);
+    let request_list = der_wrap(0x30, &request);
+    let tbs_request = der_wrap(0x30, &request_list);
+    der_wrap(0x30, &tbs_request)
+}
+
+/// Parse an RFC 6960 DER `OCSPResponse` and return `"good"`, `"revoked"`, or `"unknown"`.
+pub fn parse_ocsp_response_status(bytes: &[u8]) -> std::result::Result<String, String> {
+    let (_, resp) = parse_der(bytes).map_err(|e| format!("invalid OCSPResponse DER: {e}"))?;
+    let top = resp
+        .as_sequence()
+        .map_err(|_| "OCSPResponse is not a DER SEQUENCE".to_string())?;
+    let resp_status = top
+        .first()
+        .and_then(|o| o.as_u32().ok())
+        .ok_or_else(|| "missing OCSPResponse.responseStatus".to_string())?;
+    if resp_status != 0 {
+        return Err(format!("OCSP responder returned non-successful status={resp_status}"));
+    }
+    let resp_bytes_tagged = top
+        .get(1)
+        .ok_or_else(|| "missing OCSPResponse.responseBytes".to_string())?;
+    let (_, inner_rb) = parse_der(
+        resp_bytes_tagged
+            .as_slice()
+            .map_err(|_| "malformed OCSPResponse.responseBytes".to_string())?,
+    )
+    .map_err(|e| format!("malformed ResponseBytes SEQUENCE: {e}"))?;
+    let rb_seq = inner_rb
+        .as_sequence()
+        .map_err(|_| "ResponseBytes is not a SEQUENCE".to_string())?;
+    let basic_octets = rb_seq
+        .get(1)
+        .and_then(|o| o.as_slice().ok())
+        .ok_or_else(|| "missing BasicOCSPResponse OCTET STRING".to_string())?;
+    let (_, basic) =
+        parse_der(basic_octets).map_err(|e| format!("invalid BasicOCSPResponse DER: {e}"))?;
+    let basic_seq = basic
+        .as_sequence()
+        .map_err(|_| "BasicOCSPResponse is not a SEQUENCE".to_string())?;
+    let tbs_seq = basic_seq
+        .first()
+        .and_then(|o| o.as_sequence().ok())
+        .ok_or_else(|| "missing ResponseData SEQUENCE".to_string())?;
+
+    // Optional [0] version shifts indices by 1 if present.
+    let has_version = tbs_seq
+        .first()
+        .map(|o| o.header.raw_tag().is_some_and(|t| (t[0] & 0xdf) == 0x80))
+        .unwrap_or(false);
+    let responses_idx = if has_version { 3 } else { 2 };
+    let responses_seq = tbs_seq
+        .get(responses_idx)
+        .and_then(|o| o.as_sequence().ok())
+        .ok_or_else(|| "missing SingleResponse list in OCSP ResponseData".to_string())?;
+    let single = responses_seq
+        .first()
+        .and_then(|o| o.as_sequence().ok())
+        .ok_or_else(|| "OCSP ResponseData contains zero SingleResponse entries".to_string())?;
+    let cert_status = single
+        .get(1)
+        .ok_or_else(|| "SingleResponse missing certStatus".to_string())?;
+    let tag_num = cert_status.header.tag().0;
+    match tag_num {
+        0 => Ok("good".into()),
+        1 => Ok("revoked".into()),
+        2 => Ok("unknown".into()),
+        other => Err(format!("unexpected OCSP certStatus context tag [{other}]")),
+    }
+}
+
+/// FIPS 180-4 SHA-1 digest used exclusively for RFC 6960 OCSP `CertID` issuer hashes.
+pub fn sha1_digest(data: &[u8]) -> [u8; 20] {
+    let mut h0: u32 = 0x67452301;
+    let mut h1: u32 = 0xEFCDAB89;
+    let mut h2: u32 = 0x98BADCFE;
+    let mut h3: u32 = 0x10325476;
+    let mut h4: u32 = 0xC3D2E1F0;
+
+    let bit_len = (data.len() as u64) * 8;
+    let mut padded = data.to_vec();
+    padded.push(0x80);
+    while (padded.len() % 64) != 56 {
+        padded.push(0);
+    }
+    padded.extend_from_slice(&bit_len.to_be_bytes());
+
+    for chunk in padded.chunks_exact(64) {
+        let mut w = [0u32; 80];
+        for i in 0..16 {
+            w[i] = u32::from_be_bytes([
+                chunk[i * 4],
+                chunk[i * 4 + 1],
+                chunk[i * 4 + 2],
+                chunk[i * 4 + 3],
+            ]);
+        }
+        for i in 16..80 {
+            w[i] = (w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]).rotate_left(1);
+        }
+        let (mut a, mut b, mut c, mut d, mut e) = (h0, h1, h2, h3, h4);
+        for (i, &wi) in w.iter().enumerate() {
+            let (f, k) = match i {
+                0..=19 => ((b & c) | ((!b) & d), 0x5A827999u32),
+                20..=39 => (b ^ c ^ d, 0x6ED9EBA1u32),
+                40..=59 => ((b & c) | (b & d) | (c & d), 0x8F1BBCDCu32),
+                _ => (b ^ c ^ d, 0xCA62C1D6u32),
+            };
+            let temp = a
+                .rotate_left(5)
+                .wrapping_add(f)
+                .wrapping_add(e)
+                .wrapping_add(k)
+                .wrapping_add(wi);
+            e = d;
+            d = c;
+            c = b.rotate_left(30);
+            b = a;
+            a = temp;
+        }
+        h0 = h0.wrapping_add(a);
+        h1 = h1.wrapping_add(b);
+        h2 = h2.wrapping_add(c);
+        h3 = h3.wrapping_add(d);
+        h4 = h4.wrapping_add(e);
+    }
+    let mut out = [0u8; 20];
+    for (i, h) in [h0, h1, h2, h3, h4].iter().enumerate() {
+        out[i * 4..i * 4 + 4].copy_from_slice(&h.to_be_bytes());
+    }
+    out
 }
 
 /// Restricted in-process Lua 5.4 policy runner.
@@ -655,7 +1176,9 @@ impl LuaChecker {
     fn run(
         &self,
         der: &[u8],
+        issuer_der: Option<&[u8]>,
         external_fetcher: Option<&ExternalFetcher>,
+        now_ts: i64,
     ) -> Result<Vec<Finding>> {
         let (rem, cert) =
             parse_x509_certificate(der).context("parsing certificate for Lua check")?;
@@ -665,7 +1188,7 @@ impl LuaChecker {
 
         let facts = extract_certificate_facts(der, &cert);
         let external_artifacts = match external_fetcher {
-            Some(fetcher) => fetcher.fetch_for_cert(&cert),
+            Some(fetcher) => fetcher.fetch_for_cert(&cert, issuer_der, now_ts),
             None => Vec::new(),
         };
 
@@ -698,6 +1221,9 @@ impl LuaChecker {
             extension_oids: facts.extension_oids,
             critical_extension_oids: facts.critical_extension_oids,
             san_dns_names: facts.san_dns_names,
+            san_ip_addresses: facts.san_ip_addresses,
+            san_uri_names: facts.san_uri_names,
+            san_rfc822_names: facts.san_rfc822_names,
             key_usage: facts.key_usage,
             extended_key_usage_oids: facts.extended_key_usage_oids,
             path_len_constraint: facts.path_len_constraint,

@@ -18,6 +18,13 @@ assert(uiHtml.includes("/mcp"), "UI HTML missing /mcp snippet");
 assert(uiHtml.includes("bundle-preset"), "UI HTML missing well-known bundle dropdown");
 assert(uiHtml.includes("share-url-input"), "UI HTML missing shareable report URL field");
 assert(uiHtml.includes("copyShareUrl"), "UI HTML missing Copy Direct URL action");
+assert(uiHtml.includes("select-all-btn"), "UI HTML missing Select All button");
+assert(uiHtml.includes("deselect-all-btn"), "UI HTML missing Deselect All button");
+assert(uiHtml.includes("toggleFindingPreview"), "UI HTML missing per-finding preview button");
+assert(uiHtml.includes("CHECKS-AND-POLICIES.md"), "UI HTML missing Learn more links to CHECKS-AND-POLICIES.md");
+assert(uiHtml.includes("opt-exhaustive-ec"), "UI HTML missing exhaustive EC scalar sweep checkbox");
+assert(uiHtml.includes("check-timeout"), "UI HTML missing per-check timeout input");
+assert(uiHtml.includes("/api/scalar-sweep"), "UI HTML missing /api/scalar-sweep call");
 assert(uiHtml.includes("MAX_UPLOAD_BYTES = 1048576"), "UI HTML missing 1 MB upload limit");
 assert(
   uiHtml.includes("https://github.com/sethusrinivasan/cert-check"),
@@ -70,7 +77,7 @@ const nowUnix = Math.floor(Date.now() / 1000);
 
 // 1. Policies
 const policies = callWasm("wasm_list_policies", null);
-assert.equal(policies.presets.length, 5, "expected 5 policy presets");
+assert.equal(policies.presets.length, 6, "expected 6 policy presets");
 assert(policies.default_blocklist.cert_sha256_count > 0, "expected curated blocklist entries");
 
 // 2. Inspect first RDS cert
@@ -124,7 +131,19 @@ const toolsResp = callWasm(
 );
 const toolNames = toolsResp.result.tools.map((t) => t.name);
 assert(toolNames.includes("scan_certificates"));
+assert(toolNames.includes("scalar_sweep"));
 assert(!toolNames.includes("scan_local_source"), "HTTP/WASM MCP must not expose local fs tool");
+
+// 6. Bounded exhaustive EC scalar sweep via WASM
+const sweepRes = callWasm("wasm_scalar_sweep", {
+  bundle: badsslPem,
+  start_d: 513,
+  count: 64,
+  check_timeout_secs: 60,
+});
+assert.equal(sweepRes.checked_from, 513);
+assert.equal(sweepRes.last_checked_d, 576);
+assert.equal(sweepRes.timed_out, false);
 
 const callResp = callWasm(
   "wasm_handle_mcp",

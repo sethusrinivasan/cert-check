@@ -13,7 +13,8 @@ use crate::{
     bundle::parse_bytes,
     chain::Blocklist,
     engine::{
-        available_policy_presets, evaluate_in_memory_bundle, render_markdown, InMemoryScanOptions,
+        available_policy_presets, evaluate_in_memory_bundle, render_markdown,
+        sweep_ec_scalar_chunk, InMemoryScanOptions,
     },
     x509::{extract_certificate_facts, rule_metadata},
 };
@@ -161,7 +162,7 @@ pub fn mcp_tool_definitions(allow_local_fs: bool) -> Vec<Value> {
         }),
         json!({
             "name": "scan_certificates",
-            "description": "Scan one or more PEM/DER/JSON certificates for expiration, weak RSA/EC keys, small-scalar ECDSA keys (CVE-2026-111943), broken/untrusted chains, blocklist hits, and policy presets (deep-posture, tls-baseline-2026, ca-hygiene, pqc-nsa-advisory, ca-owner).",
+            "description": "Scan one or more PEM/DER/JSON certificates for expiration, weak/ROCA/close-prime RSA, small-scalar/off-curve ECDSA (CVE-2026-111943), broken/untrusted/NameConstraint-violating chains, blocklist hits, and policy presets (deep-posture, tls-baseline-2026, ca-hygiene, pqc-nsa-advisory, firmware-workload, ca-owner).",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -192,7 +193,19 @@ pub fn mcp_tool_definitions(allow_local_fs: bool) -> Vec<Value> {
                     "policies": {
                         "type": "array",
                         "items": { "type": "string" },
-                        "description": "Optional policy preset IDs: deep-posture, tls-baseline-2026, ca-hygiene, pqc-nsa-advisory, ca-owner."
+                        "description": "Optional policy preset IDs: deep-posture, tls-baseline-2026, ca-hygiene, pqc-nsa-advisory, firmware-workload, ca-owner."
+                    },
+                    "check_timeout_secs": {
+                        "type": "integer",
+                        "description": "Per-check wall-clock timeout budget in seconds (1..300, default 60)."
+                    },
+                    "exhaustive_ec_sweep": {
+                        "type": "boolean",
+                        "description": "Run exhaustive EC small-scalar sweep beyond d <= 512 for P-256/P-384 keys (default false)."
+                    },
+                    "exhaustive_ec_max_scalar": {
+                        "type": "integer",
+                        "description": "Upper scalar bound for exhaustive_ec_sweep (default 65535 native, 1024 WASM)."
                     },
                     "format": {
                         "type": "string",
@@ -233,6 +246,20 @@ pub fn mcp_tool_definitions(allow_local_fs: bool) -> Vec<Value> {
                     "code": { "type": "string", "description": "Rule code such as low_entropy_ec_key, blocked_certificate, expired, weak_rsa_key." }
                 },
                 "required": ["code"]
+            }
+        }),
+        json!({
+            "name": "scalar_sweep",
+            "description": "Run a bounded exhaustive NIST P-256 / P-384 small-scalar sweep slice (start_d..start_d+count-1) to detect CVE-2026-111943 class low-entropy EC keys.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "bundle": { "type": "string", "description": "PEM/JSON certificate bundle string." },
+                    "start_d": { "type": "integer", "description": "Starting scalar d >= 513 (default 513)." },
+                    "count": { "type": "integer", "description": "Number of scalars to check in this slice (default 512)." },
+                    "check_timeout_secs": { "type": "integer", "description": "Per-check timeout budget in seconds (1..300, default 60)." }
+                },
+                "required": ["bundle"]
             }
         }),
     ];
@@ -284,6 +311,7 @@ fn handle_tool_call(
         "check_blocklist" => tool_check_blocklist(&args),
         "list_policies" => Ok(tool_list_policies()),
         "get_rule_metadata" => tool_get_rule_metadata(&args),
+        "scalar_sweep" => tool_scalar_sweep(&args),
         #[cfg(feature = "cli")]
         "scan_local_source" if allow_local_fs => tool_scan_local_source(&args),
         "scan_local_source" => Err(anyhow::anyhow!(
@@ -380,6 +408,27 @@ pub fn tool_scan_certificates(args: &Value) -> Result<Value> {
             .and_then(|v| v.as_bool())
             .unwrap_or(true),
         policy_presets: policies,
+        check_timeout_secs: args
+            .get("check_timeout_secs")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(60)
+            .clamp(1, 300),
+        exhaustive_ec_sweep: args
+            .get("exhaustive_ec_sweep")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false),
+        exhaustive_ec_max_scalar: args
+            .get("exhaustive_ec_max_scalar")
+            .and_then(|v| v.as_u64())
+            .map(|v| {
+                let raw = v.min(1_048_576) as u32;
+                if cfg!(target_arch = "wasm32") {
+                    raw.min(1024)
+                } else {
+                    raw
+                }
+            })
+            .unwrap_or(if cfg!(target_arch = "wasm32") { 1024 } else { 65_535 }),
     };
 
     let report = evaluate_in_memory_bundle(
@@ -394,6 +443,23 @@ pub fn tool_scan_certificates(args: &Value) -> Result<Value> {
         obj.insert("markdown".into(), Value::String(markdown));
     }
     Ok(val)
+}
+
+/// Run a single bounded chunk of the exhaustive EC small-scalar sweep (`start_d..start_d+count-1`).
+pub fn tool_scalar_sweep(args: &Value) -> Result<Value> {
+    let bundle_text = args
+        .get("bundle")
+        .and_then(|v| v.as_str())
+        .context("missing 'bundle' string")?;
+    let bundle_bytes = decode_bundle_input(bundle_text)?;
+    let start_d = args.get("start_d").and_then(|v| v.as_u64()).unwrap_or(513) as u32;
+    let count = args.get("count").and_then(|v| v.as_u64()).unwrap_or(512) as u32;
+    let timeout_secs = args
+        .get("check_timeout_secs")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(60)
+        .clamp(1, 300);
+    sweep_ec_scalar_chunk(&bundle_bytes, start_d, count, timeout_secs)
 }
 
 /// Check certificate bundle or SHA-256/SPKI digests against the blocklist.
@@ -517,6 +583,27 @@ fn tool_scan_local_source(args: &Value) -> Result<Value> {
             .and_then(|v| v.as_bool())
             .unwrap_or(true),
         policy_presets: policies,
+        check_timeout_secs: args
+            .get("check_timeout_secs")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(60)
+            .clamp(1, 300),
+        exhaustive_ec_sweep: args
+            .get("exhaustive_ec_sweep")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false),
+        exhaustive_ec_max_scalar: args
+            .get("exhaustive_ec_max_scalar")
+            .and_then(|v| v.as_u64())
+            .map(|v| {
+                let raw = v.min(1_048_576) as u32;
+                if cfg!(target_arch = "wasm32") {
+                    raw.min(1024)
+                } else {
+                    raw
+                }
+            })
+            .unwrap_or(if cfg!(target_arch = "wasm32") { 1024 } else { 65_535 }),
     };
 
     let report = evaluate_in_memory_bundle(

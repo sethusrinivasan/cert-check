@@ -10,14 +10,17 @@ use x509_parser::prelude::*;
 use crate::{
     bundle::parse_bytes,
     chain::{Blocklist, ChainValidator},
-    crypto_audit::{audit_certificate_key, audit_inventory_anomalies},
+    crypto_audit::{
+        audit_certificate_key, audit_inventory_anomalies, sweep_ec_small_scalars_range,
+    },
     model::{
         CertificateInput, CertificatePopulationMetrics, CertificateReport, ChainMetrics,
         ExpiryMetrics, Finding, FindingSummary, Report, ReportMetrics, SeverityCounts,
         SourceProvenance, Status,
     },
     x509::{
-        extract_certificate_facts, is_weak_signature_oid, rule_metadata, ParsedCertificateFacts,
+        extract_certificate_facts, is_known_critical_extension_oid, is_weak_signature_algorithm,
+        is_weak_signature_oid, rule_metadata, ParsedCertificateFacts,
     },
 };
 
@@ -30,6 +33,9 @@ pub struct InMemoryScanOptions {
     pub min_rsa_bits: u32,
     pub allow_revocation_unknown: bool,
     pub policy_presets: Vec<String>,
+    pub check_timeout_secs: u64,
+    pub exhaustive_ec_sweep: bool,
+    pub exhaustive_ec_max_scalar: u32,
 }
 
 impl Default for InMemoryScanOptions {
@@ -41,6 +47,9 @@ impl Default for InMemoryScanOptions {
             min_rsa_bits: 2048,
             allow_revocation_unknown: true,
             policy_presets: Vec::new(),
+            check_timeout_secs: 60,
+            exhaustive_ec_sweep: false,
+            exhaustive_ec_max_scalar: 65_535,
         }
     }
 }
@@ -117,7 +126,10 @@ pub fn inspect_certificate_at(
         ));
     }
 
-    if is_weak_signature_oid(&facts.signature_algorithm) {
+    if is_weak_signature_algorithm(
+        &facts.signature_algorithm,
+        facts.signature_algorithm_parameters_hex.as_deref(),
+    ) {
         findings.push(builtin_finding(
             "critical",
             "weak_signature_algorithm",
@@ -178,6 +190,24 @@ pub fn inspect_certificate_at(
             "missing_constraints",
             "Certificate Basic Constraints or Key Usage extensions are malformed or omit keyCertSign on a CA.".into(),
             "Review CA/profile configuration and require valid Basic Constraints and Key Usage.",
+        ));
+    }
+
+    let unknown_critical: Vec<&str> = facts
+        .critical_extension_oids
+        .iter()
+        .map(String::as_str)
+        .filter(|oid| !is_known_critical_extension_oid(oid))
+        .collect();
+    if !unknown_critical.is_empty() {
+        findings.push(builtin_finding(
+            "high",
+            "unrecognized_critical_extension",
+            format!(
+                "Certificate marks unrecognized extension OID(s) as critical: {}.",
+                unknown_critical.join(", ")
+            ),
+            "Fail closed per RFC 5280 section 4.2 or verify the extension semantics in target relying parties.",
         ));
     }
 
@@ -256,6 +286,11 @@ pub fn available_policy_presets() -> Vec<PolicyPresetInfo> {
             description: "Flags non-quantum-resistant classical certificates as HIGH per NSA CSA PP-26-4956 / Article 4662430 (CNSA 2.0).",
         },
         PolicyPresetInfo {
+            id: "firmware-workload",
+            file: "checks/firmware-workload.lua",
+            description: "Code-signing / firmware root key thresholds (>= 3072-bit RSA or P-384) and SPIFFE / mTLS workload SVID hygiene.",
+        },
+        PolicyPresetInfo {
             id: "ca-owner",
             file: "checks/ca-owner.lua",
             description: "Governance reminder requiring explicit CA ownership and trust-store scope.",
@@ -270,6 +305,7 @@ pub fn evaluate_policy_preset(preset: &str, facts: &ParsedCertificateFacts) -> R
         "tls-baseline-2026" => Ok(eval_tls_baseline_2026(facts)),
         "ca-hygiene" => Ok(eval_ca_hygiene(facts)),
         "pqc-nsa-advisory" => Ok(eval_pqc_nsa_advisory(facts)),
+        "firmware-workload" => Ok(eval_firmware_and_workload(facts)),
         "ca-owner" => Ok(eval_ca_owner(facts)),
         other => bail!("unknown policy preset '{other}'"),
     }
@@ -441,6 +477,18 @@ fn eval_tls_baseline_2026(facts: &ParsedCertificateFacts) -> Vec<Finding> {
             classification_basis: "CA/B Forum Ballot SC-081v3 reduces maximum TLS leaf validity to 200 days starting March 2026.".into(),
             evidence: vec!["CA/B Forum Ballot SC-081v3 (200-day maximum TLS subscriber lifetime schedule)".into()],
         });
+    } else if validity_days > 100.0 {
+        findings.push(Finding {
+            severity: "low".into(),
+            code: "tls_lifetime_exceeds_100d".into(),
+            message: format!(
+                "Leaf certificate validity spans {:.0} days (exceeds 2027 100-day CA/B Forum SC-081v3 milestone toward 47 days)",
+                validity_days
+            ),
+            remediation: "Prepare ACME/automation pipelines for 100-day (2027) and 47-day (2029) TLS lifetimes.".into(),
+            classification_basis: "CA/B Forum Ballot SC-081v3 schedules further reductions to 100 days (2027) and 47 days (2029).".into(),
+            evidence: vec!["CA/B Forum Ballot SC-081v3 lifecycle schedule".into()],
+        });
     }
 
     let serial_octets = if facts.serial_number.trim().is_empty() {
@@ -503,6 +551,51 @@ fn eval_tls_baseline_2026(facts: &ParsedCertificateFacts) -> Vec<Finding> {
             classification_basis: "Large multi-domain SAN certificates couple availability and revocation blast radius across many services.".into(),
             evidence: vec!["NIST SP 800-57 key isolation guidance".into()],
         });
+    }
+
+    for dns in &facts.san_dns_names {
+        let lower = dns.to_ascii_lowercase();
+        let trimmed = lower.trim_end_matches('.');
+        let is_non_public = !trimmed.contains('.')
+            || trimmed.ends_with(".local")
+            || trimmed.ends_with(".internal")
+            || trimmed.ends_with(".corp")
+            || trimmed.ends_with(".home.arpa")
+            || trimmed.ends_with(".localhost")
+            || trimmed.ends_with(".lan");
+        if is_non_public {
+            findings.push(Finding {
+                severity: "high".into(),
+                code: "non_public_san_namespace".into(),
+                message: format!("Certificate exposes internal or non-public DNS SAN: {dns}"),
+                remediation: "Remove internal/reserved hostnames from publicly trusted TLS certificates or segregate to a private CA.".into(),
+                classification_basis: "CA/B Forum Baseline Requirements section 7.1.4.2.1 prohibits internal names and reserved TLDs in public TLS certificates.".into(),
+                evidence: vec!["CA/B Forum TLS Baseline Requirements, section 7.1.4.2.1 (Internal Names)".into()],
+            });
+            break;
+        }
+    }
+
+    for ip_str in &facts.san_ip_addresses {
+        if let Ok(ip) = ip_str.parse::<std::net::IpAddr>() {
+            let is_private = match ip {
+                std::net::IpAddr::V4(v4) => {
+                    v4.is_private() || v4.is_loopback() || v4.is_link_local() || v4.is_unspecified()
+                }
+                std::net::IpAddr::V6(v6) => v6.is_loopback() || v6.is_unspecified(),
+            };
+            if is_private {
+                findings.push(Finding {
+                    severity: "high".into(),
+                    code: "non_public_san_namespace".into(),
+                    message: format!("Certificate contains private/reserved IP SAN: {ip_str}"),
+                    remediation: "Remove RFC 1918 / loopback / link-local IP addresses from subscriber SAN extensions.".into(),
+                    classification_basis: "Reserved and private IPs must not appear in publicly trusted TLS certificates.".into(),
+                    evidence: vec!["CA/B Forum TLS Baseline Requirements, section 7.1.4.2.1 (Reserved IPs)".into()],
+                });
+                break;
+            }
+        }
     }
 
     if facts
@@ -676,6 +769,62 @@ fn eval_pqc_nsa_advisory(facts: &ParsedCertificateFacts) -> Vec<Finding> {
     }]
 }
 
+fn eval_firmware_and_workload(facts: &ParsedCertificateFacts) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    let has_code_signing = facts
+        .extended_key_usage_oids
+        .iter()
+        .any(|o| o == "1.3.6.1.5.5.7.3.3");
+    let validity_days = (facts.not_after_ts - facts.not_before_ts) as f64 / 86400.0;
+    let is_long_lived_root = facts.is_ca && validity_days > (365.25 * 25.0);
+
+    let weak_rsa = matches!(
+        facts.key_algorithm.as_str(),
+        "1.2.840.113549.1.1.1" | "1.2.840.113549.1.1.10"
+    ) && facts.key_size_bits > 0
+        && facts.key_size_bits < 3072;
+    let weak_ec_for_signing = facts.key_algorithm == "1.2.840.10045.2.1"
+        && facts.key_size_bits > 0
+        && facts.key_size_bits < 384;
+
+    if (has_code_signing || is_long_lived_root) && (weak_rsa || weak_ec_for_signing) {
+        findings.push(Finding {
+            severity: "high".into(),
+            code: "firmware_code_signing_weak_key".into(),
+            message: format!(
+                "Code-signing or long-lived firmware/root certificate uses {} ({} bits), below CNSA/firmware 3072-bit RSA / P-384 target",
+                facts.key_algorithm_name, facts.key_size_bits
+            ),
+            remediation: "Reissue firmware/code-signing CAs and artifacts with RSA >= 3072 bits, P-384, or CNSA 2.0 LMS/ML-DSA.".into(),
+            classification_basis: "Long-lived code-signing and UEFI/hardware trust anchors require >= 128/192-bit classical strength ahead of post-quantum migration.".into(),
+            evidence: vec!["CA/B Forum Code Signing Baseline Requirements section 6.1.5 / CNSA 2.0".into()],
+        });
+    }
+
+    let has_spiffe = facts
+        .san_uri_names
+        .iter()
+        .any(|u| u.to_ascii_lowercase().starts_with("spiffe://"));
+    if has_spiffe {
+        let has_wildcard_dns = facts.san_dns_names.iter().any(|d| d.contains('*'));
+        if has_wildcard_dns || validity_days > 30.0 {
+            findings.push(Finding {
+                severity: "high".into(),
+                code: "workload_identity_policy_violation".into(),
+                message: format!(
+                    "SPIFFE/mTLS workload certificate violates strict SVID hygiene (wildcard_dns={}, validity={:.0}d)",
+                    has_wildcard_dns, validity_days
+                ),
+                remediation: "Issue short-lived (<= 30 day) workload X509-SVIDs without wildcard DNS SANs.".into(),
+                classification_basis: "SPIFFE X509-SVID standards require ephemeral short-lived certificates bound to non-wildcard workload identities.".into(),
+                evidence: vec!["SPIFFE X509-SVID Specification".into()],
+            });
+        }
+    }
+
+    findings
+}
+
 fn eval_ca_owner(facts: &ParsedCertificateFacts) -> Vec<Finding> {
     if !facts.is_ca {
         return Vec::new();
@@ -735,6 +884,13 @@ pub fn evaluate_in_memory_bundle(
         .map(|(i, c)| ((i + 1) as i64, c.der.clone()))
         .collect();
     let inventory_anomalies = audit_inventory_anomalies(&indexed_ders);
+    let sweep_result = if opts.exhaustive_ec_sweep && !indexed_ders.is_empty() {
+        let max_d = opts.exhaustive_ec_max_scalar.max(513);
+        let budget_ms = Some(opts.check_timeout_secs.max(1).saturating_mul(1000));
+        Some(sweep_ec_small_scalars_range(&indexed_ders, 513, max_d, budget_ms))
+    } else {
+        None
+    };
 
     let mut cert_reports = Vec::with_capacity(deduped.len());
     let mut total_findings_count = 0usize;
@@ -753,6 +909,23 @@ pub fn evaluate_in_memory_bundle(
         if let Some(extra) = inventory_anomalies.get(&cert_id) {
             findings.extend(extra.clone());
         }
+        if let Some(ref sweep) = sweep_result {
+            if let Some(hits) = sweep.matches.get(&cert_id) {
+                findings.extend(hits.clone());
+            }
+            if idx == 0 && sweep.timed_out {
+                findings.push(builtin_finding(
+                    "medium",
+                    "check_timed_out",
+                    format!(
+                        "Exhaustive EC small-scalar sweep reached {}s timeout at d = {} and yielded to subsequent checks.",
+                        opts.check_timeout_secs.max(1),
+                        sweep.last_checked_d
+                    ),
+                    "Increase --check-timeout-secs (or Web UI Per-Check Timeout) to resume scanning higher scalar ranges.",
+                ));
+            }
+        }
 
         let parsed = parse_x509_certificate(&item.der).ok();
         let facts = parsed
@@ -762,7 +935,23 @@ pub fn evaluate_in_memory_bundle(
 
         if let Some(ref facts) = facts {
             for preset in &opts.policy_presets {
-                findings.extend(evaluate_policy_preset(preset, facts)?);
+                #[cfg(not(target_arch = "wasm32"))]
+                let policy_start = std::time::Instant::now();
+                let preset_findings = evaluate_policy_preset(preset, facts)?;
+                #[cfg(not(target_arch = "wasm32"))]
+                if policy_start.elapsed().as_secs() >= opts.check_timeout_secs.max(1) {
+                    findings.push(builtin_finding(
+                        "medium",
+                        "check_timed_out",
+                        format!(
+                            "Policy check '{preset}' exceeded {}s per-check timeout budget.",
+                            opts.check_timeout_secs.max(1)
+                        ),
+                        "Increase --check-timeout-secs or simplify policy checks.",
+                    ));
+                    continue;
+                }
+                findings.extend(preset_findings);
             }
         }
 
@@ -914,6 +1103,65 @@ pub fn evaluate_in_memory_bundle(
         finding_summary,
         certificates: cert_reports,
     })
+}
+
+/// Run a bounded EC small-scalar sweep slice (`start_d..end_d`) over PEM/DER/JSON certificates.
+/// Used by chunked HTTP/WASM endpoints (`/api/scalar-sweep`) so browsers can enforce fair per-check timeouts.
+pub fn sweep_ec_scalar_chunk(
+    bundle_bytes: &[u8],
+    start_d: u32,
+    count: u32,
+    timeout_secs: u64,
+) -> Result<serde_json::Value> {
+    use sha2::{Digest, Sha256};
+
+    let inputs = parse_bytes("scalar-sweep", bundle_bytes)?;
+    let mut deduped = Vec::new();
+    let mut seen = HashSet::new();
+    for item in inputs {
+        if seen.insert(item.der.clone()) {
+            deduped.push(item);
+        }
+    }
+
+    let mut indexed = Vec::with_capacity(deduped.len());
+    let mut fp_by_id = HashMap::new();
+    for (idx, item) in deduped.iter().enumerate() {
+        let id = (idx + 1) as i64;
+        fp_by_id.insert(id, hex::encode(Sha256::digest(&item.der)));
+        indexed.push((id, item.der.clone()));
+    }
+
+    let safe_start = start_d.max(513);
+    // Keep WASM slice count bounded (<= 512 scalars per Worker HTTP call) to stay cleanly under 10 ms edge CPU.
+    let clamped_count = if cfg!(target_arch = "wasm32") {
+        count.clamp(1, 512)
+    } else {
+        count.clamp(1, 8192)
+    };
+    let end_d = safe_start.saturating_add(clamped_count - 1);
+    let budget_ms = Some(timeout_secs.max(1).saturating_mul(1000));
+    let res = sweep_ec_small_scalars_range(&indexed, safe_start, end_d, budget_ms);
+
+    let mut matches_json = Vec::new();
+    for (cert_id, findings) in res.matches {
+        let fp = fp_by_id.get(&cert_id).cloned().unwrap_or_default();
+        for finding in findings {
+            matches_json.push(serde_json::json!({
+                "fingerprint_sha256": fp,
+                "finding": finding,
+            }));
+        }
+    }
+
+    Ok(serde_json::json!({
+        "checked_from": safe_start,
+        "last_checked_d": res.last_checked_d,
+        "timed_out": res.timed_out,
+        "p256_targets": res.p256_targets,
+        "p384_targets": res.p384_targets,
+        "matches": matches_json,
+    }))
 }
 
 fn compute_metrics(

@@ -94,7 +94,40 @@ struct CandidateCert {
     not_after_ts: i64,
     ski_hex: Option<String>,
     aki_hex: Option<String>,
+    eku_oids: Vec<String>,
+    permitted_subtrees: NameConstraintSet,
+    excluded_subtrees: NameConstraintSet,
     is_trust_anchor: bool,
+}
+
+#[derive(Debug, Clone, Default)]
+struct NameConstraintSet {
+    dns: Vec<String>,
+    ips: Vec<(Vec<u8>, Vec<u8>)>,
+    emails: Vec<String>,
+}
+
+impl NameConstraintSet {
+    fn from_subtrees(subtrees: Option<&Vec<GeneralSubtree<'_>>>) -> Self {
+        let mut set = Self::default();
+        let Some(items) = subtrees else {
+            return set;
+        };
+        for item in items {
+            match &item.base {
+                GeneralName::DNSName(dns) => set.dns.push(dns.to_ascii_lowercase()),
+                GeneralName::RFC822Name(email) => set.emails.push(email.to_ascii_lowercase()),
+                GeneralName::IPAddress(bytes) => {
+                    if bytes.len() == 8 || bytes.len() == 32 {
+                        let half = bytes.len() / 2;
+                        set.ips.push((bytes[..half].to_vec(), bytes[half..].to_vec()));
+                    }
+                }
+                _ => {}
+            }
+        }
+        set
+    }
 }
 
 impl CandidateCert {
@@ -109,6 +142,14 @@ impl CandidateCert {
             .iter()
             .any(|ext| matches!(ext.parsed_extension(), ParsedExtension::KeyUsage(_)));
         let key_cert_sign = facts.key_usage.iter().any(|u| u == "key_cert_sign");
+        let mut permitted_subtrees = NameConstraintSet::default();
+        let mut excluded_subtrees = NameConstraintSet::default();
+        for ext in cert.extensions() {
+            if let ParsedExtension::NameConstraints(nc) = ext.parsed_extension() {
+                permitted_subtrees = NameConstraintSet::from_subtrees(nc.permitted_subtrees.as_ref());
+                excluded_subtrees = NameConstraintSet::from_subtrees(nc.excluded_subtrees.as_ref());
+            }
+        }
         Some(Self {
             fingerprint_sha256: facts.fingerprint_sha256,
             spki_fingerprint_sha256: facts.spki_fingerprint_sha256,
@@ -124,6 +165,9 @@ impl CandidateCert {
             not_after_ts: facts.not_after_ts,
             ski_hex: facts.subject_key_identifier_hex,
             aki_hex: facts.authority_key_identifier_hex,
+            eku_oids: facts.extended_key_usage_oids,
+            permitted_subtrees,
+            excluded_subtrees,
             is_trust_anchor,
         })
     }
@@ -198,6 +242,13 @@ impl ChainValidator {
         }
 
         Ok(validator)
+    }
+
+    /// Return raw DER bytes for a known certificate fingerprint in inventory or trust store.
+    pub fn cert_der(&self, fingerprint_sha256: &str) -> Option<&[u8]> {
+        self.by_fingerprint
+            .get(fingerprint_sha256)
+            .map(|cand| cand.der.as_slice())
     }
 
     fn insert_candidate(&mut self, candidate: CandidateCert) {
@@ -281,6 +332,28 @@ impl ChainValidator {
                 findings,
             };
         }
+
+        let target_ip_bytes = extract_san_ip_bytes(&cert);
+        let mut target_dns_names: Vec<String> =
+            facts.san_dns_names.iter().map(|s| s.to_ascii_lowercase()).collect();
+        if target_dns_names.is_empty() && target_ip_bytes.is_empty() {
+            for cn in &facts.common_names {
+                if cn.contains('.') && !cn.contains(' ') {
+                    target_dns_names.push(cn.to_ascii_lowercase());
+                }
+            }
+        }
+        let target_emails: Vec<String> = facts
+            .san_rfc822_names
+            .iter()
+            .map(|s| s.to_ascii_lowercase())
+            .collect();
+        let target_ekus: Vec<String> = facts
+            .extended_key_usage_oids
+            .iter()
+            .filter(|oid| oid.as_str() != "2.5.29.37.0")
+            .cloned()
+            .collect();
 
         // Non-self-issued certificate: walk upward to resolve the issuing chain.
         let mut findings = Vec::new();
@@ -429,7 +502,47 @@ impl ChainValidator {
                 );
             }
 
-            // 5. Anchor / termination check.
+            // 5. RFC 5280 NameConstraints enforcement across ancestor CAs (for non-CA leaves and bounded names).
+            if let Some(violation) = check_name_constraints_against_ancestor(
+                &target_dns_names,
+                &target_ip_bytes,
+                &target_emails,
+                parent,
+            ) {
+                fatal_chain_issue = true;
+                push_once(
+                    "critical",
+                    "name_constraint_violation",
+                    violation,
+                    "Reissue the certificate within the issuing CA's NameConstraints or move it to an authorized CA.",
+                );
+            }
+
+            // 6. Issuing CA EKU restriction scoping check.
+            if !target_ekus.is_empty()
+                && !parent.eku_oids.is_empty()
+                && !parent.eku_oids.iter().any(|o| o == "2.5.29.37.0")
+            {
+                let disallowed: Vec<&str> = target_ekus
+                    .iter()
+                    .filter(|oid| !parent.eku_oids.iter().any(|p| p == *oid))
+                    .map(String::as_str)
+                    .collect();
+                if !disallowed.is_empty() {
+                    fatal_chain_issue = true;
+                    push_once(
+                        "high",
+                        "chain_eku_mismatch",
+                        format!(
+                            "Certificate asserts EKU OID(s) ({}) outside issuing CA's allowed EKU set.",
+                            disallowed.join(", ")
+                        ),
+                        "Reissue under a CA authorized for the target Extended Key Usage purpose.",
+                    );
+                }
+            }
+
+            // 7. Anchor / termination check.
             if parent.is_trust_anchor {
                 reached_trust_anchor = true;
                 break;
@@ -534,6 +647,135 @@ impl ChainValidator {
 
         best.map(|(_, cand)| cand)
     }
+}
+
+fn extract_san_ip_bytes(cert: &X509Certificate<'_>) -> Vec<Vec<u8>> {
+    let mut ips = Vec::new();
+    for ext in cert.extensions() {
+        if let ParsedExtension::SubjectAlternativeName(san) = ext.parsed_extension() {
+            for name in &san.general_names {
+                if let GeneralName::IPAddress(bytes) = name {
+                    if bytes.len() == 4 || bytes.len() == 16 {
+                        ips.push(bytes.to_vec());
+                    }
+                }
+            }
+        }
+    }
+    ips
+}
+
+fn dns_matches_constraint(host: &str, constraint: &str) -> bool {
+    let h = host.trim_start_matches("*.").trim_end_matches('.');
+    let c = constraint.trim_end_matches('.');
+    if c.is_empty() {
+        return true;
+    }
+    if let Some(dot_suffix) = c.strip_prefix('.') {
+        h == dot_suffix || h.ends_with(c)
+    } else {
+        h == c || h.ends_with(&format!(".{c}"))
+    }
+}
+
+fn ip_matches_cidr(ip: &[u8], network: &[u8], mask: &[u8]) -> bool {
+    ip.len() == network.len()
+        && network.len() == mask.len()
+        && ip
+            .iter()
+            .zip(network.iter().zip(mask.iter()))
+            .all(|(&b, (&n, &m))| (b & m) == (n & m))
+}
+
+fn email_matches_constraint(email: &str, constraint: &str) -> bool {
+    if constraint.contains('@') {
+        email == constraint
+    } else if let Some((_, domain)) = email.split_once('@') {
+        dns_matches_constraint(domain, constraint)
+    } else {
+        false
+    }
+}
+
+fn check_name_constraints_against_ancestor(
+    dns_names: &[String],
+    ip_bytes: &[Vec<u8>],
+    emails: &[String],
+    ancestor: &CandidateCert,
+) -> Option<String> {
+    let ca_fp = &ancestor.fingerprint_sha256[..16];
+    for dns in dns_names {
+        if ancestor
+            .excluded_subtrees
+            .dns
+            .iter()
+            .any(|c| dns_matches_constraint(dns, c))
+        {
+            return Some(format!(
+                "DNS identity '{dns}' matches excluded NameConstraints subtree on issuing CA sha256:{ca_fp}."
+            ));
+        }
+        if !ancestor.permitted_subtrees.dns.is_empty()
+            && !ancestor
+                .permitted_subtrees
+                .dns
+                .iter()
+                .any(|c| dns_matches_constraint(dns, c))
+        {
+            return Some(format!(
+                "DNS identity '{dns}' falls outside permitted NameConstraints subtrees on issuing CA sha256:{ca_fp}."
+            ));
+        }
+    }
+    for ip in ip_bytes {
+        if ancestor
+            .excluded_subtrees
+            .ips
+            .iter()
+            .any(|(net, mask)| ip_matches_cidr(ip, net, mask))
+        {
+            return Some(format!(
+                "IP SAN {} matches excluded IP NameConstraints subtree on issuing CA sha256:{ca_fp}.",
+                hex::encode(ip)
+            ));
+        }
+        if !ancestor.permitted_subtrees.ips.is_empty()
+            && !ancestor
+                .permitted_subtrees
+                .ips
+                .iter()
+                .any(|(net, mask)| ip_matches_cidr(ip, net, mask))
+        {
+            return Some(format!(
+                "IP SAN {} falls outside permitted IP NameConstraints subtrees on issuing CA sha256:{ca_fp}.",
+                hex::encode(ip)
+            ));
+        }
+    }
+    for email in emails {
+        if ancestor
+            .excluded_subtrees
+            .emails
+            .iter()
+            .any(|c| email_matches_constraint(email, c))
+        {
+            return Some(format!(
+                "RFC822 identity '{email}' matches excluded NameConstraints subtree on issuing CA sha256:{ca_fp}."
+            ));
+        }
+        if !ancestor.permitted_subtrees.emails.is_empty()
+            && !ancestor
+                .permitted_subtrees
+                .emails
+                .iter()
+                .any(|c| email_matches_constraint(email, c))
+        {
+            return Some(format!(
+                "RFC822 identity '{email}' falls outside permitted NameConstraints subtrees on issuing CA sha256:{ca_fp}."
+            ));
+        }
+    }
+    None
 }
 
 fn chain_finding(severity: &str, code: &str, message: String, remediation: &str) -> Finding {

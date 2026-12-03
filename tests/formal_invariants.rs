@@ -144,6 +144,7 @@ fn tla_resumable_scan_invariants_hold_across_ingest_batch_rescan_sequences() {
         checkpoint_format: "json".into(),
         checkpoint_every: 0,
         quiet: true,
+        ..Default::default()
     };
     scan_pending(&db, &cfg).unwrap();
     assert_db_invariants(&db);

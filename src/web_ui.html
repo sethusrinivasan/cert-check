@@ -40,6 +40,10 @@ select,input[type="file"]{padding:6px 8px;border:1px solid var(--line);border-ra
 .finding.high{border-left-color:var(--high)}
 .finding.medium{border-left-color:var(--medium)}
 .finding.low{border-left-color:var(--low)}
+.finding-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px}
+.btn-sm{padding:4px 9px;font-size:12px}
+.finding-drawer{margin-top:10px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:10px}
+.finding-drawer-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
 th{background:#f6f8fa;white-space:nowrap}
@@ -97,27 +101,46 @@ pre{background:#f6f8fa;border:1px solid var(--line);border-radius:6px;padding:10
       </div>
 
       <div>
-        <h2>Checks &amp; Policies</h2>
-        <div class="checks">
-          <label class="chk"><input type="checkbox" id="opt-blocklist" checked><span><strong>Distrust Blocklist</strong> (<code>CVE-2026-111943</code> eMudhra/emSign, Entrust, Camerfirma)</span></label>
-          <label class="chk"><input type="checkbox" class="policy-chk" value="deep-posture" checked><span><strong>Deep Posture</strong> (key size, RSA exponent, CA KeyUsage, SAN, SCT)</span></label>
-          <label class="chk"><input type="checkbox" class="policy-chk" value="tls-baseline-2026"><span><strong>TLS Baseline 2026</strong> (200d/398d lifetime, serial entropy, SAN hygiene)</span></label>
-          <label class="chk"><input type="checkbox" class="policy-chk" value="ca-hygiene"><span><strong>CA Hygiene</strong> (critical BasicConstraints, pathLen, EKU separation)</span></label>
-          <label class="chk"><input type="checkbox" class="policy-chk" value="pqc-nsa-advisory"><span><strong>NSA PQC / CNSA 2.0</strong> (flags non-PQC classical keys as HIGH)</span></label>
-          <label class="chk"><input type="checkbox" class="policy-chk" value="ca-owner"><span><strong>CA Owner Governance</strong> (flags CA certs needing owner metadata)</span></label>
-          <label class="chk"><input type="checkbox" id="opt-revocation" checked><span>Allow unknown offline revocation status (suppress <code>revocation_not_verified</code>)</span></label>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+          <h2 style="margin:0">Checks &amp; Policies</h2>
+          <div class="btn-row" style="margin-top:0">
+            <button type="button" class="btn btn-secondary btn-sm" id="select-all-btn" onclick="setAllChecks(true)">Select All</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="deselect-all-btn" onclick="setAllChecks(false)">Deselect All</button>
+          </div>
         </div>
-        <div style="margin-top:10px">
-          <label for="min-rsa"><strong>Minimum RSA Bits:</strong></label>
-          <select id="min-rsa">
-            <option value="2048" selected>2048</option>
-            <option value="3072">3072</option>
-            <option value="4096">4096</option>
-          </select>
+        <div class="muted" style="font-size:12px;margin-bottom:8px">
+          Always-on baseline: X.509 strict DER, expiry, weak/ROCA/Fermat/batch-GCD RSA, <code>CVE-2026-111943</code> EC small-scalar, P-521/Ed25519 curve checks, RFC 5280 <code>NameConstraints</code>, EKU scoping &amp; critical extensions
+          (<a href="https://github.com/sethusrinivasan/cert-check/blob/main/docs/CHECKS-AND-POLICIES.md#built-in-posture--cryptographic-audits" target="_blank" rel="noopener noreferrer">Learn more</a>).
+        </div>
+        <div class="checks">
+          <label class="chk"><input type="checkbox" id="opt-blocklist" checked><span><strong>Distrust Blocklist</strong> (<code>CVE-2026-111943</code> eMudhra/emSign, Entrust, Camerfirma) &middot; <a href="https://github.com/sethusrinivasan/cert-check/blob/main/docs/CHECKS-AND-POLICIES.md#distrust-blocklist" target="_blank" rel="noopener noreferrer">Learn more</a></span></label>
+          <label class="chk"><input type="checkbox" class="policy-chk" value="deep-posture" checked><span><strong>Deep Posture</strong> (key size, RSA exponent, CA KeyUsage, SAN, SCT) &middot; <a href="https://github.com/sethusrinivasan/cert-check/blob/main/docs/CHECKS-AND-POLICIES.md#deep-posture" target="_blank" rel="noopener noreferrer">Learn more</a></span></label>
+          <label class="chk"><input type="checkbox" class="policy-chk" value="tls-baseline-2026"><span><strong>TLS Baseline 2026</strong> (398d/200d/100d lifetime, serial entropy, non-public SANs, wildcard hygiene) &middot; <a href="https://github.com/sethusrinivasan/cert-check/blob/main/docs/CHECKS-AND-POLICIES.md#tls-baseline-2026" target="_blank" rel="noopener noreferrer">Learn more</a></span></label>
+          <label class="chk"><input type="checkbox" class="policy-chk" value="ca-hygiene"><span><strong>CA Hygiene</strong> (critical BasicConstraints, pathLen, EKU separation) &middot; <a href="https://github.com/sethusrinivasan/cert-check/blob/main/docs/CHECKS-AND-POLICIES.md#ca-hygiene" target="_blank" rel="noopener noreferrer">Learn more</a></span></label>
+          <label class="chk"><input type="checkbox" class="policy-chk" value="pqc-nsa-advisory"><span><strong>NSA PQC / CNSA 2.0</strong> (flags non-PQC classical keys as HIGH) &middot; <a href="https://github.com/sethusrinivasan/cert-check/blob/main/docs/CHECKS-AND-POLICIES.md#nsa-pqc--cnsa-20" target="_blank" rel="noopener noreferrer">Learn more</a></span></label>
+          <label class="chk"><input type="checkbox" class="policy-chk" value="firmware-workload"><span><strong>Firmware &amp; Workload Identity</strong> (code-signing/root 3072b/P-384, SPIFFE SVID TTL/wildcards) &middot; <a href="https://github.com/sethusrinivasan/cert-check/blob/main/docs/CHECKS-AND-POLICIES.md#firmware--workload-identity" target="_blank" rel="noopener noreferrer">Learn more</a></span></label>
+          <label class="chk"><input type="checkbox" class="policy-chk" value="ca-owner"><span><strong>CA Owner Governance</strong> (flags CA certs needing owner metadata) &middot; <a href="https://github.com/sethusrinivasan/cert-check/blob/main/docs/CHECKS-AND-POLICIES.md#ca-owner-governance" target="_blank" rel="noopener noreferrer">Learn more</a></span></label>
+          <label class="chk"><input type="checkbox" id="opt-exhaustive-ec"><span><strong>Exhaustive EC Scalar Sweep</strong> (sweep P-256/P-384 keys beyond <code>d &le; 512</code> up to per-check timeout) &middot; <a href="https://github.com/sethusrinivasan/cert-check/blob/main/docs/CHECKS-AND-POLICIES.md#exhaustive-ec-small-scalar-sweep" target="_blank" rel="noopener noreferrer">Learn more</a></span></label>
+          <label class="chk"><input type="checkbox" id="opt-revocation" checked><span>Allow unknown offline revocation status (suppress <code>revocation_not_verified</code>) &middot; <a href="https://github.com/sethusrinivasan/cert-check/blob/main/docs/CHECKS-AND-POLICIES.md#revocation-status-checks" target="_blank" rel="noopener noreferrer">Learn more</a></span></label>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:10px">
+          <div>
+            <label for="min-rsa"><strong>Minimum RSA Bits:</strong></label>
+            <select id="min-rsa">
+              <option value="2048" selected>2048</option>
+              <option value="3072">3072</option>
+              <option value="4096">4096</option>
+            </select>
+          </div>
+          <div>
+            <label for="check-timeout"><strong>Per-Check Timeout (sec):</strong></label>
+            <input type="number" id="check-timeout" min="1" max="300" value="60" style="width:78px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px">
+          </div>
         </div>
         <div class="btn-row">
           <button type="button" class="btn" id="scan-btn" onclick="runScan()">Scan Certificates</button>
         </div>
+        <div id="scan-progress" class="muted" style="font-size:12px;margin-top:8px" hidden></div>
         <div id="error-box" class="err-box" hidden></div>
       </div>
     </div>
@@ -233,22 +256,29 @@ function esc(s) {
 
 function formatMdInline(raw) {
   const tokens = [];
-  const escaped = esc(raw).replace(/`([^`]+)`/g, (_, c) => {
+  let s = esc(raw).replace(/`([^`]+)`/g, (_, c) => {
     const idx = tokens.length;
     tokens.push('<code>' + c + '</code>');
-    return '\u0000CODE' + idx + '\u0000';
+    return '\u0000TOK' + idx + '\u0000';
   });
-  let out = escaped
+  s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/(?:(?!&quot;|&#39;)[^\s)<])+)\)/g, (_, label, url) => {
+    const idx = tokens.length;
+    tokens.push('<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>');
+    return '\u0000TOK' + idx + '\u0000';
+  });
+  let out = s
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/\[(CRITICAL|HIGH|MEDIUM|LOW)\]/g, (_, s) => '<span class="sev ' + s.toLowerCase() + '">' + s + '</span>')
+    .replace(/\[(CRITICAL|HIGH|MEDIUM|LOW)\]/g, (_, sev) => '<span class="sev ' + sev.toLowerCase() + '">' + sev + '</span>')
     .replace(/(https?:\/\/(?:(?!&quot;|&#39;)[^\s<)])+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
-  return out.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => tokens[Number(i)]);
+  return out.replace(/\u0000TOK(\d+)\u0000/g, (_, i) => tokens[Number(i)]);
 }
 
 function renderMarkdownHtml(md) {
   const lines = String(md || '').split(/\r?\n/);
   const out = [];
   const stack = [];
+  let inFence = false;
+  let fenceLines = [];
   function closeLists(targetIndent) {
     while (stack.length > 0 && stack[stack.length - 1] >= targetIndent) {
       out.push('</ul>');
@@ -256,6 +286,21 @@ function renderMarkdownHtml(md) {
     }
   }
   for (const line of lines) {
+    if (/^```/.test(line.trim())) {
+      closeLists(-1);
+      if (inFence) {
+        out.push('<pre><code>' + esc(fenceLines.join('\n')) + '</code></pre>');
+        fenceLines = [];
+        inFence = false;
+      } else {
+        inFence = true;
+      }
+      continue;
+    }
+    if (inFence) {
+      fenceLines.push(line);
+      continue;
+    }
     if (!line.trim()) { closeLists(-1); continue; }
     if (/^---+$/.test(line.trim())) { closeLists(-1); out.push('<hr>'); continue; }
     const hm = /^(#{1,3})\s+(.*)$/.exec(line);
@@ -286,8 +331,19 @@ function renderMarkdownHtml(md) {
     closeLists(-1);
     out.push('<p>' + formatMdInline(line) + '</p>');
   }
+  if (inFence && fenceLines.length > 0) {
+    out.push('<pre><code>' + esc(fenceLines.join('\n')) + '</code></pre>');
+  }
   closeLists(-1);
   return out.join('\n');
+}
+
+function setAllChecks(checked) {
+  document.getElementById('opt-blocklist').checked = Boolean(checked);
+  document.getElementById('opt-exhaustive-ec').checked = Boolean(checked);
+  for (const el of document.querySelectorAll('.policy-chk')) {
+    el.checked = Boolean(checked);
+  }
 }
 
 document.getElementById('file-input').addEventListener('change', async (e) => {
@@ -352,7 +408,15 @@ function buildShareUrl(bundleId, payload) {
   url.searchParams.set('blocklist', payload.use_default_blocklist ? '1' : '0');
   url.searchParams.set('allow_revocation_unknown', payload.allow_revocation_unknown ? '1' : '0');
   url.searchParams.set('min_rsa_bits', String(payload.min_rsa_bits || 2048));
+  url.searchParams.set('exhaustive_ec', document.getElementById('opt-exhaustive-ec').checked ? '1' : '0');
+  url.searchParams.set('timeout', String(getCheckTimeoutSecs()));
   return url.toString();
+}
+
+function getCheckTimeoutSecs() {
+  const raw = Number(document.getElementById('check-timeout').value);
+  if (!Number.isFinite(raw) || raw < 1) return 60;
+  return Math.min(300, Math.floor(raw));
 }
 
 async function loadSelectedPreset() {
@@ -413,45 +477,221 @@ async function loadAndScanPreset() {
   }
 }
 
+async function postJsonWithTimeout(url, payloadObj, timeoutMs) {
+  const bodyJson = JSON.stringify(payloadObj);
+  if (new TextEncoder().encode(bodyJson).length > MAX_UPLOAD_BYTES) {
+    throw new Error('Request payload exceeds the 1 MB (' + MAX_UPLOAD_BYTES + ' byte) maximum upload limit.');
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: bodyJson,
+      signal: ctrl.signal
+    });
+    const data = await resp.json();
+    if (!resp.ok || data.error) {
+      throw new Error(data.error || ('HTTP ' + resp.status));
+    }
+    return data;
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      const timeoutErr = new Error('Check timed out after ' + Math.round(timeoutMs / 1000) + 's.');
+      timeoutErr.isTimeout = true;
+      throw timeoutErr;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function appendSyntheticFinding(report, targetFp, finding) {
+  report.certificates = report.certificates || [];
+  report.finding_summary = report.finding_summary || [];
+  for (const c of report.certificates) {
+    if (!targetFp || c.fingerprint_sha256 === targetFp) {
+      c.findings = c.findings || [];
+      const dup = c.findings.some(f => f.code === finding.code && f.message === finding.message);
+      if (!dup) {
+        c.findings.push(finding);
+      }
+      if (targetFp) break;
+    }
+  }
+  // Recompute summary entry and severity counts cleanly
+  const sevMap = { critical: 0, high: 0, medium: 0, low: 0 };
+  const byCode = {};
+  for (const c of report.certificates) {
+    for (const f of (c.findings || [])) {
+      const s = String(f.severity || 'low').toLowerCase();
+      if (sevMap[s] !== undefined) sevMap[s] += 1;
+      if (!byCode[f.code]) {
+        byCode[f.code] = {
+          severity: s,
+          code: f.code,
+          occurrence_count: 0,
+          affected_certs: new Set(),
+          message: f.message,
+          remediation: f.remediation,
+          classification_basis: f.classification_basis || '',
+          evidence: f.evidence || []
+        };
+      }
+      byCode[f.code].occurrence_count += 1;
+      byCode[f.code].affected_certs.add(c.fingerprint_sha256 || c.subject || String(c.id));
+    }
+  }
+  const rank = { critical: 0, high: 1, medium: 2, low: 3 };
+  report.finding_summary = Object.values(byCode)
+    .map(g => ({
+      severity: g.severity,
+      code: g.code,
+      occurrence_count: g.occurrence_count,
+      affected_certificate_count: g.affected_certs.size,
+      message: g.message,
+      remediation: g.remediation,
+      classification_basis: g.classification_basis,
+      evidence: g.evidence
+    }))
+    .sort((a, b) => (rank[a.severity] ?? 9) - (rank[b.severity] ?? 9) || a.code.localeCompare(b.code));
+  if (report.metrics) {
+    report.metrics.severity_occurrences = sevMap;
+    if (report.metrics.certificates) {
+      report.metrics.certificates.compliant_count = report.certificates.filter(c => !(c.findings || []).length).length;
+    }
+  }
+}
+
+async function runExhaustiveEcScalarSweep(bundle, timeoutSecs, progressEl, report) {
+  const MAX_D = 65535;
+  let d = 513;
+  const startedMs = Date.now();
+  const budgetMs = timeoutSecs * 1000;
+  let scannedAnything = false;
+
+  while (d <= MAX_D) {
+    const elapsedMs = Date.now() - startedMs;
+    const remainMs = budgetMs - elapsedMs;
+    if (remainMs <= 0) {
+      appendSyntheticFinding(report, null, {
+        severity: 'medium',
+        code: 'check_timed_out',
+        message: 'Exhaustive EC small-scalar sweep reached ' + timeoutSecs + 's per-check timeout at d = ' + (d - 1) + ' and yielded cleanly.',
+        remediation: 'Increase Per-Check Timeout to inspect deeper scalar ranges.',
+        classification_basis: 'Per-check timeout guard ensured runaway scalar sweep did not block subsequent checks.',
+        evidence: ['Web UI Per-Check Timeout (' + timeoutSecs + 's)']
+      });
+      progressEl.textContent = 'EC scalar sweep timed out at d = ' + (d - 1) + ' (' + timeoutSecs + 's limit). Proceeding.';
+      break;
+    }
+    progressEl.textContent = 'Sweeping P-256 / P-384 EC scalars d = ' + d + '..' + Math.min(MAX_D, d + 511) + ' (' + (elapsedMs / 1000).toFixed(1) + 's / ' + timeoutSecs + 's budget)...';
+    progressEl.hidden = false;
+
+    const chunk = await postJsonWithTimeout('/api/scalar-sweep', {
+      bundle,
+      start_d: d,
+      count: Math.min(512, MAX_D - d + 1),
+      check_timeout_secs: Math.max(1, Math.ceil(remainMs / 1000))
+    }, Math.max(1000, remainMs));
+
+    if ((chunk.p256_targets || 0) === 0 && (chunk.p384_targets || 0) === 0) {
+      progressEl.textContent = 'No P-256 or P-384 certificates require exhaustive EC scalar sweep.';
+      break;
+    }
+    scannedAnything = true;
+    for (const hit of (chunk.matches || [])) {
+      appendSyntheticFinding(report, hit.fingerprint_sha256, hit.finding);
+    }
+    if (chunk.timed_out) {
+      appendSyntheticFinding(report, null, {
+        severity: 'medium',
+        code: 'check_timed_out',
+        message: 'Exhaustive EC scalar sweep reached ' + timeoutSecs + 's timeout at d = ' + chunk.last_checked_d + '.',
+        remediation: 'Increase Per-Check Timeout to extend scalar sweep depth.',
+        classification_basis: 'Per-check timeout isolation.',
+        evidence: ['EC scalar sweep timed out at d = ' + chunk.last_checked_d]
+      });
+      break;
+    }
+    if (!chunk.last_checked_d || chunk.last_checked_d < d) break;
+    d = chunk.last_checked_d + 1;
+  }
+  if (scannedAnything && d > MAX_D) {
+    progressEl.textContent = 'Exhaustive EC small-scalar sweep completed (checked d = 513..' + MAX_D + ' for eMudhra-class scalars).';
+  }
+}
+
 async function runScan() {
   const btn = document.getElementById('scan-btn');
   const errBox = document.getElementById('error-box');
+  const progressEl = document.getElementById('scan-progress');
   errBox.hidden = true;
+  progressEl.hidden = true;
   const bundle = document.getElementById('bundle-input').value.trim();
   if (!bundle) {
     errBox.textContent = 'Paste PEM/base64 DER certificate input or upload a file first.';
     errBox.hidden = false;
     return;
   }
+  const timeoutSecs = getCheckTimeoutSecs();
+  const timeoutMs = timeoutSecs * 1000;
   const policies = [...document.querySelectorAll('.policy-chk:checked')].map(el => el.value);
-  const payload = {
+  const runSweep = document.getElementById('opt-exhaustive-ec').checked;
+  const basePayload = {
     bundle,
     trust_store: document.getElementById('trust-input').value.trim() || undefined,
     use_default_blocklist: document.getElementById('opt-blocklist').checked,
     allow_revocation_unknown: document.getElementById('opt-revocation').checked,
     min_rsa_bits: Number(document.getElementById('min-rsa').value) || 2048,
+    check_timeout_secs: timeoutSecs,
     policies
   };
-  const bodyJson = JSON.stringify(payload);
-  if (new TextEncoder().encode(bodyJson).length > MAX_UPLOAD_BYTES) {
-    errBox.textContent = 'Request payload exceeds the 1 MB (' + MAX_UPLOAD_BYTES + ' byte) maximum upload limit.';
-    errBox.hidden = false;
-    return;
-  }
   btn.disabled = true;
   try {
-    const resp = await fetch('/api/scan', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: bodyJson
-    });
-    const data = await resp.json();
-    if (!resp.ok || data.error) {
-      throw new Error(data.error || ('HTTP ' + resp.status));
+    let data;
+    try {
+      data = await postJsonWithTimeout('/api/scan', basePayload, timeoutMs);
+    } catch (err) {
+      if (err && err.isTimeout && policies.length > 0) {
+        // Fair per-check isolation fallback: run baseline, then each policy independently with its own timeout budget.
+        progressEl.textContent = 'Combined scan exceeded ' + timeoutSecs + 's; isolating checks so remaining policies run fairly...';
+        progressEl.hidden = false;
+        data = await postJsonWithTimeout('/api/scan', { ...basePayload, policies: [] }, timeoutMs);
+        for (const p of policies) {
+          progressEl.textContent = 'Running isolated policy check: ' + p + ' (timeout ' + timeoutSecs + 's)...';
+          try {
+            const pRes = await postJsonWithTimeout('/api/scan', { ...basePayload, policies: [p] }, timeoutMs);
+            for (const c of (pRes.certificates || [])) {
+              for (const f of (c.findings || [])) {
+                appendSyntheticFinding(data, c.fingerprint_sha256, f);
+              }
+            }
+          } catch (pErr) {
+            appendSyntheticFinding(data, null, {
+              severity: 'medium',
+              code: 'check_timed_out',
+              message: 'Policy check "' + p + '" timed out after ' + timeoutSecs + 's; remaining checks proceeded.',
+              remediation: 'Raise Per-Check Timeout or narrow certificate bundle scope.',
+              classification_basis: 'Per-check timeout isolation.',
+              evidence: ['Timed out policy: ' + p]
+            });
+          }
+        }
+      } else {
+        throw err;
+      }
     }
+
+    if (runSweep) {
+      await runExhaustiveEcScalarSweep(bundle, timeoutSecs, progressEl, data);
+    }
+
     LAST_REPORT = data;
-    if (LOADED_PRESET_ID && Object.prototype.hasOwnProperty.call(BUNDLE_CATALOG, LOADED_PRESET_ID) && !payload.trust_store) {
-      LAST_SHARE_URL = buildShareUrl(LOADED_PRESET_ID, payload);
+    if (LOADED_PRESET_ID && Object.prototype.hasOwnProperty.call(BUNDLE_CATALOG, LOADED_PRESET_ID) && !basePayload.trust_store) {
+      LAST_SHARE_URL = buildShareUrl(LOADED_PRESET_ID, basePayload);
       document.getElementById('share-url-input').value = LAST_SHARE_URL;
       document.getElementById('share-bar').hidden = false;
       document.getElementById('copy-link-btn').hidden = false;
@@ -495,12 +735,32 @@ function renderResults(r) {
   if (summary.length === 0) {
     findingsEl.innerHTML = '<div class="sev ok">No findings detected</div>';
   } else {
-    findingsEl.innerHTML = summary.map(item =>
+    findingsEl.innerHTML = summary.map((item, idx) =>
       '<div class="finding ' + esc(item.severity) + '">' +
-        '<span class="sev ' + esc(item.severity) + '">' + esc(item.severity) + '</span> ' +
-        '<code>' + esc(item.code) + '</code> &mdash; ' + esc(item.occurrence_count) + ' occurrence(s) across ' + esc(item.affected_certificate_count) + ' cert(s)<br>' +
-        '<strong>' + esc(item.message) + '</strong><br>' +
-        '<span class="muted">Action: ' + esc(item.remediation) + '</span>' +
+        '<div class="finding-head">' +
+          '<div>' +
+            '<span class="sev ' + esc(item.severity) + '">' + esc(item.severity) + '</span> ' +
+            '<code>' + esc(item.code) + '</code> &mdash; ' + esc(item.occurrence_count) + ' occurrence(s) across ' + esc(item.affected_certificate_count) + ' cert(s)' +
+          '</div>' +
+          '<div class="btn-row" style="margin-top:0">' +
+            '<button type="button" class="btn btn-secondary btn-sm" onclick="toggleFindingPreview(' + idx + ', this)">Preview Markdown Report</button>' +
+            '<button type="button" class="btn btn-secondary btn-sm" onclick="copyFindingMarkdown(' + idx + ', this)">Copy Finding Markdown</button>' +
+            '<button type="button" class="btn btn-secondary btn-sm" onclick="downloadFindingMarkdown(' + idx + ')">Download .md</button>' +
+          '</div>' +
+        '</div>' +
+        '<div style="margin-top:6px"><strong>' + esc(item.message) + '</strong></div>' +
+        '<div class="muted" style="margin-top:3px">Action: ' + esc(item.remediation) + '</div>' +
+        '<div id="finding-preview-' + idx + '" class="finding-drawer" hidden>' +
+          '<div class="finding-drawer-bar">' +
+            '<strong>Vendor Security Finding Markdown Report (<code>' + esc(item.code) + '</code>)</strong>' +
+            '<div class="btn-row" style="margin-top:0">' +
+              '<button type="button" class="btn btn-secondary btn-sm" onclick="toggleFindingRaw(' + idx + ', this)">Show Raw Markdown</button>' +
+              '<button type="button" class="btn btn-secondary btn-sm" onclick="copyFindingMarkdown(' + idx + ', this)">Copy Report</button>' +
+            '</div>' +
+          '</div>' +
+          '<div id="finding-preview-rendered-' + idx + '" class="md-preview"></div>' +
+          '<pre id="finding-preview-raw-' + idx + '" hidden style="max-height:420px;margin:0"></pre>' +
+        '</div>' +
       '</div>'
     ).join('');
   }
@@ -520,6 +780,517 @@ function renderResults(r) {
   }).join('');
 
   document.getElementById('md-rendered').innerHTML = renderMarkdownHtml(r.markdown || '');
+}
+
+const REPO_URL = 'https://github.com/sethusrinivasan/cert-check';
+const PAGES_URL = 'https://sethusrinivasan.github.io/cert-check/';
+
+const REF_RFC5280 = ['RFC 5280: Internet X.509 PKI Certificate and CRL Profile', 'https://datatracker.ietf.org/doc/html/rfc5280'];
+const REF_RFC5480 = ['RFC 5480: Elliptic Curve Cryptography Subject Public Key Information', 'https://datatracker.ietf.org/doc/html/rfc5480'];
+const REF_RFC6979 = ['RFC 6979: Deterministic Usage of DSA and ECDSA', 'https://datatracker.ietf.org/doc/html/rfc6979'];
+const REF_RFC8017 = ['RFC 8017: PKCS #1 v2.2 RSA Cryptography Specifications', 'https://datatracker.ietf.org/doc/html/rfc8017'];
+const REF_RFC6125 = ['RFC 6125: Service Identity Representation in X.509 Certificates', 'https://datatracker.ietf.org/doc/html/rfc6125'];
+const REF_RFC6960 = ['RFC 6960: Online Certificate Status Protocol (OCSP)', 'https://datatracker.ietf.org/doc/html/rfc6960'];
+const REF_RFC6962 = ['RFC 6962: Certificate Transparency', 'https://datatracker.ietf.org/doc/html/rfc6962'];
+const REF_ROCA = ['NVD CVE-2017-15361 (ROCA Infineon Weak RSA Key Generation)', 'https://nvd.nist.gov/vuln/detail/CVE-2017-15361'];
+const REF_NIST_57 = ['NIST SP 800-57 Part 1 Rev. 5: Recommendation for Key Management', 'https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final'];
+const REF_NIST_56A = ['NIST SP 800-56A Rev. 3: Pair-Wise Key-Establishment Schemes Using Discrete Logarithm Cryptography', 'https://csrc.nist.gov/pubs/sp/800/56/a/r3/final'];
+const REF_NIST_56B = ['NIST SP 800-56B Rev. 2: Key-Establishment Using Integer Factorization Cryptography', 'https://csrc.nist.gov/pubs/sp/800/56/b/r2/final'];
+const REF_NIST_131A = ['NIST SP 800-131A Rev. 2: Transitioning the Use of Cryptographic Algorithms and Key Lengths', 'https://csrc.nist.gov/pubs/sp/800/131/a/r2/final'];
+const REF_NIST_193 = ['NIST SP 800-193: Platform Firmware Resiliency Guidelines', 'https://csrc.nist.gov/pubs/sp/800/193/final'];
+const REF_SPIFFE = ['SPIFFE X.509-SVID Workload Identity Standard', 'https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md'];
+const REF_FIPS_186_5 = ['NIST FIPS 186-5: Digital Signature Standard (DSS)', 'https://csrc.nist.gov/pubs/fips/186-5/final'];
+const REF_CAB_BR = ['CA/B Forum TLS Baseline Requirements', 'https://cabforum.org/working-groups/server/baseline-requirements/requirements/'];
+const REF_CHROME_RP = ['Google Chrome Root Program Policy', 'https://www.chromium.org/Home/chromium-security/root-ca-policy/'];
+const REF_MOZILLA_RP = ['Mozilla Root Store Policy', 'https://www.mozilla.org/en-US/about/governance/policies/security-group/certs/policy/'];
+const REF_CVE_111943 = ['NVD CVE-2026-111943 Detail', 'https://nvd.nist.gov/vuln/detail/CVE-2026-111943'];
+const REF_AWS_150 = ['AWS Security Bulletin 2026-150-AWS', 'https://aws.amazon.com/security/security-bulletins/2026-150-AWS/'];
+const REF_RHSB_012 = ['Red Hat Security Advisory RHSB-2026-012 (CVE-2026-111943)', 'https://access.redhat.com/security/cve/cve-2026-111943'];
+const REF_NSA_PQC_ART = ['NSA Advisory Article 4662430: Transition to Post-Quantum Cryptography', 'https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/'];
+const REF_NSA_PQC_PDF = ['NSA/CISA/ONCD Cybersecurity Advisory PP-26-4956: Push Toward Post-Quantum (PDF)', 'https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF'];
+
+const RULE_GUIDANCE = {
+  low_entropy_ec_key: {
+    source_path: 'src/crypto_audit.rs',
+    impact: 'The ECDSA SubjectPublicKeyInfo point Q = d*G resolves to a predictable small private scalar d <= 512 on NIST P-256/P-384. Any attacker can derive the private scalar offline in microseconds, recover the signing key, and forge arbitrary leaf/intermediate certificates or impersonate protected endpoints.',
+    refs: [REF_CVE_111943, REF_AWS_150, REF_RHSB_012, REF_NIST_56A, REF_RFC5480]
+  },
+  invalid_ec_public_key: {
+    source_path: 'src/crypto_audit.rs',
+    impact: 'The ECDSA public key point fails SEC1/RFC 5480 curve membership or range invariants (point at infinity, out-of-field coordinates, or off-curve point), exposing TLS/signature verifiers to invalid-curve attacks and private key recovery.',
+    refs: [REF_NIST_56A, REF_RFC5480, REF_FIPS_186_5]
+  },
+  degenerate_rsa_key: {
+    source_path: 'src/crypto_audit.rs',
+    impact: 'The RSA modulus or key parameters violate fundamental algebraic requirements, allowing trivial key recovery or signature forgery.',
+    refs: [REF_NIST_56B, REF_RFC8017]
+  },
+  weak_rsa_small_factor: {
+    source_path: 'src/crypto_audit.rs',
+    impact: 'The RSA modulus contains a small prime factor discoverable by trial division, compromising confidentiality and signing integrity.',
+    refs: [REF_NIST_56B, REF_RFC8017]
+  },
+  weak_rsa_exponent: {
+    source_path: 'src/crypto_audit.rs',
+    impact: 'The RSA public exponent is even, 0, or 1, breaking RSA trapdoor assumptions and allowing attackers to construct forged signatures without factoring.',
+    refs: [REF_NIST_56B, REF_RFC8017, REF_CAB_BR]
+  },
+  low_rsa_exponent: {
+    source_path: 'src/crypto_audit.rs',
+    impact: 'Small RSA public exponent e = 3 increases susceptibility to low-exponent broadcast and weak-padding forgery flaws relative to the industry standard e = 65537 profile.',
+    refs: [REF_NIST_56B, REF_CAB_BR, REF_RFC8017]
+  },
+  duplicate_key_across_subjects: {
+    source_path: 'src/crypto_audit.rs',
+    impact: 'Identical SubjectPublicKeyInfo (SPKI) key material is reused across distinct Subject Distinguished Names, violating cryptographic key-separation hygiene and multiplying compromise blast radius across trust boundaries.',
+    refs: [REF_NIST_57, REF_RFC5280]
+  },
+  ecdsa_nonce_reuse: {
+    source_path: 'src/crypto_audit.rs',
+    impact: 'Two distinct TBS certificates signed by the same issuer share an identical ECDSA signature r value, leaking ephemeral nonce k reuse and permitting direct algebraic extraction of the issuer private key.',
+    refs: [REF_RFC6979, REF_FIPS_186_5, REF_NIST_56A]
+  },
+  blocked_certificate: {
+    source_path: 'policies/distrusted-cas.txt',
+    impact: 'The certificate SHA-256 or SPKI SHA-256 matches an explicit root-program / CVE distrust entry. Relying parties continuing to trust this artifact remain vulnerable to misissuance or compromised CA keys.',
+    refs: [REF_CVE_111943, REF_AWS_150, REF_CHROME_RP, REF_MOZILLA_RP, REF_RFC5280]
+  },
+  blocked_chain_ancestor: {
+    source_path: 'policies/distrusted-cas.txt',
+    impact: 'An issuing CA in the resolved chain appears on the configured distrust blocklist, invalidating trust across every dependent subscriber/intermediate certificate regardless of local trust anchors.',
+    refs: [REF_CVE_111943, REF_CHROME_RP, REF_MOZILLA_RP, REF_RFC5280]
+  },
+  parse_error: {
+    source_path: 'src/engine.rs',
+    impact: 'Malformed ASN.1 DER structure or trailing unparsed bytes violate strict DER parsing, risking differential interpretation or parser-confusion bypasses across TLS stacks.',
+    refs: [REF_RFC5280]
+  },
+  expired: {
+    source_path: 'src/engine.rs',
+    impact: 'Certificate validity.notAfter has passed, causing TLS handshake failures, service outages, and exposure to stale cryptographic algorithms that predate modern baseline requirements.',
+    refs: [REF_RFC5280, REF_CAB_BR]
+  },
+  not_yet_valid: {
+    source_path: 'src/engine.rs',
+    impact: 'Certificate validity.notBefore is in the future, causing strict RFC 5280 verifiers to reject the certificate or masking clock-skew issues.',
+    refs: [REF_RFC5280]
+  },
+  expires_within_30_days: {
+    source_path: 'src/engine.rs',
+    impact: 'Certificate approaches expiration within 30 days, creating near-term availability risk if automated renewal fails.',
+    refs: [REF_RFC5280, REF_CAB_BR]
+  },
+  weak_signature_algorithm: {
+    source_path: 'src/engine.rs',
+    impact: 'Certificate is signed with MD2, MD4, MD5, or SHA-1. Practical chosen-prefix collision attacks against MD5/SHA-1 allow attackers to forge unauthorized intermediate or leaf certificates.',
+    refs: [REF_NIST_131A, REF_RFC5280, REF_CAB_BR]
+  },
+  deprecated_signature_algorithm: {
+    source_path: 'src/engine.rs',
+    impact: 'Deep-posture policy flagged a deprecated MD2/MD4/MD5/SHA-1 signature OID susceptible to practical collision attacks.',
+    refs: [REF_NIST_131A, REF_RFC5280, REF_CAB_BR]
+  },
+  weak_rsa_key: {
+    source_path: 'src/engine.rs',
+    impact: 'RSA modulus falls below the configured security threshold (default 2048 bits), falling below NIST minimum classical security strength requirements.',
+    refs: [REF_NIST_57, REF_NIST_131A, REF_CAB_BR]
+  },
+  weak_ec_key: {
+    source_path: 'src/engine.rs',
+    impact: 'Elliptic curve key size falls below 224 bits (under 112-bit symmetric security strength), leaving certificates vulnerable to discrete-logarithm recovery.',
+    refs: [REF_NIST_57, REF_RFC5480, REF_FIPS_186_5]
+  },
+  insufficient_public_key_size: {
+    source_path: 'src/engine.rs',
+    impact: 'Deep-posture policy enforces RSA >= 2048 bits and EC >= 256 bits (P-256 or stronger) to sustain modern security margins.',
+    refs: [REF_NIST_57, REF_CAB_BR, REF_RFC5480]
+  },
+  nonstandard_rsa_exponent: {
+    source_path: 'src/engine.rs',
+    impact: 'RSA exponent differs from 65537, warranting cryptographic profile inspection against small/weak exponent issues.',
+    refs: [REF_NIST_56B, REF_CAB_BR]
+  },
+  missing_constraints: {
+    source_path: 'src/engine.rs',
+    impact: 'Required X.509 BasicConstraints or KeyUsage extensions are malformed or omitted, breaking unambiguous CA-vs-leaf role enforcement.',
+    refs: [REF_RFC5280]
+  },
+  revocation_not_verified: {
+    source_path: 'src/engine.rs',
+    impact: 'No OCSP or CRL verification result was established for this artifact during scan execution; compromise status cannot be confirmed.',
+    refs: [REF_RFC5280]
+  },
+  invalid_chain_signature: {
+    source_path: 'src/chain.rs',
+    impact: 'Cryptographic signature verification failed against the claimed issuing CA public key, indicating tampering, forged chaining, or corrupted encoding.',
+    refs: [REF_RFC5280, REF_RFC8017, REF_FIPS_186_5]
+  },
+  invalid_self_signature: {
+    source_path: 'src/chain.rs',
+    impact: 'A self-issued root/certificate failed cryptographic self-signature verification.',
+    refs: [REF_RFC5280]
+  },
+  chain_constraint_violation: {
+    source_path: 'src/chain.rs',
+    impact: 'An issuing CA along the path violates BasicConstraints (cA=true / pathLenConstraint) or lacks keyCertSign in KeyUsage.',
+    refs: [REF_RFC5280]
+  },
+  expired_chain_issuer: {
+    source_path: 'src/chain.rs',
+    impact: 'An intermediate or root CA in the resolved chain is outside its validity window, breaking path validation for dependent leaves.',
+    refs: [REF_RFC5280]
+  },
+  broken_chain: {
+    source_path: 'src/chain.rs',
+    impact: 'No valid path could be built from this certificate to an issuer or trusted root anchor, leaving relying parties unable to verify authenticity.',
+    refs: [REF_RFC5280]
+  },
+  untrusted_root: {
+    source_path: 'src/chain.rs',
+    impact: 'Self-signed certificate does not match the configured trust store anchors.',
+    refs: [REF_RFC5280]
+  },
+  untrusted_chain: {
+    source_path: 'src/chain.rs',
+    impact: 'Resolved certification path terminates at a root anchor outside the configured trust store.',
+    refs: [REF_RFC5280]
+  },
+  ca_missing_key_usage: {
+    source_path: 'checks/deep-posture.lua',
+    impact: 'CA certificate lacks explicit KeyUsage flags; RFC 5280 requires conforming CAs issuing certs to assert keyCertSign.',
+    refs: [REF_RFC5280, REF_CHROME_RP]
+  },
+  ca_cannot_sign_certificates: {
+    source_path: 'checks/deep-posture.lua',
+    impact: 'CA certificate specifies KeyUsage without keyCertSign, preventing compliant verifiers from accepting signatures issued by it.',
+    refs: [REF_RFC5280]
+  },
+  leaf_missing_san: {
+    source_path: 'checks/deep-posture.lua',
+    impact: 'Subscriber certificate omits SubjectAlternativeName (SAN) DNS/IP entries; modern TLS clients require SANs rather than falling back to Common Name.',
+    refs: [REF_RFC6125, REF_RFC5280, REF_CAB_BR]
+  },
+  no_revocation_endpoints: {
+    source_path: 'checks/deep-posture.lua',
+    impact: 'Non-self-signed certificate omits both CRL Distribution Points and AIA OCSP responders, preventing timely revocation checks.',
+    refs: [REF_RFC5280, REF_CAB_BR]
+  },
+  no_embedded_sct: {
+    source_path: 'checks/deep-posture.lua',
+    impact: 'Leaf TLS certificate lacks an embedded Certificate Transparency SCT extension (1.3.6.1.4.1.11129.2.4.2), which modern browsers require unless SCTs are stapled.',
+    refs: [REF_RFC6962, REF_CHROME_RP, REF_MOZILLA_RP]
+  },
+  tls_lifetime_exceeds_398d: {
+    source_path: 'checks/tls-baseline-2026.lua',
+    impact: 'Subscriber certificate lifetime exceeds the 398-day CA/B Forum Baseline Requirements limit, increasing key compromise exposure and causing public TLS rejection.',
+    refs: [REF_CAB_BR, REF_CHROME_RP, REF_MOZILLA_RP]
+  },
+  tls_lifetime_exceeds_200d: {
+    source_path: 'checks/tls-baseline-2026.lua',
+    impact: 'Subscriber certificate validity exceeds the 200-day threshold introduced in CA/B Forum Ballot SC-081v3 (March 2026 rollout toward 47-day certificates).',
+    refs: [REF_CAB_BR, REF_CHROME_RP]
+  },
+  low_serial_entropy: {
+    source_path: 'checks/tls-baseline-2026.lua',
+    impact: 'Serial number encodes fewer than 64 bits (8 octets), risking sequential/predictable serials contrary to CA/B Forum BR section 7.1.',
+    refs: [REF_CAB_BR, REF_RFC5280]
+  },
+  leaf_with_ca_key_usage: {
+    source_path: 'checks/tls-baseline-2026.lua',
+    impact: 'End-entity leaf asserts keyCertSign or cRLSign in KeyUsage, contradicting RFC 5280 section 4.2.1.3.',
+    refs: [REF_RFC5280, REF_CAB_BR]
+  },
+  malformed_or_broad_wildcard_san: {
+    source_path: 'checks/tls-baseline-2026.lua',
+    impact: 'DNS SAN uses bare or multi-wildcard patterns outside RFC 6125 / CA/B Forum single left-most label rules.',
+    refs: [REF_RFC6125, REF_CAB_BR]
+  },
+  large_san_fanout: {
+    source_path: 'checks/tls-baseline-2026.lua',
+    impact: 'Single certificate aggregates over 100 DNS SAN entries, enlarging blast radius if compromised or revoked.',
+    refs: [REF_CAB_BR, REF_RFC6125]
+  },
+  leaf_any_eku: {
+    source_path: 'checks/tls-baseline-2026.lua',
+    impact: 'Leaf certificate includes anyExtendedKeyUsage (2.5.29.37.0), failing strict public-PKI purpose restriction.',
+    refs: [REF_CAB_BR, REF_RFC5280]
+  },
+  ca_basic_constraints_not_critical: {
+    source_path: 'checks/ca-hygiene.lua',
+    impact: 'CA certificate marks BasicConstraints non-critical; RFC 5280 section 4.2.1.9 requires critical=true on all conforming CA certificates.',
+    refs: [REF_RFC5280, REF_CAB_BR]
+  },
+  unconstrained_intermediate_ca: {
+    source_path: 'checks/ca-hygiene.lua',
+    impact: 'Subordinate intermediate CA defines neither pathLenConstraint nor NameConstraints (2.5.29.30), allowing unbounded sub-CA delegation and cross-domain blast radius.',
+    refs: [REF_RFC5280, REF_CAB_BR, REF_CHROME_RP, REF_CVE_111943]
+  },
+  ca_multipurpose_eku: {
+    source_path: 'checks/ca-hygiene.lua',
+    impact: 'CA mixes TLS serverAuth with codeSigning or emailProtection EKUs, violating dedicated single-purpose hierarchy requirements in Chrome and Mozilla root programs.',
+    refs: [REF_CHROME_RP, REF_MOZILLA_RP, REF_CAB_BR]
+  },
+  non_pqc_classical_cryptography: {
+    source_path: 'checks/pqc-nsa-advisory.lua',
+    impact: 'Certificate relies solely on Shor-vulnerable classical public-key cryptography (RSA/ECDSA/Ed25519/DSA). Adversaries conducting harvest-now, decrypt-later or preparing fault-tolerant quantum computers jeopardize long-lived roots and future authenticity.',
+    refs: [REF_NSA_PQC_ART, REF_NSA_PQC_PDF, REF_NIST_57]
+  },
+  custom_ca_owner_required: {
+    source_path: 'checks/ca-owner.lua',
+    impact: 'CA certificate triggers governance metadata tracking so asset owners, rotation contacts, and incident-response points are mapped in inventory.',
+    refs: [REF_MOZILLA_RP, REF_CHROME_RP]
+  },
+  roca_vulnerable_rsa_key: {
+    source_path: 'src/crypto_audit.rs',
+    impact: 'RSA modulus matches the Infineon ROCA (CVE-2017-15361) primorial structure, allowing practical factorization from the public key alone.',
+    refs: [REF_ROCA, REF_NIST_56B, REF_RFC8017]
+  },
+  shared_rsa_prime_factor: {
+    source_path: 'src/crypto_audit.rs',
+    impact: 'Two distinct RSA certificates share a prime factor discovered via cross-inventory batch GCD, immediately factoring both private keys.',
+    refs: [REF_NIST_56B, REF_RFC8017]
+  },
+  fermat_factorizable_rsa_key: {
+    source_path: 'src/crypto_audit.rs',
+    impact: 'RSA primes p and q are close enough to sqrt(N) that Fermat factorization recovers both factors near-instantly.',
+    refs: [REF_NIST_56B, REF_RFC8017]
+  },
+  nonstandard_ec_curve: {
+    source_path: 'src/crypto_audit.rs',
+    impact: 'EC certificate uses explicit domain parameters or an undersized/deprecated curve outside RFC 5480 named curves.',
+    refs: [REF_RFC5480, REF_NIST_57, REF_CAB_BR]
+  },
+  name_constraint_violation: {
+    source_path: 'src/chain.rs',
+    impact: 'Certificate DNS, IP, or RFC822 identity violates an ancestor CA permitted or excluded NameConstraints subtree.',
+    refs: [REF_RFC5280, REF_CAB_BR]
+  },
+  unrecognized_critical_extension: {
+    source_path: 'src/engine.rs',
+    impact: 'Certificate contains a critical X.509 extension not recognized by RFC 5280 validation rules; conforming verifiers must reject it.',
+    refs: [REF_RFC5280]
+  },
+  chain_eku_mismatch: {
+    source_path: 'src/chain.rs',
+    impact: 'Issuing CA asserts explicit Extended Key Usage OIDs excluding the leaf EKU, violating strict hierarchy scoping.',
+    refs: [REF_RFC5280, REF_CHROME_RP, REF_MOZILLA_RP]
+  },
+  revoked_certificate: {
+    source_path: 'src/scanner.rs',
+    impact: 'Live OCSP POST or downloaded CRL verification confirmed this serial number has been revoked by its issuer.',
+    refs: [REF_RFC6960, REF_RFC5280]
+  },
+  stale_revocation_data: {
+    source_path: 'src/scanner.rs',
+    impact: 'Downloaded CRL nextUpdate timestamp is in the past, creating stale revocation blind spots.',
+    refs: [REF_RFC5280, REF_RFC6960]
+  },
+  non_public_san_namespace: {
+    source_path: 'checks/tls-baseline-2026.lua',
+    impact: 'Subscriber SAN exposes internal or reserved hostnames (.local, .internal, .corp) or RFC 1918 / loopback IPs prohibited in public TLS certificates.',
+    refs: [REF_CAB_BR, REF_RFC6125]
+  },
+  tls_lifetime_exceeds_100d: {
+    source_path: 'checks/tls-baseline-2026.lua',
+    impact: 'Leaf lifetime exceeds 100 days, serving as an early-readiness advisory for CA/B Forum Ballot SC-081v3 reductions (100d in 2027, 47d in 2029).',
+    refs: [REF_CAB_BR, REF_CHROME_RP]
+  },
+  firmware_code_signing_weak_key: {
+    source_path: 'checks/firmware-workload.lua',
+    impact: 'Code-signing certificate or long-lived firmware/root trust anchor uses key strength below CNSA/code-signing 3072-bit RSA / P-384 targets.',
+    refs: [REF_NIST_193, REF_NSA_PQC_ART, REF_CAB_BR]
+  },
+  workload_identity_policy_violation: {
+    source_path: 'checks/firmware-workload.lua',
+    impact: 'SPIFFE/mTLS workload certificate carries wildcard DNS SANs or > 30 day lifetime violating ephemeral X509-SVID hygiene.',
+    refs: [REF_SPIFFE, REF_NIST_57]
+  },
+  check_timed_out: {
+    source_path: 'src/engine.rs',
+    impact: 'An exhaustive check reached its configured per-check timeout budget and stopped cleanly so subsequent checks could still execute.',
+    refs: [REF_RFC5280]
+  }
+};
+
+function buildFindingVendorMarkdown(idx) {
+  const r = LAST_REPORT || {};
+  const summary = r.finding_summary || [];
+  const item = summary[idx];
+  if (!item) return '';
+
+  const guide = RULE_GUIDANCE[item.code] || {};
+  const sevUpper = String(item.severity || 'unknown').toUpperCase();
+  const totalCerts = ((r.metrics || {}).certificates || {}).total || (r.certificates || []).length || 0;
+  const affectedCerts = (r.certificates || []).filter(c =>
+    (c.findings || []).some(f => f.code === item.code)
+  );
+  const meta = LOADED_PRESET_ID ? BUNDLE_CATALOG[LOADED_PRESET_ID] : null;
+  const sourceLabel = meta ? (BUNDLE_LABELS[LOADED_PRESET_ID] || LOADED_PRESET_ID) : (r.source || 'Submitted certificate bundle');
+  const lines = [];
+
+  lines.push('# Security Finding Report: `' + item.code + '` ([' + sevUpper + '])');
+  lines.push('');
+  lines.push('- **Finding Code:** `' + item.code + '`');
+  lines.push('- **Severity:** `' + sevUpper + '`');
+  lines.push('- **Impact Summary:** ' + item.occurrence_count + ' occurrence(s) across ' + item.affected_certificate_count + ' of ' + totalCerts + ' scanned certificate(s)');
+  lines.push('- **Generated At (UTC):** ' + (r.generated_at || new Date().toISOString()));
+  lines.push('');
+  lines.push('## 1. Detailed Security Explanation');
+  lines.push('');
+  lines.push('- **Observed Issue:** ' + item.message);
+  if (item.classification_basis) {
+    lines.push('- **Classification Basis:** ' + item.classification_basis);
+  }
+  if (guide.impact) {
+    lines.push('- **Security Impact & Risk:** ' + guide.impact);
+  }
+  lines.push('');
+  lines.push('## 2. Scan Context & Artifact References');
+  lines.push('');
+  lines.push('- **Target / Corpus:** ' + sourceLabel + (LOADED_PRESET_ID ? ' (`' + LOADED_PRESET_ID + '`)' : ''));
+  if (meta && meta.source_url) {
+    lines.push('- **Upstream Bundle Source:** ' + meta.source_url);
+  }
+  if (meta && meta.sha256) {
+    lines.push('- **Bundle PEM SHA-256:** `' + meta.sha256 + '` (manifest UTC date: `' + (meta.generated_at_utc || 'n/a') + '`)');
+  }
+  if (LAST_SHARE_URL) {
+    lines.push('- **Interactive Live Scan Link:** [Open this exact scan on cert-check Web UI](' + LAST_SHARE_URL + ')');
+  }
+  if (LOADED_PRESET_ID) {
+    const pagesReportUrl = LOADED_PRESET_ID === 'rds-global'
+      ? (PAGES_URL + 'rds-global-report.html')
+      : (PAGES_URL + LOADED_PRESET_ID + '/report.html');
+    lines.push('- **Published Corpus Report Archive:** [' + LOADED_PRESET_ID + ' HTML Report](' + pagesReportUrl + ')');
+  }
+  lines.push('- **Rule Implementation Source:** [cert-check `' + (guide.source_path || 'src/engine.rs') + '`](' + REPO_URL + '/blob/main/' + (guide.source_path || 'src/engine.rs') + ')');
+  lines.push('- **Scanner Repository & Multi-Corpus Dashboard:** [' + REPO_URL + '](' + REPO_URL + ') | [Published Sample Reports](' + PAGES_URL + ')');
+  lines.push('');
+
+  const evSet = new Set(item.evidence || []);
+  for (const cert of affectedCerts) {
+    for (const f of (cert.findings || [])) {
+      if (f.code === item.code) {
+        for (const e of (f.evidence || [])) evSet.add(e);
+      }
+    }
+  }
+  if (evSet.size > 0) {
+    lines.push('## 3. Captured Technical Evidence');
+    lines.push('');
+    for (const e of evSet) {
+      lines.push('- ' + e);
+    }
+    lines.push('');
+  }
+
+  lines.push('## 4. Affected Certificate Artifacts (' + affectedCerts.length + ' affected)');
+  lines.push('');
+  const maxShow = 50;
+  const shown = affectedCerts.slice(0, maxShow);
+  shown.forEach((cert, cIdx) => {
+    const matching = (cert.findings || []).filter(f => f.code === item.code);
+    lines.push('### Artifact ' + (cIdx + 1) + ': `' + (cert.subject || cert.label || cert.fingerprint_sha256) + '`');
+    lines.push('- **Subject:** `' + cert.subject + '`');
+    lines.push('- **Issuer:** `' + cert.issuer + '`');
+    lines.push('- **Certificate SHA-256:** `' + cert.fingerprint_sha256 + '`');
+    lines.push('- **SPKI SHA-256:** `' + cert.spki_fingerprint_sha256 + '`');
+    lines.push('- **Serial Number:** `' + (cert.serial_number || 'n/a') + '` | **CA Flag:** `' + String(Boolean(cert.is_ca)) + '` | **Chain Status:** `' + cert.chain_status + '`');
+    lines.push('- **Validity Window:** `' + cert.not_before + '` to `' + cert.not_after + '`');
+    lines.push('- **Key & Signature:** `' + cert.key_algorithm_name + '` (`' + cert.key_size_bits + '` bits' + (cert.rsa_exponent ? ', e=' + cert.rsa_exponent : '') + ') | `' + cert.signature_algorithm_name + '` (`' + cert.signature_algorithm + '`)');
+    if (cert.san_dns_names && cert.san_dns_names.length > 0) {
+      const sans = cert.san_dns_names.slice(0, 10).join(', ') + (cert.san_dns_names.length > 10 ? ' (+' + (cert.san_dns_names.length - 10) + ' more)' : '');
+      lines.push('- **DNS SANs:** `' + sans + '`');
+    }
+    if (cert.key_usage && cert.key_usage.length > 0) {
+      lines.push('- **Key Usage:** `' + cert.key_usage.join(', ') + '`');
+    }
+    if (cert.path_len_constraint !== null && cert.path_len_constraint !== undefined) {
+      lines.push('- **PathLenConstraint:** `' + cert.path_len_constraint + '`');
+    }
+    for (const mf of matching) {
+      lines.push('- **Specific Finding:** ' + mf.message);
+    }
+    lines.push('');
+  });
+  if (affectedCerts.length > maxShow) {
+    lines.push('- *Showing first ' + maxShow + ' of ' + affectedCerts.length + ' affected artifacts; download the full JSON report for all ' + affectedCerts.length + ' records.*');
+    lines.push('');
+  }
+
+  lines.push('## 5. Recommended Vendor Remediation & Verification');
+  lines.push('');
+  lines.push('- **Primary Action:** ' + item.remediation);
+  lines.push('- **Verification Steps:** Replace or update the listed SHA-256 / SPKI artifacts, remove affected roots/intermediates from active trust bundles if compromised or distrusted, and re-verify against `cert-check` using the CLI command below or live Web UI.');
+  if (LOADED_PRESET_ID) {
+    const cliTarget = LOADED_PRESET_ID === 'rds-global'
+      ? 'samples/rds-global-bundle.pem'
+      : ('samples/' + LOADED_PRESET_ID + '/normalized.pem');
+    lines.push('');
+    lines.push('```bash');
+    lines.push('git clone ' + REPO_URL + '.git && cd cert-check');
+    lines.push('cargo run -- --db verify.sqlite ingest ' + cliTarget);
+    lines.push('cargo run -- --db verify.sqlite scan --blocklist policies/distrusted-cas.txt --lua-check checks/deep-posture.lua');
+    lines.push('```');
+  }
+  lines.push('');
+
+  const refs = (guide.refs && guide.refs.length > 0) ? guide.refs : [REF_RFC5280, REF_NIST_57];
+  lines.push('## 6. External Trusted Standards & Advisories');
+  lines.push('');
+  for (const [title, url] of refs) {
+    lines.push('- [' + title + '](' + url + ')');
+  }
+  lines.push('- [cert-check Security Model & Threat Controls](' + REPO_URL + '/blob/main/docs/SECURITY.md)');
+
+  return lines.join('\n');
+}
+
+function toggleFindingPreview(idx, btn) {
+  const drawer = document.getElementById('finding-preview-' + idx);
+  if (!drawer) return;
+  const willOpen = drawer.hidden;
+  drawer.hidden = !willOpen;
+  if (willOpen) {
+    const md = buildFindingVendorMarkdown(idx);
+    document.getElementById('finding-preview-rendered-' + idx).innerHTML = renderMarkdownHtml(md);
+    document.getElementById('finding-preview-raw-' + idx).textContent = md;
+    if (btn) btn.textContent = 'Hide Preview';
+  } else if (btn) {
+    btn.textContent = 'Preview Markdown Report';
+  }
+}
+
+function toggleFindingRaw(idx, btn) {
+  const rendered = document.getElementById('finding-preview-rendered-' + idx);
+  const raw = document.getElementById('finding-preview-raw-' + idx);
+  if (!rendered || !raw) return;
+  const showRaw = raw.hidden;
+  raw.hidden = !showRaw;
+  rendered.hidden = showRaw;
+  if (btn) btn.textContent = showRaw ? 'Show Rendered Preview' : 'Show Raw Markdown';
+}
+
+async function copyFindingMarkdown(idx, btn) {
+  const md = buildFindingVendorMarkdown(idx);
+  await copyTextWithFeedback(md, btn);
+}
+
+function downloadFindingMarkdown(idx) {
+  const summary = (LAST_REPORT && LAST_REPORT.finding_summary) || [];
+  const item = summary[idx];
+  if (!item) return;
+  const md = buildFindingVendorMarkdown(idx);
+  const safeCode = String(item.code || 'finding').replace(/[^a-zA-Z0-9_-]+/g, '-');
+  const blob = new Blob([md], {type: 'text/markdown;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'cert-check-finding-' + safeCode + '.md';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 async function copyTextWithFeedback(text, btn) {
@@ -626,6 +1397,16 @@ function downloadJson() {
       const bits = params.get('min_rsa_bits');
       if (bits === '2048' || bits === '3072' || bits === '4096') {
         document.getElementById('min-rsa').value = bits;
+      }
+    }
+    if (params.has('exhaustive_ec')) {
+      const ex = params.get('exhaustive_ec');
+      document.getElementById('opt-exhaustive-ec').checked = (ex === '1' || ex === 'true');
+    }
+    if (params.has('timeout')) {
+      const t = Number(params.get('timeout'));
+      if (Number.isFinite(t) && t >= 1 && t <= 300) {
+        document.getElementById('check-timeout').value = String(Math.floor(t));
       }
     }
     const select = document.getElementById('bundle-preset');

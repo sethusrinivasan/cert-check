@@ -40,27 +40,61 @@ const SMALL_PRIMES: &[u64] = &[
 /// Run per-certificate cryptographic weakness checks on a parsed X.509 certificate.
 pub fn audit_certificate_key(cert: &X509Certificate<'_>) -> Vec<Finding> {
     let mut findings = Vec::new();
-    let Ok(parsed_key) = cert.public_key().parsed() else {
+    let spki = cert.public_key();
+    let alg_oid = spki.algorithm.algorithm.to_id_string();
+    let Ok(parsed_key) = spki.parsed() else {
+        if alg_oid == "1.3.101.112" {
+            audit_ed25519_key(spki.subject_public_key.data.as_ref(), &mut findings);
+        }
         return findings;
     };
 
     match parsed_key {
         PublicKey::EC(ec) => {
-            if let Some(curve_oid) = cert
-                .public_key()
-                .algorithm
-                .parameters
-                .as_ref()
-                .and_then(|p| p.as_oid().ok())
-                .map(|o| o.to_id_string())
-            {
-                audit_ec_public_key(&curve_oid, ec.data(), &mut findings);
+            if let Some(params) = spki.algorithm.parameters.as_ref() {
+                match params.as_oid() {
+                    Ok(curve_oid) => {
+                        let oid_str = curve_oid.to_id_string();
+                        if is_deprecated_or_weak_curve_oid(&oid_str) {
+                            findings.push(crypto_finding(
+                                "high",
+                                "nonstandard_ec_curve",
+                                format!("Elliptic-curve certificate uses a weak or non-standard named curve ({oid_str})."),
+                                "Reissue with NIST P-256, P-384, or Ed25519.",
+                                "Deprecated or undersized curves violate RFC 5480 / NIST SP 800-57 / CA/B Forum profiles.",
+                            ));
+                        } else {
+                            audit_ec_public_key(&oid_str, ec.data(), &mut findings);
+                        }
+                    }
+                    Err(_) => {
+                        findings.push(crypto_finding(
+                            "high",
+                            "nonstandard_ec_curve",
+                            "Elliptic-curve certificate specifies explicit curve domain parameters instead of a named curve OID.".into(),
+                            "Reissue using a named curve OID (P-256, P-384, or P-521).",
+                            "RFC 5480 section 2.1.1 prohibits explicit EC parameters in PKIX certificates.",
+                        ));
+                    }
+                }
+            } else {
+                findings.push(crypto_finding(
+                    "high",
+                    "nonstandard_ec_curve",
+                    "Elliptic-curve SubjectPublicKeyInfo omits required curve OID parameters.".into(),
+                    "Reissue using a named curve OID (RFC 5480).",
+                    "RFC 5480 requires explicit namedCurve OID in EC SubjectPublicKeyInfo.",
+                ));
             }
         }
         PublicKey::RSA(rsa) => {
             audit_rsa_public_key(&rsa, &mut findings);
         }
-        _ => {}
+        _ => {
+            if alg_oid == "1.3.101.112" {
+                audit_ed25519_key(spki.subject_public_key.data.as_ref(), &mut findings);
+            }
+        }
     }
 
     findings
@@ -82,6 +116,8 @@ pub fn audit_inventory_anomalies(items: &[(i64, Vec<u8>)]) -> HashMap<i64, Vec<F
     let mut spki_subjects: SpkiSubjectMap = HashMap::new();
     // 2. (issuer_raw, ecdsa_r_bytes) -> Vec<(cert_id, tbs_sha256)>
     let mut ecdsa_nonces: EcdsaNonceMap = HashMap::new();
+    // 3. Unique RSA moduli -> Vec<cert_id> for cross-inventory batch GCD
+    let mut rsa_moduli_map: HashMap<Vec<u8>, Vec<i64>> = HashMap::new();
 
     for (id, der) in items {
         let Ok((rem, cert)) = parse_x509_certificate(der) else {
@@ -97,6 +133,13 @@ pub fn audit_inventory_anomalies(items: &[(i64, Vec<u8>)]) -> HashMap<i64, Vec<F
             .or_default()
             .push(*id);
 
+        if let Ok(PublicKey::RSA(rsa)) = cert.public_key().parsed() {
+            let trimmed = trim_leading_zeros(rsa.modulus);
+            if trimmed.len() >= 32 {
+                rsa_moduli_map.entry(trimmed.to_vec()).or_default().push(*id);
+            }
+        }
+
         if is_ecdsa_sig_oid(&cert.signature_algorithm.algorithm.to_id_string()) {
             if let Some(r_bytes) = extract_ecdsa_r(cert.signature_value.data.as_ref()) {
                 use sha2::{Digest, Sha256};
@@ -105,6 +148,26 @@ pub fn audit_inventory_anomalies(items: &[(i64, Vec<u8>)]) -> HashMap<i64, Vec<F
                     .entry((cert.issuer().as_raw().to_vec(), r_bytes))
                     .or_default()
                     .push((*id, tbs_hash));
+            }
+        }
+    }
+
+    if rsa_moduli_map.len() > 1 {
+        for vulnerable_mod in find_shared_rsa_prime_moduli(rsa_moduli_map.keys()) {
+            if let Some(ids) = rsa_moduli_map.get(&vulnerable_mod) {
+                for &id in ids {
+                    findings_by_id.entry(id).or_default().push(Finding {
+                        severity: "critical".into(),
+                        code: "shared_rsa_prime_factor".into(),
+                        message: "RSA modulus shares a non-trivial prime factor gcd(N1, N2) > 1 with another distinct RSA key in the inventory.".into(),
+                        remediation: "Immediately revoke and replace every affected RSA certificate and inspect the CSPRNG entropy source used during key generation.".into(),
+                        classification_basis: "Critical because sharing a single prime factor between two distinct RSA moduli trivially factors both moduli via Euclidean GCD.".into(),
+                        evidence: vec![
+                            "Cross-inventory RSA batch GCD check (Heninger/Lenstra shared-prime analysis)".into(),
+                            "NIST SP 800-56B Rev. 2 RSA key independence requirement".into(),
+                        ],
+                    });
+                }
             }
         }
     }
@@ -205,6 +268,26 @@ fn audit_rsa_public_key(
         ));
     }
 
+    if mod_bytes.len() >= 64 && matches_roca_fingerprint(mod_bytes) {
+        findings.push(crypto_finding(
+            "critical",
+            "roca_vulnerable_rsa_key",
+            "RSA modulus matches the Infineon ROCA (CVE-2017-15361) structured prime fingerprint.".into(),
+            "Immediately revoke and replace this RSA keypair and update affected TPM/smartcard/HSM firmware.",
+            "Critical because ROCA primes enable practical Coppersmith factorization of the RSA modulus from public key bytes alone.",
+        ));
+    }
+
+    if mod_bytes.len() >= 32 && is_fermat_close_prime_modulus(mod_bytes) {
+        findings.push(crypto_finding(
+            "critical",
+            "fermat_factorizable_rsa_key",
+            "RSA modulus primes p and q lie within Fermat close-prime proximity of sqrt(N).".into(),
+            "Immediately revoke and reissue the RSA keypair using an approved prime generator.",
+            "Critical because primes too close together violate NIST SP 800-56B separation bounds and factor near-instantly via Fermat's method.",
+        ));
+    }
+
     if let Ok(exp) = rsa.try_exponent() {
         if exp < 3 || exp % 2 == 0 {
             findings.push(crypto_finding(
@@ -240,6 +323,10 @@ fn small_prime_factor(big_endian: &[u8]) -> Option<u64> {
 }
 
 fn audit_ec_public_key(curve_oid: &str, raw_point: &[u8], findings: &mut Vec<Finding>) {
+    if curve_oid == "1.3.132.0.35" {
+        audit_p521_public_key(raw_point, findings);
+        return;
+    }
     let curve = match curve_oid {
         "1.2.840.10045.3.1.7" => Curve::P256,
         "1.3.132.0.34" => Curve::P384,
@@ -649,6 +736,192 @@ fn lookup_small_ec_scalar(curve: Curve, uncompressed_point: &[u8]) -> Option<u32
     table.get(uncompressed_point).copied()
 }
 
+/// Outcome of an exhaustive EC small-scalar sweep across `start_d..=max_d`.
+#[derive(Debug, Clone, Default)]
+pub struct ScalarSweepResult {
+    pub matches: HashMap<i64, Vec<Finding>>,
+    pub last_checked_d: u32,
+    pub timed_out: bool,
+    pub p256_targets: usize,
+    pub p384_targets: usize,
+}
+
+/// Exhaustively check NIST P-256 and P-384 certificates in `items` for recoverable small private
+/// scalars `Q = +/- d * G` across `start_d..=max_d`, halting cleanly if `time_budget_ms` expires.
+pub fn sweep_ec_small_scalars_range(
+    items: &[(i64, Vec<u8>)],
+    start_d: u32,
+    max_d: u32,
+    time_budget_ms: Option<u64>,
+) -> ScalarSweepResult {
+    let mut result = ScalarSweepResult::default();
+    let start_d = start_d.max(1);
+    if max_d < start_d {
+        return result;
+    }
+
+    type PointTargetMap = HashMap<Vec<u8>, Vec<(i64, Vec<u8>)>>;
+    let mut p256_targets: PointTargetMap = HashMap::new();
+    let mut p384_targets: PointTargetMap = HashMap::new();
+
+    for (id, der) in items {
+        let Ok((rem, cert)) = parse_x509_certificate(der) else {
+            continue;
+        };
+        if !rem.is_empty() {
+            continue;
+        }
+        let Ok(PublicKey::EC(ec)) = cert.public_key().parsed() else {
+            continue;
+        };
+        let Some(curve_oid) = cert
+            .public_key()
+            .algorithm
+            .parameters
+            .as_ref()
+            .and_then(|p| p.as_oid().ok())
+            .map(|o| o.to_id_string())
+        else {
+            continue;
+        };
+        let raw_point = ec.data();
+        match curve_oid.as_str() {
+            "1.2.840.10045.3.1.7" if raw_point.len() == 65 && raw_point[0] == 0x04 => {
+                p256_targets
+                    .entry(raw_point[1..33].to_vec())
+                    .or_default()
+                    .push((*id, raw_point.to_vec()));
+            }
+            "1.3.132.0.34" if raw_point.len() == 97 && raw_point[0] == 0x04 => {
+                p384_targets
+                    .entry(raw_point[1..49].to_vec())
+                    .or_default()
+                    .push((*id, raw_point.to_vec()));
+            }
+            _ => {}
+        }
+    }
+
+    result.p256_targets = p256_targets.values().map(Vec::len).sum();
+    result.p384_targets = p384_targets.values().map(Vec::len).sum();
+    if result.p256_targets == 0 && result.p384_targets == 0 {
+        result.last_checked_d = max_d;
+        return result;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    let started = std::time::Instant::now();
+    let deadline_exceeded = || -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(limit_ms) = time_budget_ms {
+            return started.elapsed().as_millis() >= u128::from(limit_ms);
+        }
+        let _ = time_budget_ms;
+        false
+    };
+
+    if deadline_exceeded() {
+        result.timed_out = true;
+        result.last_checked_d = start_d.saturating_sub(1);
+        return result;
+    }
+
+    let mut per_curve_last: Vec<u32> = Vec::new();
+    for (curve, targets) in [(Curve::P256, &p256_targets), (Curve::P384, &p384_targets)] {
+        if targets.is_empty() {
+            continue;
+        }
+        let params = curve.params();
+        let p = &params.p;
+        let mut cur = scalar_mult_base_jacobian(&params, start_d);
+        let mut d = start_d;
+        let mut curve_last = start_d.saturating_sub(1);
+        const BATCH: usize = 256;
+
+        while d <= max_d {
+            if deadline_exceeded() {
+                result.timed_out = true;
+                break;
+            }
+            let count = ((max_d - d) as usize + 1).min(BATCH);
+            let mut batch_pts = Vec::with_capacity(count);
+            for offset in 0..count {
+                if offset > 0 {
+                    cur = cur.add_affine(params.gx, params.gy, p);
+                }
+                batch_pts.push((d + offset as u32, cur));
+            }
+            // Montgomery batch inversion computes 1/(Z_i) for all 256 points using ONE `inv_mod`.
+            let mut prefix = Vec::with_capacity(count);
+            let mut acc = U384::ONE;
+            for (_, pt) in &batch_pts {
+                prefix.push(acc);
+                acc = mul_mod(acc, pt.z, p);
+            }
+            let mut inv_all = inv_mod(acc, p);
+            for idx in (0..count).rev() {
+                let (scalar_d, pt) = batch_pts[idx];
+                let z_inv = mul_mod(inv_all, prefix[idx], p);
+                inv_all = mul_mod(inv_all, pt.z, p);
+                let z_inv2 = mul_mod(z_inv, z_inv, p);
+                let ax = mul_mod(pt.x, z_inv2, p).to_be_vec(params.coord_bytes);
+                if let Some(cert_matches) = targets.get(&ax) {
+                    let z_inv3 = mul_mod(z_inv2, z_inv, p);
+                    let ay = mul_mod(pt.y, z_inv3, p);
+                    let neg_ay = sub_mod(*p, ay, p);
+                    let ay_bytes = ay.to_be_vec(params.coord_bytes);
+                    let neg_bytes = neg_ay.to_be_vec(params.coord_bytes);
+                    for (cert_id, full_point) in cert_matches {
+                        let y_slice = &full_point[1 + params.coord_bytes..];
+                        if y_slice == ay_bytes.as_slice() || y_slice == neg_bytes.as_slice() {
+                            let sign = if y_slice == ay_bytes.as_slice() { "" } else { "-" };
+                            result.matches.entry(*cert_id).or_default().push(crypto_finding(
+                                "critical",
+                                "low_entropy_ec_key",
+                                format!(
+                                    "EC {} public key matches a trivially recoverable small private scalar (d = {sign}{scalar_d}) discovered via exhaustive scalar sweep.",
+                                    curve.name()
+                                ),
+                                "Immediately revoke and distrust this certificate and any issued children; private key is trivially recoverable.",
+                                "Critical because the private scalar falls within the brute-forceable small-scalar range (CVE-2026-111943 / eMudhra P-384 failure class).",
+                            ));
+                        }
+                    }
+                }
+            }
+            let checked_end = d + count as u32 - 1;
+            curve_last = checked_end;
+            if checked_end == max_d {
+                break;
+            }
+            cur = cur.add_affine(params.gx, params.gy, p);
+            d = checked_end + 1;
+        }
+        per_curve_last.push(curve_last);
+        if result.timed_out {
+            break;
+        }
+    }
+
+    result.last_checked_d = per_curve_last.into_iter().min().unwrap_or(max_d);
+    result
+}
+
+fn scalar_mult_base_jacobian(params: &CurveParams, d: u32) -> JacobianPoint {
+    let mut acc = JacobianPoint {
+        x: U384::ONE,
+        y: U384::ONE,
+        z: U384::ZERO,
+    };
+    for bit in (0..32).rev() {
+        acc = acc.double(&params.p);
+        if ((d >> bit) & 1) == 1 {
+            acc = acc.add_affine(params.gx, params.gy, &params.p);
+        }
+    }
+    acc
+}
+
 /// Compute uncompressed SEC1 point `0x04 || X || Y` for `d * G` on `curve` (for testing/validation).
 pub fn scalar_mult_base_uncompressed(curve_oid: &str, d: u32) -> Option<Vec<u8>> {
     let curve = match curve_oid {
@@ -661,17 +934,7 @@ pub fn scalar_mult_base_uncompressed(curve_oid: &str, d: u32) -> Option<Vec<u8>>
     if d == 0 {
         return None;
     }
-    let mut acc = JacobianPoint {
-        x: U384::ONE,
-        y: U384::ONE,
-        z: U384::ZERO,
-    };
-    for bit in (0..32).rev() {
-        acc = acc.double(p);
-        if ((d >> bit) & 1) == 1 {
-            acc = acc.add_affine(params.gx, params.gy, p);
-        }
-    }
+    let acc = scalar_mult_base_jacobian(&params, d);
     let z_inv = inv_mod(acc.z, p);
     let z_inv2 = mul_mod(z_inv, z_inv, p);
     let z_inv3 = mul_mod(z_inv2, z_inv, p);
@@ -715,5 +978,696 @@ fn p384_params() -> CurveParams {
             "3617de4a96262c6f5d9e98bf9292dc29f8f41dbd289a147ce9da3113b5f0b8c00a60b1ce1d7e819d7a431d7c90ea0e5f",
         ),
         coord_bytes: 48,
+    }
+}
+
+fn trim_leading_zeros(bytes: &[u8]) -> &[u8] {
+    match bytes.iter().position(|&b| b != 0) {
+        Some(idx) => &bytes[idx..],
+        None => &[],
+    }
+}
+
+fn is_deprecated_or_weak_curve_oid(oid: &str) -> bool {
+    matches!(
+        oid,
+        "1.2.840.10045.3.1.1" // prime192v1 / P-192
+            | "1.2.840.10045.3.1.2" // prime192v2
+            | "1.2.840.10045.3.1.3" // prime192v3
+            | "1.2.840.10045.3.1.4" // prime239v1 (non-NIST)
+            | "1.3.132.0.8" // secp160r1
+            | "1.3.132.0.30" // secp160r2
+            | "1.3.132.0.31" // secp192k1
+            | "1.3.132.0.32" // secp224k1
+            | "1.3.132.0.6" // secp112r1
+            | "1.3.132.0.7" // secp112r2
+            | "1.3.132.0.28" // secp128r1
+            | "1.3.132.0.29" // secp128r2
+    )
+}
+
+fn audit_ed25519_key(raw: &[u8], findings: &mut Vec<Finding>) {
+    // Low-order torsion points on Curve25519/Ed25519 in compressed 32-byte LE format.
+    const SMALL_ORDER_ED25519: &[[u8; 32]] = &[
+        [0u8; 32],
+        [
+            0x01, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0,
+        ],
+        [
+            0xec, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+            0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+            0xff, 0xff, 0xff, 0x7f,
+        ],
+        [
+            0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0x80,
+        ],
+        [
+            0x01, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0x80,
+        ],
+        [
+            0xec, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+            0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+            0xff, 0xff, 0xff, 0xff,
+        ],
+    ];
+    if raw.len() != 32 || SMALL_ORDER_ED25519.iter().any(|bad| bad.as_slice() == raw) {
+        findings.push(crypto_finding(
+            "critical",
+            "invalid_ec_public_key",
+            "Ed25519 public key has invalid length or represents a low-order torsion point.".into(),
+            "Reissue with a valid prime-order Ed25519 public key.",
+            "Low-order or malformed Ed25519 keys fail cofactor validation and accept forged signatures.",
+        ));
+    }
+}
+
+fn audit_p521_public_key(raw_point: &[u8], findings: &mut Vec<Finding>) {
+    const P521_COORD_BYTES: usize = 66;
+    if raw_point.len() != 1 + 2 * P521_COORD_BYTES || raw_point[0] != 0x04 {
+        if raw_point.is_empty() || (raw_point[0] != 0x02 && raw_point[0] != 0x03) {
+            findings.push(crypto_finding(
+                "critical",
+                "invalid_ec_public_key",
+                "P-521 EC public key point encoding is malformed.".into(),
+                "Reissue with a valid SEC1 uncompressed P-521 point.",
+                "Malformed P-521 EC SubjectPublicKeyInfo violates RFC 5480 / SEC1 point validation.",
+            ));
+        }
+        return;
+    }
+    let p_p521 = BigNat::from_be_slice(
+        &hex::decode("01ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")
+            .expect("valid P-521 prime"),
+    );
+    let b_p521 = BigNat::from_be_slice(
+        &hex::decode("0051953eb9618e1c9a1f929a21a0b68540eea2da725b99b315f3b8b489918ef109e156193951ec7e937b1652c0bd3bb1bf073573df883d2c34f1ef451fd46b503f00")
+            .expect("valid P-521 b"),
+    );
+    let x = BigNat::from_be_slice(&raw_point[1..1 + P521_COORD_BYTES]);
+    let y = BigNat::from_be_slice(&raw_point[1 + P521_COORD_BYTES..]);
+    if x.cmp(&p_p521) != std::cmp::Ordering::Less
+        || y.cmp(&p_p521) != std::cmp::Ordering::Less
+        || (x.is_zero() && y.is_zero())
+    {
+        findings.push(crypto_finding(
+            "critical",
+            "invalid_ec_public_key",
+            "P-521 EC public key coordinates are out of field range or represent the point at infinity.".into(),
+            "Reissue the certificate with a valid P-521 keypair.",
+            "Out-of-range or identity EC points violate NIST SP 800-56A public-key validation.",
+        ));
+        return;
+    }
+    // Check y^2 == x^3 - 3x + b (mod p)
+    let lhs = y.mul(&y).rem(&p_p521);
+    let x2 = x.mul(&x).rem(&p_p521);
+    let x3 = x2.mul(&x).rem(&p_p521);
+    let three_x = x.mul(&BigNat::from_u64(3)).rem(&p_p521);
+    let rhs = x3
+        .add(&p_p521)
+        .sub(&three_x)
+        .add(&b_p521)
+        .rem(&p_p521);
+    if lhs != rhs {
+        findings.push(crypto_finding(
+            "critical",
+            "invalid_ec_public_key",
+            "EC public key point does not lie on curve P-521 (invalid-curve point).".into(),
+            "Revoke and reissue immediately with a validated P-521 keypair.",
+            "Invalid-curve EC points violate NIST SP 800-56A / RFC 5480.",
+        ));
+    }
+}
+
+/// Pure-Rust Nemec et al. (ACM CCS 2017) ROCA (`CVE-2017-15361`) primorial subgroup check.
+/// For ROCA RSA moduli N = p * q where p, q = k*M + 65537^a (mod M), N mod r_i belongs to <65537> mod r_i
+/// for all primes r_i | M. Testing the 38 odd primorial primes <= 167 yields < 5e-14 false-positive rate.
+pub fn matches_roca_fingerprint(mod_bytes: &[u8]) -> bool {
+    const ROCA_PRIMES: [u16; 38] = [
+        3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89,
+        97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167,
+    ];
+    static TABLES: OnceLock<Vec<(u16, [bool; 167])>> = OnceLock::new();
+    let tables = TABLES.get_or_init(|| {
+        // Order most-filtering primes first (`11`, `13`, `17` reject fast on random keys).
+        let mut ordered = ROCA_PRIMES.to_vec();
+        ordered.sort_by_key(|&p| std::cmp::Reverse(p));
+        ordered
+            .into_iter()
+            .filter_map(|p| {
+                let g = (65537u32 % u32::from(p)) as u16;
+                if g == 0 {
+                    return None;
+                }
+                let mut allowed = [false; 167];
+                let mut cur = 1u16 % p;
+                for _ in 0..p {
+                    if allowed[cur as usize] {
+                        break;
+                    }
+                    allowed[cur as usize] = true;
+                    cur = ((u32::from(cur) * u32::from(g)) % u32::from(p)) as u16;
+                }
+                Some((p, allowed))
+            })
+            .collect()
+    });
+
+    // Reject even moduli immediately.
+    if mod_bytes.last().copied().unwrap_or(0) & 1 == 0 {
+        return false;
+    }
+    for (p, allowed) in tables {
+        let p_u64 = u64::from(*p);
+        let mut rem = 0u64;
+        for &byte in mod_bytes {
+            rem = ((rem << 8) | u64::from(byte)) % p_u64;
+        }
+        if !allowed[rem as usize] {
+            return false;
+        }
+    }
+    true
+}
+
+/// Detect RSA moduli whose prime factors `p` and `q` lie dangerously close to `sqrt(N)` (`<= 8` Fermat steps).
+fn is_fermat_close_prime_modulus(mod_bytes: &[u8]) -> bool {
+    if mod_bytes.last().copied().unwrap_or(0) & 1 == 0 {
+        return false;
+    }
+    let n = BigNat::from_be_slice(mod_bytes);
+    let root = n.isqrt_fast();
+    let root_sq = root.mul(&root);
+    if root_sq == n {
+        return true;
+    }
+    // Advance iteratively: (a+1)^2 - N = (a^2 - N) + 2a + 1 using cheap additions only.
+    let one = BigNat::from_u64(1);
+    let mut a = root.add(&one);
+    let mut diff = root_sq.add(&root).add(&root).add(&one).sub(&n);
+    for _ in 0..8 {
+        if diff.is_perfect_square_fast() {
+            return true;
+        }
+        diff = diff.add(&a).add(&a).add(&one);
+        a = a.add(&one);
+    }
+    false
+}
+
+/// Find all RSA moduli (stripped big-endian bytes) sharing a prime factor `gcd(N_i, N_j) > 1`
+/// across distinct moduli in the inventory using Bernstein's product-tree / remainder-tree batch GCD.
+fn find_shared_rsa_prime_moduli<'a>(moduli: impl Iterator<Item = &'a Vec<u8>>) -> HashSet<Vec<u8>> {
+    let entries: Vec<(Vec<u8>, BigNat)> = moduli
+        .map(|bytes| (bytes.clone(), BigNat::from_be_slice(bytes)))
+        .filter(|(_, bn)| !bn.is_zero() && !bn.is_one() && bn.is_odd())
+        .collect();
+    if entries.len() < 2 {
+        return HashSet::new();
+    }
+    // On edge WASM Workers (10 ms free-tier CPU cap), large multi-hundred-key product trees exceed
+    // the edge CPU budget; native CLI, `serve`, and `mcp` run batch GCD across full inventories.
+    if cfg!(target_arch = "wasm32") && entries.len() > 24 {
+        return HashSet::new();
+    }
+    let mut vulnerable = HashSet::new();
+    for chunk in entries.chunks(256) {
+        if chunk.len() < 2 {
+            continue;
+        }
+        let nums: Vec<BigNat> = chunk.iter().map(|(_, bn)| bn.clone()).collect();
+        let remainders = batch_gcd_remainders(&nums);
+        for ((orig_bytes, n), rem) in chunk.iter().zip(remainders.into_iter()) {
+            let quot = rem.div_rem(n).0;
+            let g = quot.gcd(n);
+            if !g.is_one() && g != *n {
+                vulnerable.insert(orig_bytes.clone());
+            }
+        }
+    }
+    vulnerable
+}
+
+fn batch_gcd_remainders(nums: &[BigNat]) -> Vec<BigNat> {
+    let mut tree: Vec<Vec<BigNat>> = vec![nums.to_vec()];
+    while tree.last().unwrap().len() > 1 {
+        let prev = tree.last().unwrap();
+        let mut next = Vec::with_capacity(prev.len().div_ceil(2));
+        for pair in prev.chunks(2) {
+            if pair.len() == 2 {
+                next.push(pair[0].mul(&pair[1]));
+            } else {
+                next.push(pair[0].clone());
+            }
+        }
+        tree.push(next);
+    }
+    let mut rems = tree.pop().unwrap();
+    for level in tree.into_iter().rev() {
+        let mut next_rems = Vec::with_capacity(level.len());
+        for (idx, item) in level.iter().enumerate() {
+            let parent_rem = &rems[idx / 2];
+            let sq = item.mul(item);
+            next_rems.push(parent_rem.rem(&sq));
+        }
+        rems = next_rems;
+    }
+    rems
+}
+
+/// Arbitrary-width unsigned integer helper (`u32` limbs, little-endian).
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct BigNat {
+    limbs: Vec<u32>,
+}
+
+impl BigNat {
+    fn from_u64(v: u64) -> Self {
+        let mut limbs = Vec::new();
+        let lo = v as u32;
+        let hi = (v >> 32) as u32;
+        if hi != 0 {
+            limbs.push(lo);
+            limbs.push(hi);
+        } else if lo != 0 {
+            limbs.push(lo);
+        }
+        Self { limbs }
+    }
+
+    fn from_be_slice(bytes: &[u8]) -> Self {
+        let trimmed = trim_leading_zeros(bytes);
+        if trimmed.is_empty() {
+            return Self { limbs: Vec::new() };
+        }
+        let mut limbs = Vec::with_capacity(trimmed.len().div_ceil(4));
+        let mut i = trimmed.len();
+        while i > 0 {
+            let start = i.saturating_sub(4);
+            let mut val = 0u32;
+            for &b in &trimmed[start..i] {
+                val = (val << 8) | u32::from(b);
+            }
+            limbs.push(val);
+            i = start;
+        }
+        let mut out = Self { limbs };
+        out.trim();
+        out
+    }
+
+    fn trim(&mut self) {
+        while matches!(self.limbs.last(), Some(0)) {
+            self.limbs.pop();
+        }
+    }
+
+    fn is_zero(&self) -> bool {
+        self.limbs.is_empty()
+    }
+
+    fn is_one(&self) -> bool {
+        self.limbs.len() == 1 && self.limbs[0] == 1
+    }
+
+    fn is_odd(&self) -> bool {
+        !self.limbs.is_empty() && (self.limbs[0] & 1) == 1
+    }
+
+    fn bit_len(&self) -> usize {
+        match self.limbs.last() {
+            Some(&top) => (self.limbs.len() - 1) * 32 + (32 - top.leading_zeros() as usize),
+            None => 0,
+        }
+    }
+
+    fn bit(&self, idx: usize) -> bool {
+        let limb = idx / 32;
+        let bit = idx % 32;
+        limb < self.limbs.len() && ((self.limbs[limb] >> bit) & 1) == 1
+    }
+
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        if self.limbs.len() != other.limbs.len() {
+            return self.limbs.len().cmp(&other.limbs.len());
+        }
+        for i in (0..self.limbs.len()).rev() {
+            if self.limbs[i] != other.limbs[i] {
+                return self.limbs[i].cmp(&other.limbs[i]);
+            }
+        }
+        std::cmp::Ordering::Equal
+    }
+
+    fn add(&self, other: &Self) -> Self {
+        let max_len = self.limbs.len().max(other.limbs.len());
+        let mut out = Vec::with_capacity(max_len + 1);
+        let mut carry = 0u64;
+        for i in 0..max_len {
+            let a = u64::from(*self.limbs.get(i).unwrap_or(&0));
+            let b = u64::from(*other.limbs.get(i).unwrap_or(&0));
+            let sum = a + b + carry;
+            out.push(sum as u32);
+            carry = sum >> 32;
+        }
+        if carry != 0 {
+            out.push(carry as u32);
+        }
+        let mut res = Self { limbs: out };
+        res.trim();
+        res
+    }
+
+    fn sub(&self, other: &Self) -> Self {
+        debug_assert!(self.cmp(other) != std::cmp::Ordering::Less);
+        let mut out = Vec::with_capacity(self.limbs.len());
+        let mut borrow = 0i64;
+        for i in 0..self.limbs.len() {
+            let a = i64::from(self.limbs[i]);
+            let b = i64::from(*other.limbs.get(i).unwrap_or(&0));
+            let mut diff = a - b - borrow;
+            if diff < 0 {
+                diff += 1i64 << 32;
+                borrow = 1;
+            } else {
+                borrow = 0;
+            }
+            out.push(diff as u32);
+        }
+        let mut res = Self { limbs: out };
+        res.trim();
+        res
+    }
+
+    fn mul(&self, other: &Self) -> Self {
+        if self.is_zero() || other.is_zero() {
+            return Self { limbs: Vec::new() };
+        }
+        let mut out = vec![0u32; self.limbs.len() + other.limbs.len()];
+        for (i, &a) in self.limbs.iter().enumerate() {
+            let mut carry = 0u64;
+            for (j, &b) in other.limbs.iter().enumerate() {
+                let prod = u64::from(a) * u64::from(b) + u64::from(out[i + j]) + carry;
+                out[i + j] = prod as u32;
+                carry = prod >> 32;
+            }
+            out[i + other.limbs.len()] = carry as u32;
+        }
+        let mut res = Self { limbs: out };
+        res.trim();
+        res
+    }
+
+    fn shl1_add_bit(&mut self, bit: bool) {
+        let mut carry = u32::from(bit);
+        for limb in &mut self.limbs {
+            let next_carry = *limb >> 31;
+            *limb = (*limb << 1) | carry;
+            carry = next_carry;
+        }
+        if carry != 0 {
+            self.limbs.push(carry);
+        }
+        self.trim();
+    }
+
+    fn shl_bits(&self, bits: usize) -> Self {
+        if self.is_zero() || bits == 0 {
+            return self.clone();
+        }
+        let word_shift = bits / 32;
+        let bit_shift = bits % 32;
+        let mut limbs = vec![0u32; word_shift + self.limbs.len() + usize::from(bit_shift > 0)];
+        if bit_shift == 0 {
+            limbs[word_shift..word_shift + self.limbs.len()].copy_from_slice(&self.limbs);
+        } else {
+            let mut carry = 0u32;
+            for (i, &limb) in self.limbs.iter().enumerate() {
+                limbs[word_shift + i] = (limb << bit_shift) | carry;
+                carry = limb >> (32 - bit_shift);
+            }
+            limbs[word_shift + self.limbs.len()] = carry;
+        }
+        let mut out = Self { limbs };
+        out.trim();
+        out
+    }
+
+    fn div_rem(&self, divisor: &Self) -> (Self, Self) {
+        if divisor.is_zero() {
+            return (Self { limbs: Vec::new() }, Self { limbs: Vec::new() });
+        }
+        if self.cmp(divisor) == std::cmp::Ordering::Less {
+            return (Self { limbs: Vec::new() }, self.clone());
+        }
+        if divisor.limbs.len() == 1 {
+            let d = u64::from(divisor.limbs[0]);
+            let mut q_limbs = vec![0u32; self.limbs.len()];
+            let mut rem = 0u64;
+            for i in (0..self.limbs.len()).rev() {
+                let cur = (rem << 32) | u64::from(self.limbs[i]);
+                q_limbs[i] = (cur / d) as u32;
+                rem = cur % d;
+            }
+            let mut q = Self { limbs: q_limbs };
+            q.trim();
+            return (q, Self::from_u64(rem));
+        }
+
+        // Knuth Algorithm D (base 2^32) for O(m*n) multi-limb division.
+        let m = self.limbs.len();
+        let n = divisor.limbs.len();
+        let shift = divisor.limbs[n - 1].leading_zeros() as usize;
+        let mut un = self.shl_bits(shift);
+        un.limbs.resize(m + 1, 0);
+        let vn = divisor.shl_bits(shift);
+
+        let b = 1u128 << 32;
+        let vn1 = u128::from(vn.limbs[n - 1]);
+        let vn2 = u128::from(vn.limbs[n - 2]);
+        let mut q_limbs = vec![0u32; m - n + 1];
+
+        for j in (0..=m - n).rev() {
+            let u2 = u128::from(un.limbs[j + n]);
+            let u1 = u128::from(un.limbs[j + n - 1]);
+            let u0 = u128::from(un.limbs[j + n - 2]);
+            let num = (u2 << 32) | u1;
+            let mut qhat = num / vn1;
+            let mut rhat = num % vn1;
+            while qhat >= b || qhat * vn2 > (rhat << 32) | u0 {
+                qhat -= 1;
+                rhat += vn1;
+                if rhat >= b && qhat < b {
+                    break;
+                }
+            }
+
+            let qh = qhat as u64;
+            let mut borrow: i128 = 0;
+            for i in 0..n {
+                let prod = u128::from(qh) * u128::from(vn.limbs[i]);
+                let lo = (prod & 0xffff_ffff) as i128;
+                let hi = (prod >> 32) as i128;
+                let sub = i128::from(un.limbs[j + i]) - lo - borrow;
+                un.limbs[j + i] = sub.rem_euclid(1 << 32) as u32;
+                borrow = hi - sub.div_euclid(1 << 32);
+            }
+            let sub_top = i128::from(un.limbs[j + n]) - borrow;
+            un.limbs[j + n] = sub_top as u32;
+            if sub_top < 0 {
+                qhat -= 1;
+                let mut carry = 0u64;
+                for i in 0..n {
+                    let sum = u64::from(un.limbs[j + i]) + u64::from(vn.limbs[i]) + carry;
+                    un.limbs[j + i] = sum as u32;
+                    carry = sum >> 32;
+                }
+                un.limbs[j + n] = un.limbs[j + n].wrapping_add(carry as u32);
+            }
+            q_limbs[j] = qhat as u32;
+        }
+
+        let mut q = Self { limbs: q_limbs };
+        q.trim();
+        un.trim();
+        un.shr(shift);
+        (q, un)
+    }
+
+    fn rem(&self, divisor: &Self) -> Self {
+        self.div_rem(divisor).1
+    }
+
+    fn mod64(&self, m: u64) -> u64 {
+        let mut rem = 0u128;
+        let m128 = u128::from(m);
+        for &limb in self.limbs.iter().rev() {
+            rem = ((rem << 32) | u128::from(limb)) % m128;
+        }
+        rem as u64
+    }
+
+    fn trailing_zeros(&self) -> usize {
+        for (i, &limb) in self.limbs.iter().enumerate() {
+            if limb != 0 {
+                return i * 32 + limb.trailing_zeros() as usize;
+            }
+        }
+        0
+    }
+
+    fn shr(&mut self, bits: usize) {
+        if bits == 0 || self.is_zero() {
+            return;
+        }
+        let word_shift = bits / 32;
+        let bit_shift = bits % 32;
+        if word_shift >= self.limbs.len() {
+            self.limbs.clear();
+            return;
+        }
+        if word_shift > 0 {
+            self.limbs.drain(0..word_shift);
+        }
+        if bit_shift > 0 {
+            let mut carry = 0u32;
+            for limb in self.limbs.iter_mut().rev() {
+                let next_carry = *limb << (32 - bit_shift);
+                *limb = (*limb >> bit_shift) | carry;
+                carry = next_carry;
+            }
+        }
+        self.trim();
+    }
+
+    fn gcd(&self, other: &Self) -> Self {
+        let mut a = self.clone();
+        let mut b = other.clone();
+        if a.is_zero() {
+            return b;
+        }
+        if b.is_zero() {
+            return a;
+        }
+        let shift = a.trailing_zeros().min(b.trailing_zeros());
+        a.shr(a.trailing_zeros());
+        loop {
+            b.shr(b.trailing_zeros());
+            if a.cmp(&b) == std::cmp::Ordering::Greater {
+                std::mem::swap(&mut a, &mut b);
+            }
+            b = b.sub(&a);
+            if b.is_zero() {
+                break;
+            }
+        }
+        for _ in 0..shift {
+            a.shl1_add_bit(false);
+        }
+        a
+    }
+
+    fn shl2_add_bits(&mut self, two_bits: u32) {
+        let mut carry = two_bits & 3;
+        for limb in &mut self.limbs {
+            let next_carry = *limb >> 30;
+            *limb = (*limb << 2) | carry;
+            carry = next_carry;
+        }
+        if carry != 0 {
+            self.limbs.push(carry);
+        }
+        self.trim();
+    }
+
+    /// Division-free binary restoring integer square root: `floor(sqrt(self))`.
+    fn isqrt_fast(&self) -> Self {
+        if self.is_zero() {
+            return Self::from_u64(0);
+        }
+        let bits = self.bit_len();
+        let pairs = bits.div_ceil(2);
+        let mut q = Self { limbs: Vec::new() };
+        let mut r = Self { limbs: Vec::new() };
+        for p_idx in (0..pairs).rev() {
+            let lo = usize::from(self.bit(p_idx * 2));
+            let hi = usize::from(self.bit(p_idx * 2 + 1));
+            r.shl2_add_bits(((hi << 1) | lo) as u32);
+            // d = (q << 2) | 1
+            let mut d = q.clone();
+            d.shl2_add_bits(1);
+            if r.cmp(&d) != std::cmp::Ordering::Less {
+                r = r.sub(&d);
+                q.shl1_add_bit(true);
+            } else {
+                q.shl1_add_bit(false);
+            }
+        }
+        q
+    }
+
+    fn is_perfect_square_fast(&self) -> bool {
+        if self.is_zero() {
+            return true;
+        }
+        let r64 = self.mod64(64);
+        if !matches!(r64, 0 | 1 | 4 | 9 | 16 | 17 | 25 | 33 | 36 | 41 | 49 | 57) {
+            return false;
+        }
+        // Combined small-prime quadratic-residue filter (~99.9% instant rejection in O(limbs)).
+        let r9 = self.mod64(9);
+        if !matches!(r9, 0 | 1 | 4 | 7) {
+            return false;
+        }
+        let r5 = self.mod64(5);
+        if !matches!(r5, 0 | 1 | 4) {
+            return false;
+        }
+        let r7 = self.mod64(7);
+        if !matches!(r7, 0 | 1 | 2 | 4) {
+            return false;
+        }
+        let r11 = self.mod64(11);
+        if !matches!(r11, 0 | 1 | 3 | 4 | 5 | 9) {
+            return false;
+        }
+        let r13 = self.mod64(13);
+        if !matches!(r13, 0 | 1 | 3 | 4 | 9 | 10 | 12) {
+            return false;
+        }
+        let s = self.isqrt_fast();
+        s.mul(&s) == *self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bignat_div_rem_matches_invariant_across_edge_cases() {
+        let cases: Vec<(Vec<u32>, Vec<u32>)> = vec![
+            (vec![0], vec![1]),
+            (vec![12345], vec![67]),
+            (vec![0xffff_ffff, 0xffff_ffff], vec![0xffff_ffff]),
+            // Trigger qhat == B / add-back edge cases in Knuth Algorithm D
+            (vec![1, 0, 0xffff_ffff], vec![2, 0xffff_ffff]),
+            (vec![0, 0, 0x8000_0000], vec![0xffff_ffff, 0x7fff_ffff]),
+            (vec![0xdead_beef, 0xcafe_babe, 0x1234_5678, 0x9abc_def0], vec![0x1111_2222, 0x3333_4444]),
+            (vec![1, 2, 3, 4, 5, 6, 7], vec![8, 9, 10]),
+            (vec![0xffff_ffff; 16], vec![0xffff_fffe, 0xffff_ffff, 0x0000_0001]),
+        ];
+        for (a_limbs, b_limbs) in cases {
+            let mut a = BigNat { limbs: a_limbs };
+            a.trim();
+            let mut b = BigNat { limbs: b_limbs };
+            b.trim();
+            let (q, r) = a.div_rem(&b);
+            assert_eq!(r.cmp(&b), std::cmp::Ordering::Less, "remainder must be < divisor");
+            assert_eq!(q.mul(&b).add(&r), a, "q*b + r must equal a");
+        }
     }
 }

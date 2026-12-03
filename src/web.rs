@@ -14,7 +14,7 @@ use tracing::{info, warn};
 
 use crate::mcp::{
     handle_jsonrpc_message, tool_check_blocklist, tool_inspect_certificate, tool_list_policies,
-    tool_scan_certificates,
+    tool_scalar_sweep, tool_scan_certificates,
 };
 
 const WEB_UI_HTML: &str = include_str!("web_ui.html");
@@ -95,11 +95,17 @@ fn handle_connection(mut stream: TcpStream) -> Result<()> {
     }
 
     if content_length > MAX_HTTP_BODY_BYTES {
-        return write_json(
+        let res = write_json(
             &mut stream,
             413,
             &json!({"error":"request body exceeds 1 MB (1048576 byte) limit"}),
         );
+        // Half-close write side and briefly drain bounded unread body so HTTP clients
+        // receive the 413 response cleanly instead of encountering TCP RST on body write.
+        let _ = stream.shutdown(std::net::Shutdown::Write);
+        let _ = stream.set_read_timeout(Some(Duration::from_millis(200)));
+        let _ = std::io::copy(&mut reader.take((MAX_HTTP_BODY_BYTES * 2) as u64), &mut std::io::sink());
+        return res;
     }
 
     let mut body = vec![0u8; content_length];
@@ -161,6 +167,16 @@ fn handle_connection(mut stream: TcpStream) -> Result<()> {
                 Err(err) => return write_json(&mut stream, 400, &json!({"error": err.to_string()})),
             };
             match tool_check_blocklist(&payload) {
+                Ok(res) => write_json(&mut stream, 200, &res),
+                Err(err) => write_json(&mut stream, 400, &json!({"error": err.to_string()})),
+            }
+        }
+        ("POST", "/api/scalar-sweep") => {
+            let payload: Value = match serde_json::from_slice(&body) {
+                Ok(v) => v,
+                Err(err) => return write_json(&mut stream, 400, &json!({"error": err.to_string()})),
+            };
+            match tool_scalar_sweep(&payload) {
                 Ok(res) => write_json(&mut stream, 200, &res),
                 Err(err) => write_json(&mut stream, 400, &json!({"error": err.to_string()})),
             }

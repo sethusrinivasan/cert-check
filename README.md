@@ -3,6 +3,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/sethusrinivasan/cert-check/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/sethusrinivasan/cert-check/actions/workflows/ci.yml)
 [![Weekly Report](https://img.shields.io/github/actions/workflow/status/sethusrinivasan/cert-check/weekly-report.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=Weekly%20Report)](https://github.com/sethusrinivasan/cert-check/actions/workflows/weekly-report.yml)
 [![GitHub Pages Report](https://img.shields.io/badge/Live%20Report-GitHub%20Pages-0969da?style=flat&logo=github&logoColor=white)](https://sethusrinivasan.github.io/cert-check/)
+[![Web Scanner & MCP](https://img.shields.io/badge/Web%20%26%20MCP-Cloudflare%20Workers-f38020?style=flat&logo=cloudflare&logoColor=white)](https://cert-check.cancun.workers.dev/)
 [![Open in GitHub Codespaces](https://img.shields.io/badge/Codespaces-Open%20Workspace-24292f?style=flat&logo=github&logoColor=white)](https://codespaces.new/sethusrinivasan/cert-check?quickstart=1)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue?style=flat)](LICENSE)
 [![Rust: stable](https://img.shields.io/badge/Rust-stable-orange?style=flat&logo=rust&logoColor=white)](Cargo.toml)
@@ -63,6 +64,7 @@ cargo run -- mcp
 | Guide | What It Covers |
 |---|---|
 | [`docs/CAPABILITIES.md`](docs/CAPABILITIES.md) | CLI commands, X.509/crypto/PQC rules, Lua policies, AWS & emulator options, Web/MCP, and CI automation. |
+| [`docs/CHECKS-AND-POLICIES.md`](docs/CHECKS-AND-POLICIES.md) | Exhaustive reference for every built-in rule, blocklist, Lua policy pack, and EC scalar sweep. |
 | [`docs/WEB-AND-MCP.md`](docs/WEB-AND-MCP.md) | Web UI (`serve`), AI-agent MCP server (`mcp` & `/mcp`), and Cloudflare Workers auto-deploy setup. |
 | [`docs/DESIGN.md`](docs/DESIGN.md) | Architecture, SQLite WAL resumable batching, report formats, and Lua sandbox contract. |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | Threat model, parsing limits, blocklist precedence, Lua VM sandbox, SSRF, and AWS/emulator safety controls. |

@@ -7,6 +7,7 @@
 use der_parser::der::parse_der_sequence;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
+use std::net::{Ipv4Addr, Ipv6Addr};
 use x509_parser::{prelude::*, public_key::PublicKey};
 
 /// Complete normalized facts extracted from a parsed DER X.509 certificate.
@@ -38,6 +39,10 @@ pub struct ParsedCertificateFacts {
     pub extension_oids: Vec<String>,
     pub critical_extension_oids: Vec<String>,
     pub san_dns_names: Vec<String>,
+    pub san_ip_addresses: Vec<String>,
+    pub san_uri_names: Vec<String>,
+    pub san_rfc822_names: Vec<String>,
+    pub common_names: Vec<String>,
     pub key_usage: Vec<String>,
     pub extended_key_usage_oids: Vec<String>,
     pub path_len_constraint: Option<u32>,
@@ -79,20 +84,31 @@ pub fn extract_certificate_facts(der: &[u8], cert: &X509Certificate<'_>) -> Pars
 
     let key_size_bits = compute_key_size_bits(cert, parsed_key.as_ref(), &key_alg_oid);
 
-    let san_dns_names = cert
-        .extensions()
-        .iter()
-        .flat_map(|ext| match ext.parsed_extension() {
-            ParsedExtension::SubjectAlternativeName(san) => san
-                .general_names
-                .iter()
-                .filter_map(|name| match name {
-                    GeneralName::DNSName(value) => Some((*value).to_string()),
-                    _ => None,
-                })
-                .collect::<Vec<_>>(),
-            _ => Vec::new(),
-        })
+    let mut san_dns_names = Vec::new();
+    let mut san_ip_addresses = Vec::new();
+    let mut san_uri_names = Vec::new();
+    let mut san_rfc822_names = Vec::new();
+    for ext in cert.extensions() {
+        if let ParsedExtension::SubjectAlternativeName(san) = ext.parsed_extension() {
+            for name in &san.general_names {
+                match name {
+                    GeneralName::DNSName(value) => san_dns_names.push((*value).to_string()),
+                    GeneralName::URI(value) => san_uri_names.push((*value).to_string()),
+                    GeneralName::RFC822Name(value) => san_rfc822_names.push((*value).to_string()),
+                    GeneralName::IPAddress(bytes) => {
+                        if let Some(formatted) = format_ip_bytes(bytes) {
+                            san_ip_addresses.push(formatted);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+    let common_names = cert
+        .subject()
+        .iter_common_name()
+        .filter_map(|cn| cn.as_str().ok().map(str::to_string))
         .collect();
 
     let key_usage = cert
@@ -293,6 +309,10 @@ pub fn extract_certificate_facts(der: &[u8], cert: &X509Certificate<'_>) -> Pars
             .map(|ext| ext.oid.to_id_string())
             .collect(),
         san_dns_names,
+        san_ip_addresses,
+        san_uri_names,
+        san_rfc822_names,
+        common_names,
         key_usage,
         extended_key_usage_oids,
         path_len_constraint,
@@ -413,6 +433,13 @@ pub fn friendly_key_algorithm(oid: &str, bits: usize) -> String {
         "1.3.101.113" => "ed448",
         "1.3.101.110" => "x25519",
         "1.3.101.111" => "x448",
+        "2.16.840.1.101.3.4.3.17" => "ml-dsa-44",
+        "2.16.840.1.101.3.4.3.18" => "ml-dsa-65",
+        "2.16.840.1.101.3.4.3.19" => "ml-dsa-87",
+        "2.16.840.1.101.3.4.4.1" => "ml-kem-512",
+        "2.16.840.1.101.3.4.4.2" => "ml-kem-768",
+        "2.16.840.1.101.3.4.4.3" => "ml-kem-1024",
+        "1.2.840.113549.1.9.16.3.17" => "hss-lms",
         "" => "unknown",
         other => other,
     };
@@ -445,6 +472,90 @@ pub fn friendly_signature_algorithm(oid: &str) -> String {
         "" => "unknown".into(),
         other => other.to_string(),
     }
+}
+
+/// Format 4-byte IPv4 or 16-byte IPv6 SAN address bytes cleanly.
+pub fn format_ip_bytes(bytes: &[u8]) -> Option<String> {
+    match bytes.len() {
+        4 => Some(Ipv4Addr::new(bytes[0], bytes[1], bytes[2], bytes[3]).to_string()),
+        16 => {
+            let mut octets = [0u8; 16];
+            octets.copy_from_slice(bytes);
+            Some(Ipv6Addr::from(octets).to_string())
+        }
+        _ => None,
+    }
+}
+
+/// Return true if `oid` is a standardized NIST / IETF Post-Quantum (CNSA 2.0) key or signature OID.
+pub fn is_pqc_algorithm_oid(oid: &str) -> bool {
+    matches!(
+        oid,
+        "2.16.840.1.101.3.4.3.17" // ML-DSA-44
+            | "2.16.840.1.101.3.4.3.18" // ML-DSA-65
+            | "2.16.840.1.101.3.4.3.19" // ML-DSA-87
+            | "2.16.840.1.101.3.4.3.20" // SLH-DSA-SHA2-128s
+            | "2.16.840.1.101.3.4.3.21" // SLH-DSA-SHA2-128f
+            | "2.16.840.1.101.3.4.3.22" // SLH-DSA-SHA2-192s
+            | "2.16.840.1.101.3.4.3.23" // SLH-DSA-SHA2-192f
+            | "2.16.840.1.101.3.4.3.24" // SLH-DSA-SHA2-256s
+            | "2.16.840.1.101.3.4.3.25" // SLH-DSA-SHA2-256f
+            | "2.16.840.1.101.3.4.3.26" // SLH-DSA-SHAKE-128s
+            | "2.16.840.1.101.3.4.3.27" // SLH-DSA-SHAKE-128f
+            | "2.16.840.1.101.3.4.3.28" // SLH-DSA-SHAKE-192s
+            | "2.16.840.1.101.3.4.3.29" // SLH-DSA-SHAKE-192f
+            | "2.16.840.1.101.3.4.3.30" // SLH-DSA-SHAKE-256s
+            | "2.16.840.1.101.3.4.3.31" // SLH-DSA-SHAKE-256f
+            | "2.16.840.1.101.3.4.4.1" // ML-KEM-512
+            | "2.16.840.1.101.3.4.4.2" // ML-KEM-768
+            | "2.16.840.1.101.3.4.4.3" // ML-KEM-1024
+            | "1.2.840.113549.1.9.16.3.17" // id-alg-hss-lms-hashsig
+            | "0.4.0.127.0.15.1.1.13.0" // id-alg-xmss
+            | "0.4.0.127.0.15.1.1.14.0" // id-alg-xmss-mt
+    )
+}
+
+/// Return true if `oid` is a critical extension recognized by cert-check's RFC 5280 engine.
+pub fn is_known_critical_extension_oid(oid: &str) -> bool {
+    matches!(
+        oid,
+        "2.5.29.15" // KeyUsage
+            | "2.5.29.17" // SubjectAlternativeName
+            | "2.5.29.18" // IssuerAlternativeName
+            | "2.5.29.19" // BasicConstraints
+            | "2.5.29.30" // NameConstraints
+            | "2.5.29.31" // CRLDistributionPoints
+            | "2.5.29.32" // CertificatePolicies
+            | "2.5.29.33" // PolicyMappings
+            | "2.5.29.35" // AuthorityKeyIdentifier
+            | "2.5.29.36" // PolicyConstraints
+            | "2.5.29.37" // ExtendedKeyUsage
+            | "2.5.29.54" // InhibitAnyPolicy
+            | "1.3.6.1.5.5.7.1.1" // AuthorityInfoAccess
+            | "1.3.6.1.5.5.7.1.24" // TLS Feature (Must-Staple)
+            | "1.3.6.1.4.1.11129.2.4.2" // CT Precertificate SCTs
+    )
+}
+
+/// Return true if `oid` is a deprecated MD2, MD4, MD5, or SHA-1 signature algorithm,
+/// including `RSASSA-PSS` wrapping SHA-1/MD5/MD4/MD2 parameters.
+pub fn is_weak_signature_algorithm(oid: &str, params_hex: Option<&str>) -> bool {
+    if is_weak_signature_oid(oid) {
+        return true;
+    }
+    if oid == "1.2.840.113549.1.1.10" {
+        if let Some(hex_params) = params_hex {
+            let lower = hex_params.to_ascii_lowercase();
+            // Check DER OID value encodings inside RSASSA-PSS-params SEQUENCE:
+            // SHA-1 (1.3.14.3.2.26 -> 06052b0e03021a), MD5 (06082a864886f70d0205),
+            // MD4 (06082a864886f70d0204), MD2 (06082a864886f70d0202).
+            return lower.contains("06052b0e03021a")
+                || lower.contains("06082a864886f70d0205")
+                || lower.contains("06082a864886f70d0204")
+                || lower.contains("06082a864886f70d0202");
+        }
+    }
+    false
 }
 
 /// Return true if `oid` is a deprecated MD2, MD4, MD5, or SHA-1 signature algorithm.
@@ -630,6 +741,95 @@ pub fn rule_metadata(code: &str) -> (String, Vec<String>) {
                 "RFC 6979 (Deterministic Usage of DSA and ECDSA)".into(),
                 "FIPS 186-5, section 6.4 (ECDSA Signature Generation ephemeral k uniqueness)".into(),
                 "Cross-inventory DER Ecdsa-Sig-Value (r, s) comparison performed by cert-check".into(),
+            ],
+        ),
+        "roca_vulnerable_rsa_key" => (
+            "Critical because the RSA modulus matches the Infineon ROCA (CVE-2017-15361) structured prime fingerprint, allowing Coppersmith factorization in practical time without guessing factors.".into(),
+            vec![
+                "CVE-2017-15361 / Nemec et al. (ACM CCS 2017) ROCA primorial subgroup fingerprint".into(),
+                "NIST SP 800-56B Rev. 2 RSA Key Validation".into(),
+            ],
+        ),
+        "shared_rsa_prime_factor" => (
+            "Critical because two distinct RSA moduli in the scanned inventory share a non-trivial greatest common divisor gcd(N1, N2) > 1, directly factoring both keys.".into(),
+            vec![
+                "Cross-inventory RSA pairwise GCD analysis performed by cert-check".into(),
+                "Heninger et al. / Lenstra et al. shared-prime PRNG entropy failure class".into(),
+            ],
+        ),
+        "fermat_factorizable_rsa_key" => (
+            "Critical because the RSA modulus has primes p and q close enough to sqrt(N) that Fermat factorization factors the modulus near-instantly.".into(),
+            vec![
+                "NIST SP 800-56B Rev. 2, section 6.3.1 (Minimum prime separation |p - q|)".into(),
+                "Fermat square-root proximity test in cert-check".into(),
+            ],
+        ),
+        "nonstandard_ec_curve" => (
+            "High because the elliptic-curve certificate uses explicit parameters or a deprecated/undersized curve outside approved named curves (P-256, P-384, P-521).".into(),
+            vec![
+                "RFC 5480, section 2.1.1 (Unrestricted Named Curve identifiers required)".into(),
+                "NIST SP 800-57 / CA/B Forum Baseline Requirements section 6.1.5".into(),
+            ],
+        ),
+        "name_constraint_violation" => (
+            "Critical because a certificate's DNS, IP, URI, or RFC822 identity violates an issuing CA's permitted or excluded NameConstraints subtree.".into(),
+            vec![
+                "RFC 5280, sections 4.2.1.10 and 6.1.3(b)-(c) (Name Constraints enforcement)".into(),
+            ],
+        ),
+        "unrecognized_critical_extension" => (
+            "High because RFC 5280 requires rejecting certificates carrying unrecognized critical extensions whose semantics cannot be enforced.".into(),
+            vec![
+                "RFC 5280, section 4.2 (Certificate Extensions criticality semantics)".into(),
+            ],
+        ),
+        "chain_eku_mismatch" => (
+            "High because an issuing CA explicitly restricts Extended Key Usage (EKU) OIDs outside the child certificate's asserted EKU purposes.".into(),
+            vec![
+                "RFC 5280, section 4.2.1.12 / CA/B Forum Baseline Requirements EKU path scoping".into(),
+            ],
+        ),
+        "revoked_certificate" => (
+            "Critical because live OCSP responder or downloaded CRL status confirms this certificate serial number has been revoked.".into(),
+            vec![
+                "RFC 6960 (OCSP) / RFC 5280, section 6.3 (CRL processing)".into(),
+            ],
+        ),
+        "stale_revocation_data" => (
+            "Medium because the fetched OCSP response or CRL nextUpdate timestamp is in the past, creating stale revocation blind spots.".into(),
+            vec![
+                "RFC 5280, section 6.3.3 / RFC 6960 freshness check".into(),
+            ],
+        ),
+        "non_public_san_namespace" => (
+            "High because the certificate contains a private, reserved, internal (.local/.internal/.corp), single-label, or RFC 1918 IP SAN.".into(),
+            vec![
+                "CA/B Forum TLS Baseline Requirements, section 7.1.4.2.1 (Internal Names)".into(),
+                "RFC 6762 / ICANN Reserved Domains".into(),
+            ],
+        ),
+        "tls_lifetime_exceeds_100d" => (
+            "Low readiness advisory because the leaf validity exceeds 100 days (ahead of the CA/B Forum Ballot SC-081v3 2027/2029 100d->47d lifecycle schedule).".into(),
+            vec![
+                "CA/B Forum Ballot SC-081v3 (Progressive reduction toward 47-day TLS validity)".into(),
+            ],
+        ),
+        "firmware_code_signing_weak_key" => (
+            "High because long-lived code-signing, UEFI, or hardware-attestation roots/leaves fall below 3072-bit RSA / 384-bit EC CNSA security targets.".into(),
+            vec![
+                "CNSA 2.0 / CA/B Forum Code Signing Baseline Requirements section 6.1.5".into(),
+            ],
+        ),
+        "workload_identity_policy_violation" => (
+            "High because a SPIFFE/mTLS workload certificate uses wildcard SANs or excessive lifetime contrary to zero-trust workload SVID hygiene.".into(),
+            vec![
+                "SPIFFE X509-SVID Specification (Strict URI SAN identity and short-lived TTL)".into(),
+            ],
+        ),
+        "check_timed_out" => (
+            "Medium because an exhaustive check reached its configured per-check timeout budget and yielded so subsequent checks could proceed cleanly.".into(),
+            vec![
+                "Per-check timeout isolation guard (--check-timeout-secs / Web UI Check Timeout)".into(),
             ],
         ),
         _ => (

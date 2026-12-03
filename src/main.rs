@@ -3,7 +3,7 @@
 
 use anyhow::{bail, Context, Result};
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use std::path::PathBuf;
+use std::{io::IsTerminal, path::PathBuf};
 use std::time::Duration;
 use tracing_subscriber::EnvFilter;
 
@@ -113,6 +113,15 @@ enum Command {
         /// Suppress per-batch progress lines on stderr.
         #[arg(long)]
         quiet: bool,
+        /// Per-check wall-clock timeout budget in seconds (default 60).
+        #[arg(long, default_value_t = 60)]
+        check_timeout_secs: u64,
+        /// Exhaustively sweep NIST P-256 and P-384 keys for small scalars d > 512 (CVE-2026-111943 class).
+        #[arg(long)]
+        exhaustive_ec_sweep: bool,
+        /// Upper scalar bound when --exhaustive-ec-sweep is enabled.
+        #[arg(long, default_value_t = 65_535)]
+        exhaustive_ec_max_scalar: u32,
         /// Exit non-zero if any persisted finding meets or exceeds this severity.
         #[arg(long, value_enum)]
         fail_on: Option<FailOnSeverity>,
@@ -223,8 +232,10 @@ struct AwsScanArgs {
 }
 
 fn main() -> Result<()> {
+    let stderr_color = color_enabled(std::io::stderr().is_terminal());
     tracing_subscriber::fmt()
         .with_writer(std::io::stderr)
+        .with_ansi(stderr_color)
         .with_env_filter(
             EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("cert_check=info")),
         )
@@ -232,6 +243,7 @@ fn main() -> Result<()> {
         .compact()
         .init();
     let cli = Cli::parse();
+    let stdout_color = color_enabled(std::io::stdout().is_terminal());
 
     match cli.command {
         Command::Ingest {
@@ -258,7 +270,11 @@ fn main() -> Result<()> {
                 .with_context(|| format!("loading source {source}"))?;
             let provenance = source_reference.as_deref().unwrap_or(&source);
             let imported = db.import_certificates(provenance, &source_kind, &certs)?;
-            println!("imported {imported} certificate(s)");
+            if stdout_color {
+                println!("\x1b[32;1mimported {imported} certificate(s)\x1b[0m");
+            } else {
+                println!("imported {imported} certificate(s)");
+            }
         }
         Command::Scan {
             trust_store,
@@ -273,6 +289,9 @@ fn main() -> Result<()> {
             checkpoint_format,
             checkpoint_every,
             quiet,
+            check_timeout_secs,
+            exhaustive_ec_sweep,
+            exhaustive_ec_max_scalar,
             fail_on,
         } => {
             let db = Database::open(&cli.db)?;
@@ -289,6 +308,9 @@ fn main() -> Result<()> {
                 checkpoint_format,
                 checkpoint_every,
                 quiet,
+                check_timeout_secs: check_timeout_secs.clamp(1, 3600),
+                exhaustive_ec_sweep,
+                exhaustive_ec_max_scalar,
             };
             let summary = scanner::scan_pending(&db, &config)?;
             if summary.interrupted {
@@ -303,10 +325,27 @@ fn main() -> Result<()> {
                 );
                 std::process::exit(130);
             }
-            println!(
-                "scanned {} certificate(s) in {} ms ({} finding(s), {} error(s))",
-                summary.scanned, summary.duration_ms, summary.findings, summary.errors
-            );
+            if stdout_color {
+                let status_clr = if summary.findings > 0 || summary.errors > 0 {
+                    "\x1b[33;1m"
+                } else {
+                    "\x1b[32;1m"
+                };
+                println!(
+                    "{status_clr}scanned {} certificate(s) in {} ms ({} finding(s), {} error(s))\x1b[0m",
+                    summary.scanned, summary.duration_ms, summary.findings, summary.errors
+                );
+            } else {
+                println!(
+                    "scanned {} certificate(s) in {} ms ({} finding(s), {} error(s))",
+                    summary.scanned, summary.duration_ms, summary.findings, summary.errors
+                );
+            }
+            if !config.quiet && summary.findings > 0 {
+                if let Ok(report) = db.report() {
+                    print_cli_finding_summary(&report.finding_summary, stdout_color);
+                }
+            }
             if let Some(threshold) = fail_on {
                 enforce_fail_on(&db, threshold)?;
             }
@@ -413,20 +452,36 @@ fn main() -> Result<()> {
                 checkpoint_format,
                 checkpoint_every,
                 quiet,
+                ..Default::default()
             };
             let summary = scanner::scan_pending(&db, &config)?;
             if !quiet {
-                eprintln!(
-                    "aws-scan account={} caller={} imported={} scanned={} findings={} db={}",
-                    collected.identity.account,
-                    collected.identity.arn,
-                    total_imported,
-                    summary.scanned,
-                    summary.findings,
-                    aws_db_path.display()
-                );
-                for note in &collected.service_notes {
-                    eprintln!("  [aws] {note}");
+                if stderr_color {
+                    eprintln!(
+                        "\x1b[36;1maws-scan\x1b[0m account={} caller={} imported={} scanned={} findings={} db={}",
+                        collected.identity.account,
+                        collected.identity.arn,
+                        total_imported,
+                        summary.scanned,
+                        summary.findings,
+                        aws_db_path.display()
+                    );
+                    for note in &collected.service_notes {
+                        eprintln!("  \x1b[36m[aws]\x1b[0m {note}");
+                    }
+                } else {
+                    eprintln!(
+                        "aws-scan account={} caller={} imported={} scanned={} findings={} db={}",
+                        collected.identity.account,
+                        collected.identity.arn,
+                        total_imported,
+                        summary.scanned,
+                        summary.findings,
+                        aws_db_path.display()
+                    );
+                    for note in &collected.service_notes {
+                        eprintln!("  [aws] {note}");
+                    }
                 }
             }
             if !collected.permission_gaps.is_empty() {
@@ -458,6 +513,37 @@ fn main() -> Result<()> {
         }
     }
     Ok(())
+}
+
+fn color_enabled(is_tty: bool) -> bool {
+    std::env::var_os("NO_COLOR").is_none()
+        && (is_tty || std::env::var("CLICOLOR_FORCE").as_deref() == Ok("1"))
+}
+
+fn print_cli_finding_summary(summary: &[cert_check::model::FindingSummary], use_color: bool) {
+    for item in summary.iter().take(12) {
+        let sev_upper = item.severity.to_ascii_uppercase();
+        if use_color {
+            let clr = match item.severity.as_str() {
+                "critical" => "\x1b[31;1m",
+                "high" => "\x1b[33;1m",
+                "medium" => "\x1b[93m",
+                _ => "\x1b[36m",
+            };
+            println!(
+                "  {clr}[{sev_upper:<8}]\x1b[0m \x1b[1m{:<32}\x1b[0m {} cert(s) — {}",
+                item.code, item.affected_certificate_count, item.message
+            );
+        } else {
+            println!(
+                "  [{sev_upper:<8}] {:<32} {} cert(s) — {}",
+                item.code, item.affected_certificate_count, item.message
+            );
+        }
+    }
+    if summary.len() > 12 {
+        println!("  ... and {} additional finding code(s)", summary.len() - 12);
+    }
 }
 
 fn enforce_fail_on(db: &Database, threshold: FailOnSeverity) -> Result<()> {

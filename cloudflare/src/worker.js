@@ -148,6 +148,11 @@ export default {
       return jsonResponse(out, out.error ? 400 : 200);
     }
 
+    if (method === "POST" && path === "/api/scalar-sweep") {
+      const out = await callWasm("wasm_scalar_sweep", bodyText);
+      return jsonResponse(out, out.error ? 400 : 200);
+    }
+
     if (method === "POST" && path === "/mcp") {
       const out = await callWasm("wasm_handle_mcp", bodyText, nowUnix);
       if (out === null) {

@@ -19,9 +19,10 @@ use cert_check::{
     x509::{extract_certificate_facts, unsigned_int_bit_len},
 };
 use common::{
-    build_signed_cert, der_alg_id, der_seq, der_to_pem, ext_aki, ext_basic_constraints, ext_eku,
-    ext_key_usage, ext_raw, ext_san_dns, ext_ski, make_weak_p256_signer, make_weak_p384_signer,
-    spki_ec, spki_rsa, CertSpec, TestSigner,
+    build_signed_cert, der_alg_id, der_int_u64, der_name_cn, der_null, der_octet_string, der_oid,
+    der_seq, der_tlv, der_to_pem, ext_aki, ext_basic_constraints, ext_eku, ext_key_usage, ext_raw,
+    ext_san_dns, ext_ski, make_weak_p256_signer, make_weak_p384_signer, spki_ec, spki_ed25519,
+    spki_rsa, CertSpec, TestSigner,
 };
 use sha2::{Digest, Sha256};
 use std::{
@@ -70,6 +71,7 @@ fn default_scan_config() -> ScanConfig {
         checkpoint_format: "json".into(),
         checkpoint_every: 0,
         quiet: true,
+        ..Default::default()
     }
 }
 
@@ -1994,4 +1996,414 @@ fn web_server_serves_ui_well_known_bundles_enforces_1mb_limit_and_mcp() {
         .unwrap();
     let mcp_resp: serde_json::Value = serde_json::from_str(&mcp_raw).unwrap();
     assert_eq!(mcp_resp["result"]["isError"], true);
+}
+
+fn big_be_mul(a: &[u8], b: &[u8]) -> Vec<u8> {
+    let mut acc = vec![0u16; a.len() + b.len()];
+    for (i, &xa) in a.iter().rev().enumerate() {
+        let mut carry = 0u32;
+        for (j, &xb) in b.iter().rev().enumerate() {
+            let idx = i + j;
+            let v = u32::from(xa) * u32::from(xb) + u32::from(acc[idx]) + carry;
+            acc[idx] = (v & 0xff) as u16;
+            carry = v >> 8;
+        }
+        acc[i + b.len()] += carry as u16;
+    }
+    while matches!(acc.last(), Some(0)) {
+        acc.pop();
+    }
+    acc.into_iter().rev().map(|x| x as u8).collect()
+}
+
+fn big_be_add_u64(a: &[u8], val: u64) -> Vec<u8> {
+    let mut out = a.to_vec();
+    out.reverse();
+    let mut carry = val;
+    for byte in &mut out {
+        let sum = u64::from(*byte) + (carry & 0xff);
+        *byte = (sum & 0xff) as u8;
+        carry = (carry >> 8) + (sum >> 8);
+    }
+    while carry > 0 {
+        out.push((carry & 0xff) as u8);
+        carry >>= 8;
+    }
+    out.reverse();
+    out
+}
+
+#[test]
+fn exhaustive_crypto_audits_cover_roca_fermat_batch_gcd_ec_and_ed25519() {
+    let root = TestSigner::new_p256();
+
+    // 1. Construct a 512-bit ROCA-form modulus: N = 2*2^280*M_roca + 65537^2 (guarantees N mod p in <65537> for all ROCA primes <= 167).
+    let roca_primes: [u64; 38] = [
+        3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89,
+        97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167,
+    ];
+    let mut primorial = vec![1u8];
+    for p in roca_primes {
+        primorial = big_be_mul(&primorial, &p.to_be_bytes()[6..]);
+    }
+    // Scale primorial by 2 * 2^320 so modulus is >= 512 bits (64+ bytes) and remains odd after adding odd 65537^2.
+    let mut scaled = vec![2u8];
+    scaled.extend_from_slice(&[0u8; 40]);
+    let multiple = big_be_mul(&primorial, &scaled);
+    let roca_n = big_be_add_u64(&multiple, 65537u64 * 65537u64);
+    assert!(roca_n.len() >= 64);
+
+    let roca_cert = build_signed_cert(
+        &CertSpec {
+            serial: 101,
+            subject_cn: "roca-test.example",
+            issuer_cn: "Test CA",
+            not_before: "20250101000000Z",
+            not_after: "20300101000000Z",
+            spki: spki_rsa(&roca_n, 65537),
+            extensions: vec![],
+        },
+        &root,
+    );
+
+    // 2. Construct a Fermat-close RSA modulus: p = 2^255 + 1, q = 2^255 + 3 -> N = p * q.
+    let mut p_close = vec![0x80u8];
+    p_close.extend_from_slice(&[0u8; 30]);
+    p_close.push(1);
+    let mut q_close = p_close.clone();
+    *q_close.last_mut().unwrap() = 3;
+    let fermat_n = big_be_mul(&p_close, &q_close);
+    let fermat_cert = build_signed_cert(
+        &CertSpec {
+            serial: 102,
+            subject_cn: "fermat-test.example",
+            issuer_cn: "Test CA",
+            not_before: "20250101000000Z",
+            not_after: "20300101000000Z",
+            spki: spki_rsa(&fermat_n, 65537),
+            extensions: vec![],
+        },
+        &root,
+    );
+
+    // 3. Construct two distinct RSA keys sharing prime factor p_shared = 2^255 + 5.
+    let mut p_shared = vec![0x80u8];
+    p_shared.extend_from_slice(&[0u8; 30]);
+    p_shared.push(5);
+    let mut q1 = vec![0x80u8];
+    q1.extend_from_slice(&[0u8; 30]);
+    q1.push(17);
+    let mut q2 = vec![0x80u8];
+    q2.extend_from_slice(&[0u8; 30]);
+    q2.push(29);
+    let cert_gcd1 = build_signed_cert(
+        &CertSpec {
+            serial: 103,
+            subject_cn: "gcd1.example",
+            issuer_cn: "Test CA",
+            not_before: "20250101000000Z",
+            not_after: "20300101000000Z",
+            spki: spki_rsa(&big_be_mul(&p_shared, &q1), 65537),
+            extensions: vec![],
+        },
+        &root,
+    );
+    let cert_gcd2 = build_signed_cert(
+        &CertSpec {
+            serial: 104,
+            subject_cn: "gcd2.example",
+            issuer_cn: "Test CA",
+            not_before: "20250101000000Z",
+            not_after: "20300101000000Z",
+            spki: spki_rsa(&big_be_mul(&p_shared, &q2), 65537),
+            extensions: vec![],
+        },
+        &root,
+    );
+
+    // 4. Explicit/weak EC curve & low-order Ed25519 torsion point.
+    let weak_curve_cert = build_signed_cert(
+        &CertSpec {
+            serial: 105,
+            subject_cn: "p192-curve.example",
+            issuer_cn: "Test CA",
+            not_before: "20250101000000Z",
+            not_after: "20300101000000Z",
+            spki: spki_ec(&[1, 2, 840, 10045, 3, 1, 1], &[0x04, 1, 2, 3]), // P-192 OID
+            extensions: vec![],
+        },
+        &root,
+    );
+    let bad_ed25519_cert = build_signed_cert(
+        &CertSpec {
+            serial: 106,
+            subject_cn: "torsion-ed25519.example",
+            issuer_cn: "Test CA",
+            not_before: "20250101000000Z",
+            not_after: "20300101000000Z",
+            spki: spki_ed25519(&[0u8; 32]),
+            extensions: vec![],
+        },
+        &root,
+    );
+
+    let (_, parsed_roca) = x509_parser::parse_x509_certificate(&roca_cert).unwrap();
+    assert!(audit_certificate_key(&parsed_roca)
+        .iter()
+        .any(|f| f.code == "roca_vulnerable_rsa_key"));
+
+    let (_, parsed_fermat) = x509_parser::parse_x509_certificate(&fermat_cert).unwrap();
+    assert!(audit_certificate_key(&parsed_fermat)
+        .iter()
+        .any(|f| f.code == "fermat_factorizable_rsa_key"));
+
+    let (_, parsed_weak_ec) = x509_parser::parse_x509_certificate(&weak_curve_cert).unwrap();
+    assert!(audit_certificate_key(&parsed_weak_ec)
+        .iter()
+        .any(|f| f.code == "nonstandard_ec_curve"));
+
+    let (_, parsed_ed) = x509_parser::parse_x509_certificate(&bad_ed25519_cert).unwrap();
+    assert!(audit_certificate_key(&parsed_ed)
+        .iter()
+        .any(|f| f.code == "invalid_ec_public_key"));
+
+    let anomalies = audit_inventory_anomalies(&[(1, cert_gcd1), (2, cert_gcd2)]);
+    assert!(anomalies[&1].iter().any(|f| f.code == "shared_rsa_prime_factor"));
+    assert!(anomalies[&2].iter().any(|f| f.code == "shared_rsa_prime_factor"));
+
+    // 5. Exhaustive EC small-scalar sweep finds d = 600 (> 512 static cap) and respects 0 ms timeout.
+    let weak_600_pub = cert_check::crypto_audit::scalar_mult_base_uncompressed("1.3.132.0.34", 600).unwrap();
+    let weak_600_cert = build_signed_cert(
+        &CertSpec {
+            serial: 107,
+            subject_cn: "scalar-600.example",
+            issuer_cn: "Test CA",
+            not_before: "20250101000000Z",
+            not_after: "20300101000000Z",
+            spki: spki_ec(&[1, 3, 132, 0, 34], &weak_600_pub),
+            extensions: vec![],
+        },
+        &root,
+    );
+    let sweep_hit = cert_check::crypto_audit::sweep_ec_small_scalars_range(
+        &[(9, weak_600_cert.clone())],
+        513,
+        700,
+        Some(10_000),
+    );
+    assert!(!sweep_hit.timed_out);
+    assert!(sweep_hit.matches[&9]
+        .iter()
+        .any(|f| f.code == "low_entropy_ec_key" && f.message.contains("600")));
+
+    let sweep_timeout = cert_check::crypto_audit::sweep_ec_small_scalars_range(
+        &[(9, weak_600_cert)],
+        513,
+        10_000,
+        Some(0),
+    );
+    assert!(sweep_timeout.timed_out);
+}
+
+#[test]
+fn chain_enforcement_covers_name_constraints_eku_scoping_and_critical_extensions() {
+    let root_kp = TestSigner::new_p384();
+    let inter_kp = TestSigner::new_p256();
+    let leaf_kp = TestSigner::new_p256();
+
+    // Permitted DNS subtree = "corp.example" under [0] EXPLICIT GeneralSubtrees (each wrapped in SEQUENCE)
+    let subtree = der_seq(&[der_tlv(0x82, b"corp.example")]);
+    let permitted = der_tlv(0xa0, &subtree);
+    let nc_ext = ext_raw(&[2, 5, 29, 30], true, &der_seq(&[permitted]));
+
+    let root_der = make_root_ca("Permitted Root", &root_kp, 1, Some(1));
+    // Intermediate CA with NameConstraints permitted=corp.example and EKU restricted to emailProtection (1.3.6.1.5.5.7.3.4)
+    let inter_der = build_signed_cert(
+        &CertSpec {
+            serial: 2,
+            subject_cn: "Constrained Inter",
+            issuer_cn: "Permitted Root",
+            not_before: "20240101000000Z",
+            not_after: "20350101000000Z",
+            spki: inter_kp.spki(),
+            extensions: vec![
+                ext_basic_constraints(true, Some(0), true),
+                ext_key_usage(1 << 5, true),
+                ext_ski(&inter_kp.key_id()),
+                ext_aki(&root_kp.key_id()),
+                ext_eku(&[&[1, 3, 6, 1, 5, 5, 7, 3, 4]]), // emailProtection only
+                nc_ext,
+            ],
+        },
+        &root_kp,
+    );
+
+    // Violating leaf: DNS SAN = "evil.other.com" (violates permitted corp.example),
+    // EKU = serverAuth (violates emailProtection intermediate), AND unknown critical OID 1.2.3.4.99.
+    let bad_leaf_der = build_signed_cert(
+        &CertSpec {
+            serial: 3,
+            subject_cn: "evil.other.com",
+            issuer_cn: "Constrained Inter",
+            not_before: "20240101000000Z",
+            not_after: "20270101000000Z",
+            spki: leaf_kp.spki(),
+            extensions: vec![
+                ext_basic_constraints(false, None, true),
+                ext_key_usage(1 << 0, true),
+                ext_san_dns(&["evil.other.com"]),
+                ext_eku(&[&[1, 3, 6, 1, 5, 5, 7, 3, 1]]), // serverAuth
+                ext_aki(&inter_kp.key_id()),
+                ext_raw(&[1, 2, 3, 4, 99], true, &[0x05, 0x00]), // unknown critical extension
+            ],
+        },
+        &inter_kp,
+    );
+
+    let bundle_pem = format!(
+        "{}\n{}\n",
+        der_to_pem(&inter_der),
+        der_to_pem(&bad_leaf_der)
+    );
+    let trust_pem = der_to_pem(&root_der);
+    let report = cert_check::engine::evaluate_in_memory_bundle(
+        bundle_pem.as_bytes(),
+        Some(trust_pem.as_bytes()),
+        &Blocklist::default(),
+        &cert_check::engine::InMemoryScanOptions {
+            now_unix: 1_760_000_000, // 2025-10
+            allow_revocation_unknown: true,
+            policy_presets: vec!["tls-baseline-2026".into(), "firmware-workload".into()],
+            ..Default::default()
+        },
+    )
+    .unwrap();
+
+    let codes: Vec<String> = report.finding_summary.into_iter().map(|f| f.code).collect();
+    assert!(codes.contains(&"name_constraint_violation".to_string()), "got {codes:?}");
+    assert!(codes.contains(&"chain_eku_mismatch".to_string()), "got {codes:?}");
+    assert!(
+        codes.contains(&"unrecognized_critical_extension".to_string()),
+        "got {codes:?}"
+    );
+}
+
+#[test]
+fn online_revocation_ocsp_der_crl_matching_and_expanded_policy_presets() {
+    // 1. Verify FIPS 180-4 SHA-1 helper + OCSP DER request/response handling.
+    assert_eq!(
+        hex::encode(cert_check::scanner::sha1_digest(b"abc")),
+        "a9993e364706816aba3e25717850c26c9cd0d89d"
+    );
+    let root_kp = TestSigner::new_p256();
+    let leaf_kp = TestSigner::new_p256();
+    let root_der = make_root_ca("OCSP Root", &root_kp, 1, Some(0));
+    let leaf_der = make_leaf(
+        "ocsp.example",
+        "OCSP Root",
+        &leaf_kp,
+        &root_kp,
+        42,
+        "20240101000000Z",
+        "20300101000000Z",
+    );
+    let (_, parsed_root) = x509_parser::parse_x509_certificate(&root_der).unwrap();
+    let (_, parsed_leaf) = x509_parser::parse_x509_certificate(&leaf_der).unwrap();
+    let ocsp_req = cert_check::scanner::build_ocsp_request_der(&parsed_leaf, &parsed_root);
+    assert!(!ocsp_req.is_empty() && ocsp_req[0] == 0x30);
+
+    // Build minimal OCSPResponse with successful(0) -> ResponseBytes(1.3.6.1.5.5.7.48.1.1) -> SingleResponse revoked [1]
+    let single_resp = der_seq(&[
+        der_seq(&[der_null()]),           // certID placeholder
+        der_tlv(0x81, &[0x00]),           // certStatus = [1] IMPLICIT revoked
+        der_tlv(0x18, b"20260101000000Z"),
+    ]);
+    let tbs_resp_data = der_seq(&[
+        der_tlv(0xa1, &der_seq(&[])), // responderID
+        der_tlv(0x18, b"20260101000000Z"),
+        der_seq(&[single_resp]),
+    ]);
+    let basic_ocsp = der_seq(&[
+        tbs_resp_data,
+        der_alg_id(&[1, 2, 840, 10045, 4, 3, 2], None),
+        der_tlv(0x03, &[0x00]),
+    ]);
+    let resp_bytes = der_seq(&[
+        der_oid(&[1, 3, 6, 1, 5, 5, 7, 48, 1, 1]),
+        der_octet_string(&basic_ocsp),
+    ]);
+    let ocsp_resp = der_seq(&[der_tlv(0x0a, &[0x00]), der_tlv(0xa0, &resp_bytes)]);
+    assert_eq!(
+        cert_check::scanner::parse_ocsp_response_status(&ocsp_resp).unwrap(),
+        "revoked"
+    );
+
+    // 2. Build a minimal DER CertificateList containing serial 42 and confirm check_crl_bytes_for_cert catches it.
+    let revoked_entry = der_seq(&[der_int_u64(42), der_tlv(0x17, b"250101000000Z")]);
+    let tbs_cert_list = der_seq(&[
+        der_alg_id(&[1, 2, 840, 10045, 4, 3, 2], None),
+        der_name_cn("OCSP Root"),
+        der_tlv(0x17, b"250101000000Z"), // thisUpdate
+        der_tlv(0x17, b"350101000000Z"), // nextUpdate
+        der_seq(&[revoked_entry]),
+    ]);
+    let crl_der = der_seq(&[
+        tbs_cert_list,
+        der_alg_id(&[1, 2, 840, 10045, 4, 3, 2], None),
+        der_tlv(0x03, &[0x00]),
+    ]);
+    let (revoked, stale) = cert_check::scanner::check_crl_bytes_for_cert(
+        &crl_der,
+        &42u64.to_be_bytes(),
+        1_760_000_000,
+    );
+    assert!(revoked);
+    assert!(!stale);
+
+    // 3. Verify `tls-baseline-2026` non_public_san_namespace + 100d milestone and `firmware-workload` SPIFFE/codeSigning checks.
+    let san_multi = der_seq(&[
+        der_tlv(0x82, b"service.internal"),
+        der_tlv(0x82, b"*.mesh.example"),
+        der_tlv(0x86, b"spiffe://prod.cluster.local/ns/default/sa/web"),
+    ]);
+    let svid_leaf = build_signed_cert(
+        &CertSpec {
+            serial: 0x0102030405060708,
+            subject_cn: "service.internal",
+            issuer_cn: "Test CA",
+            not_before: "20260101000000Z",
+            not_after: "20260515000000Z", // ~134 days (> 100d & > 30d SVID)
+            spki: spki_rsa(&vec![0x81; 256], 65537), // 2048-bit RSA with codeSigning -> <3072
+            extensions: vec![
+                ext_basic_constraints(false, None, true),
+                ext_eku(&[&[1, 3, 6, 1, 5, 5, 7, 3, 3]]), // codeSigning
+                ext_raw(&[2, 5, 29, 17], false, &san_multi),
+            ],
+        },
+        &root_kp,
+    );
+    let report = cert_check::engine::evaluate_in_memory_bundle(
+        der_to_pem(&svid_leaf).as_bytes(),
+        None,
+        &Blocklist::default(),
+        &cert_check::engine::InMemoryScanOptions {
+            now_unix: 1_768_000_000,
+            allow_revocation_unknown: true,
+            policy_presets: vec!["tls-baseline-2026".into(), "firmware-workload".into()],
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let svid_codes: Vec<String> = report.finding_summary.into_iter().map(|f| f.code).collect();
+    for expected in [
+        "non_public_san_namespace",
+        "tls_lifetime_exceeds_100d",
+        "firmware_code_signing_weak_key",
+        "workload_identity_policy_violation",
+    ] {
+        assert!(
+            svid_codes.iter().any(|c| c == expected),
+            "expected {expected}, got {svid_codes:?}"
+        );
+    }
 }

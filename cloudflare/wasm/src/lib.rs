@@ -4,7 +4,7 @@
 
 use cert_check::mcp::{
     handle_jsonrpc_message_at, tool_check_blocklist, tool_inspect_certificate, tool_list_policies,
-    tool_scan_certificates,
+    tool_scalar_sweep, tool_scan_certificates,
 };
 use serde_json::{json, Value};
 use std::slice;
@@ -80,6 +80,16 @@ pub extern "C" fn wasm_scan_certificates(ptr: *const u8, len: usize, now_unix: i
 pub extern "C" fn wasm_check_blocklist(ptr: *const u8, len: usize) -> u64 {
     let val = unsafe { read_input_json(ptr, len) };
     let out = match val.and_then(|v| tool_check_blocklist(&v).map_err(|e| e.to_string())) {
+        Ok(res) => res,
+        Err(err) => json!({ "error": err }),
+    };
+    pack_json_result(out)
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_scalar_sweep(ptr: *const u8, len: usize) -> u64 {
+    let val = unsafe { read_input_json(ptr, len) };
+    let out = match val.and_then(|v| tool_scalar_sweep(&v).map_err(|e| e.to_string())) {
         Ok(res) => res,
         Err(err) => json!({ "error": err }),
     };
