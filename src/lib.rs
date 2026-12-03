@@ -13,6 +13,7 @@ pub mod engine;
 pub mod lua;
 pub mod mcp;
 pub mod model;
+pub mod report;
 #[cfg(feature = "cli")]
 pub mod revocation;
 #[cfg(feature = "cli")]
