@@ -1916,6 +1916,8 @@ fn web_server_serves_ui_well_known_bundles_enforces_1mb_limit_and_mcp() {
     );
     let html = home.text().unwrap();
     assert!(html.contains("bundle-preset"));
+    assert!(html.contains("share-url-input"));
+    assert!(html.contains("copyShareUrl"));
     assert!(html.contains("https://github.com/sethusrinivasan/cert-check"));
     assert!(html.contains("https://sethusrinivasan.github.io/cert-check/"));
 

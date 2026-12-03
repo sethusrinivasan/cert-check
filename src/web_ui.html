@@ -126,10 +126,17 @@ pre{background:#f6f8fa;border:1px solid var(--line);border-radius:6px;padding:10
   <section id="results-section" hidden>
     <div class="cards" id="summary-cards"></div>
 
+    <div id="share-bar" class="panel" style="padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center" hidden>
+      <strong>Direct Report Link:</strong>
+      <input type="text" id="share-url-input" readonly style="flex:1;min-width:240px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#f6f8fa;font:12px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--ink)">
+      <button type="button" class="btn btn-secondary" onclick="copyShareUrl(this)">Copy Direct URL</button>
+    </div>
+
     <div class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
         <h2 style="margin:0">Findings</h2>
         <div class="btn-row" style="margin:0">
+          <button type="button" class="btn btn-secondary" id="copy-link-btn" onclick="copyShareUrl(this)" hidden>Copy Share Link</button>
           <button type="button" class="btn btn-secondary" onclick="copyMarkdown(this)">Copy Markdown</button>
           <button type="button" class="btn btn-secondary" onclick="downloadJson()">Download JSON</button>
         </div>
@@ -181,6 +188,8 @@ pre{background:#f6f8fa;border:1px solid var(--line);border-radius:6px;padding:10
 <script>
 const MAX_UPLOAD_BYTES = 1048576;
 let LAST_REPORT = null;
+let LOADED_PRESET_ID = null;
+let LAST_SHARE_URL = '';
 let BUNDLE_CATALOG = {};
 
 const BUNDLE_LABELS = {
@@ -294,6 +303,9 @@ document.getElementById('file-input').addEventListener('change', async (e) => {
   }
   const buf = new Uint8Array(await file.arrayBuffer());
   const text = new TextDecoder().decode(buf);
+  LOADED_PRESET_ID = null;
+  document.getElementById('bundle-preset').value = '';
+  document.getElementById('load-scan-btn').disabled = true;
   if (text.includes('BEGIN CERTIFICATE') || text.trim().startsWith('{') || text.trim().startsWith('[')) {
     document.getElementById('bundle-input').value = text;
   } else {
@@ -310,7 +322,13 @@ document.getElementById('file-input').addEventListener('change', async (e) => {
   }
 });
 
+document.getElementById('bundle-input').addEventListener('input', () => {
+  LOADED_PRESET_ID = null;
+});
+
 function clearInputs() {
+  LOADED_PRESET_ID = null;
+  LAST_SHARE_URL = '';
   document.getElementById('bundle-preset').value = '';
   document.getElementById('load-scan-btn').disabled = true;
   document.getElementById('preset-meta').textContent = 'Pick any curated trust store or negative test corpus to populate the scanner input, or paste/upload your own below.';
@@ -318,6 +336,23 @@ function clearInputs() {
   document.getElementById('trust-input').value = '';
   document.getElementById('error-box').hidden = true;
   document.getElementById('results-section').hidden = true;
+  document.getElementById('share-bar').hidden = true;
+  document.getElementById('copy-link-btn').hidden = true;
+  if (window.location.search) {
+    window.history.replaceState(null, '', window.location.pathname);
+  }
+}
+
+function buildShareUrl(bundleId, payload) {
+  const url = new URL(window.location.href);
+  url.search = '';
+  url.hash = '';
+  url.searchParams.set('bundle', bundleId);
+  url.searchParams.set('policies', (payload.policies || []).join(','));
+  url.searchParams.set('blocklist', payload.use_default_blocklist ? '1' : '0');
+  url.searchParams.set('allow_revocation_unknown', payload.allow_revocation_unknown ? '1' : '0');
+  url.searchParams.set('min_rsa_bits', String(payload.min_rsa_bits || 2048));
+  return url.toString();
 }
 
 async function loadSelectedPreset() {
@@ -343,6 +378,7 @@ async function loadSelectedPreset() {
     }
     const pemText = await resp.text();
     document.getElementById('bundle-input').value = pemText;
+    LOADED_PRESET_ID = id;
     const count = item ? item.certificate_count : '?';
     const parts = ['Loaded <strong>' + esc(BUNDLE_LABELS[id] || id) + '</strong> (' + esc(count) + ' certs)'];
     if (item && item.source_url && /^https?:\/\//.test(item.source_url)) {
@@ -414,6 +450,20 @@ async function runScan() {
       throw new Error(data.error || ('HTTP ' + resp.status));
     }
     LAST_REPORT = data;
+    if (LOADED_PRESET_ID && Object.prototype.hasOwnProperty.call(BUNDLE_CATALOG, LOADED_PRESET_ID) && !payload.trust_store) {
+      LAST_SHARE_URL = buildShareUrl(LOADED_PRESET_ID, payload);
+      document.getElementById('share-url-input').value = LAST_SHARE_URL;
+      document.getElementById('share-bar').hidden = false;
+      document.getElementById('copy-link-btn').hidden = false;
+      window.history.replaceState(null, '', LAST_SHARE_URL);
+    } else {
+      LAST_SHARE_URL = '';
+      document.getElementById('share-bar').hidden = true;
+      document.getElementById('copy-link-btn').hidden = true;
+      if (window.location.search) {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
+    }
     renderResults(data);
   } catch (err) {
     errBox.textContent = err.message || String(err);
@@ -472,14 +522,23 @@ function renderResults(r) {
   document.getElementById('md-rendered').innerHTML = renderMarkdownHtml(r.markdown || '');
 }
 
-async function copyMarkdown(btn) {
-  if (!LAST_REPORT || !LAST_REPORT.markdown) return;
+async function copyTextWithFeedback(text, btn) {
+  if (!text) return;
   try {
-    await navigator.clipboard.writeText(LAST_REPORT.markdown);
+    await navigator.clipboard.writeText(text);
     const orig = btn.textContent;
     btn.textContent = 'Copied!';
     setTimeout(() => { btn.textContent = orig; }, 1800);
   } catch (_) {}
+}
+
+async function copyShareUrl(btn) {
+  await copyTextWithFeedback(LAST_SHARE_URL, btn);
+}
+
+async function copyMarkdown(btn) {
+  if (!LAST_REPORT || !LAST_REPORT.markdown) return;
+  await copyTextWithFeedback(LAST_REPORT.markdown, btn);
 }
 
 function downloadJson() {
@@ -539,6 +598,41 @@ function downloadJson() {
       document.getElementById('runtime-badge').textContent = 'Mode: ' + (info.mode || 'web') + ' (v' + (info.version || '0.1.0') + ')';
     }
   } catch (_) {}
+
+  const params = new URLSearchParams(window.location.search);
+  const bundleParam = params.get('bundle');
+  if (bundleParam) {
+    if (!Object.prototype.hasOwnProperty.call(BUNDLE_CATALOG, bundleParam)) {
+      const errBox = document.getElementById('error-box');
+      errBox.textContent = 'Unknown well-known bundle in URL: ' + bundleParam;
+      errBox.hidden = false;
+      return;
+    }
+    if (params.has('policies')) {
+      const wanted = new Set((params.get('policies') || '').split(',').filter(Boolean));
+      for (const el of document.querySelectorAll('.policy-chk')) {
+        el.checked = wanted.has(el.value);
+      }
+    }
+    if (params.has('blocklist')) {
+      const b = params.get('blocklist');
+      document.getElementById('opt-blocklist').checked = (b !== '0' && b !== 'false');
+    }
+    if (params.has('allow_revocation_unknown')) {
+      const r = params.get('allow_revocation_unknown');
+      document.getElementById('opt-revocation').checked = (r !== '0' && r !== 'false');
+    }
+    if (params.has('min_rsa_bits')) {
+      const bits = params.get('min_rsa_bits');
+      if (bits === '2048' || bits === '3072' || bits === '4096') {
+        document.getElementById('min-rsa').value = bits;
+      }
+    }
+    const select = document.getElementById('bundle-preset');
+    select.value = bundleParam;
+    document.getElementById('load-scan-btn').disabled = false;
+    await loadAndScanPreset();
+  }
 })();
 </script>
 </body>

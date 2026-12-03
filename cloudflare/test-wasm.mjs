@@ -16,6 +16,8 @@ assert(uiHtml.includes("cert-check Web &amp; MCP Scanner"), "UI HTML missing exp
 assert(uiHtml.includes("/api/scan"), "UI HTML missing /api/scan call");
 assert(uiHtml.includes("/mcp"), "UI HTML missing /mcp snippet");
 assert(uiHtml.includes("bundle-preset"), "UI HTML missing well-known bundle dropdown");
+assert(uiHtml.includes("share-url-input"), "UI HTML missing shareable report URL field");
+assert(uiHtml.includes("copyShareUrl"), "UI HTML missing Copy Direct URL action");
 assert(uiHtml.includes("MAX_UPLOAD_BYTES = 1048576"), "UI HTML missing 1 MB upload limit");
 assert(
   uiHtml.includes("https://github.com/sethusrinivasan/cert-check"),

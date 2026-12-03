@@ -25,7 +25,7 @@ Or use the Cloudflare-hosted Web UI directly at `https://cert-check.cancun.worke
 
 | Method & Path | Purpose |
 |---|---|
-| `GET /` | Interactive Web UI (select a well-known bundle from the dropdown, paste PEM/JSON, or upload `.pem`/`.crt`/`.der` up to 1 MB, toggle policies/blocklist, view findings & rendered Markdown report). |
+| `GET /` | Interactive Web UI (select a well-known bundle from the dropdown, copy/open shareable `?bundle=<id>&policies=...` direct report links, paste PEM/JSON, or upload `.pem`/`.crt`/`.der` up to 1 MB, toggle policies/blocklist, view findings & rendered Markdown report). |
 | `GET /bundles/index.json` | Lists the curated well-known bundles (`badssl`, `rds-global`, `mozilla`, `us-top100-tls`, platform trust stores) with cert counts and upstream source URLs. |
 | `GET /bundles/<id>.pem` | Returns the raw PEM corpus for a well-known bundle ID. |
 | `GET /api/health` | Runtime health check (`mode`, `version`, `mcp_endpoint`). |
