@@ -1426,12 +1426,6 @@ impl BigNat {
         }
     }
 
-    fn bit(&self, idx: usize) -> bool {
-        let limb = idx / 32;
-        let bit = idx % 32;
-        limb < self.limbs.len() && ((self.limbs[limb] >> bit) & 1) == 1
-    }
-
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         if self.limbs.len() != other.limbs.len() {
             return self.limbs.len().cmp(&other.limbs.len());
@@ -1692,43 +1686,52 @@ impl BigNat {
         a
     }
 
-    fn shl2_add_bits(&mut self, two_bits: u32) {
-        let mut carry = two_bits & 3;
-        for limb in &mut self.limbs {
-            let next_carry = *limb >> 30;
-            *limb = (*limb << 2) | carry;
-            carry = next_carry;
-        }
-        if carry != 0 {
-            self.limbs.push(carry);
-        }
-        self.trim();
-    }
-
-    /// Division-free binary restoring integer square root: `floor(sqrt(self))`.
+    /// Fast Newton-Raphson integer square root: `floor(sqrt(self))`.
     fn isqrt_fast(&self) -> Self {
         if self.is_zero() {
             return Self::from_u64(0);
         }
         let bits = self.bit_len();
-        let pairs = bits.div_ceil(2);
-        let mut q = Self { limbs: Vec::new() };
-        let mut r = Self { limbs: Vec::new() };
-        for p_idx in (0..pairs).rev() {
-            let lo = usize::from(self.bit(p_idx * 2));
-            let hi = usize::from(self.bit(p_idx * 2 + 1));
-            r.shl2_add_bits(((hi << 1) | lo) as u32);
-            // d = (q << 2) | 1
-            let mut d = q.clone();
-            d.shl2_add_bits(1);
-            if r.cmp(&d) != std::cmp::Ordering::Less {
-                r = r.sub(&d);
-                q.shl1_add_bit(true);
-            } else {
-                q.shl1_add_bit(false);
+        let u64_isqrt = |n: u64| -> u64 {
+            if n < 2 {
+                return n;
             }
+            let mut x = 1u64 << (64 - n.leading_zeros()).div_ceil(2);
+            loop {
+                let next = (x + n / x) >> 1;
+                if next >= x {
+                    return x;
+                }
+                x = next;
+            }
+        };
+        if bits <= 64 {
+            let mut v = u64::from(self.limbs[0]);
+            if self.limbs.len() > 1 {
+                v |= u64::from(self.limbs[1]) << 32;
+            }
+            return Self::from_u64(u64_isqrt(v));
         }
-        q
+
+        // Shift right by an even number of bits so the top fits in u64, giving >= 31 exact bits.
+        let s = bits.saturating_sub(64).div_ceil(2);
+        let mut top = self.clone();
+        top.shr(2 * s);
+        let mut top_u64 = u64::from(*top.limbs.first().unwrap_or(&0));
+        if top.limbs.len() > 1 {
+            top_u64 |= u64::from(top.limbs[1]) << 32;
+        }
+        // Strict upper bound >= floor(sqrt(self)) ensures monotonic downward convergence.
+        let mut x = Self::from_u64(u64_isqrt(top_u64) + 1).shl_bits(s);
+        loop {
+            let (q, _) = self.div_rem(&x);
+            let mut next = x.add(&q);
+            next.shr(1);
+            if next.cmp(&x) != std::cmp::Ordering::Less {
+                return x;
+            }
+            x = next;
+        }
     }
 
     fn is_perfect_square_fast(&self) -> bool {
@@ -1791,5 +1794,25 @@ mod tests {
             assert_eq!(r.cmp(&b), std::cmp::Ordering::Less, "remainder must be < divisor");
             assert_eq!(q.mul(&b).add(&r), a, "q*b + r must equal a");
         }
+    }
+
+    #[test]
+    fn bignat_isqrt_fast_exact_across_small_and_large_inputs() {
+        for n in 0u64..=1000 {
+            let bn = BigNat::from_u64(n);
+            let s = bn.isqrt_fast();
+            let s_sq = s.mul(&s);
+            let s1 = s.add(&BigNat::from_u64(1));
+            assert!(s_sq.cmp(&bn) != std::cmp::Ordering::Greater, "s^2 <= {n}");
+            assert!(s1.mul(&s1).cmp(&bn) == std::cmp::Ordering::Greater, "(s+1)^2 > {n}");
+        }
+        // Large 1024-bit and 2048-bit square & near-square checks
+        let big = BigNat { limbs: vec![0xdead_beef; 32] };
+        let sq = big.mul(&big);
+        assert_eq!(sq.isqrt_fast(), big);
+        let sq_minus_1 = sq.sub(&BigNat::from_u64(1));
+        assert_eq!(sq_minus_1.isqrt_fast(), big.sub(&BigNat::from_u64(1)));
+        let sq_plus_1 = sq.add(&BigNat::from_u64(1));
+        assert_eq!(sq_plus_1.isqrt_fast(), big);
     }
 }

@@ -151,6 +151,7 @@ assert.equal(sweepRes.checked_from, 513);
 assert.equal(sweepRes.last_checked_d, 1024);
 assert.equal(sweepRes.timed_out, false);
 assert(uiHtml.includes("isEdgeLimit"), "UI HTML missing resilient non-JSON/edge error handling");
+assert(uiHtml.includes("mergeBatchReports"), "UI HTML missing adaptive batch merge fallback");
 
 const callResp = callWasm(
   "wasm_handle_mcp",

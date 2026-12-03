@@ -365,6 +365,10 @@ pub fn tool_scan_certificates(args: &Value) -> Result<Value> {
         Some(s) if !s.trim().is_empty() => Some(decode_bundle_input(s)?),
         _ => None,
     };
+    let chain_context_bytes = match args.get("chain_context").and_then(|v| v.as_str()) {
+        Some(s) if !s.trim().is_empty() => Some(decode_bundle_input(s)?),
+        _ => None,
+    };
 
     let blocklist = build_combined_blocklist(
         args.get("use_default_blocklist")
@@ -430,6 +434,7 @@ pub fn tool_scan_certificates(args: &Value) -> Result<Value> {
                 }
             })
             .unwrap_or(if cfg!(target_arch = "wasm32") { 1024 } else { 65_535 }),
+        chain_context_bytes,
     };
 
     let report = evaluate_in_memory_bundle(
@@ -640,6 +645,7 @@ fn tool_scan_local_source(args: &Value) -> Result<Value> {
                 }
             })
             .unwrap_or(if cfg!(target_arch = "wasm32") { 1024 } else { 65_535 }),
+        chain_context_bytes: None,
     };
 
     let report = evaluate_in_memory_bundle(

@@ -38,6 +38,7 @@ pub struct InMemoryScanOptions {
     pub check_timeout_secs: u64,
     pub exhaustive_ec_sweep: bool,
     pub exhaustive_ec_max_scalar: u32,
+    pub chain_context_bytes: Option<Vec<u8>>,
 }
 
 impl Default for InMemoryScanOptions {
@@ -52,6 +53,7 @@ impl Default for InMemoryScanOptions {
             check_timeout_secs: 60,
             exhaustive_ec_sweep: false,
             exhaustive_ec_max_scalar: 65_535,
+            chain_context_bytes: None,
         }
     }
 }
@@ -872,7 +874,16 @@ pub fn evaluate_in_memory_bundle(
         .format(&::time::format_description::well_known::Rfc3339)
         .unwrap_or_else(|_| opts.now_unix.to_string());
 
-    let inventory_ders: Vec<Vec<u8>> = deduped.iter().map(|c| c.der.clone()).collect();
+    let mut inventory_ders: Vec<Vec<u8>> = deduped.iter().map(|c| c.der.clone()).collect();
+    if let Some(ctx_bytes) = opts.chain_context_bytes.as_deref().filter(|b| !b.is_empty()) {
+        if let Ok(ctx_certs) = parse_bytes("chain-context", ctx_bytes) {
+            for item in ctx_certs {
+                if !seen_der.contains(&item.der) {
+                    inventory_ders.push(item.der);
+                }
+            }
+        }
+    }
     let validator = ChainValidator::from_roots(
         trust_roots
             .as_deref()

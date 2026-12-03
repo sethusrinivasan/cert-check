@@ -715,6 +715,149 @@ async function runExhaustiveEcScalarSweep(bundle, timeoutSecs, progressEl, repor
   }
 }
 
+function splitPemCertificates(rawText) {
+  const matches = String(rawText || '').match(/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g);
+  return matches ? matches : [];
+}
+
+function recomputeReportSummary(report) {
+  const certs = report.certificates || [];
+  const sevMap = { critical: 0, high: 0, medium: 0, low: 0 };
+  const byCode = {};
+  for (const c of certs) {
+    for (const f of (c.findings || [])) {
+      const s = String(f.severity || 'low').toLowerCase();
+      if (sevMap[s] !== undefined) sevMap[s] += 1;
+      if (!byCode[f.code]) {
+        byCode[f.code] = {
+          severity: s,
+          code: f.code,
+          occurrence_count: 0,
+          affected_certs: new Set(),
+          message: f.message,
+          remediation: f.remediation,
+          classification_basis: f.classification_basis || '',
+          evidence: f.evidence || []
+        };
+      }
+      byCode[f.code].occurrence_count += 1;
+      byCode[f.code].affected_certs.add(c.fingerprint_sha256 || c.subject || String(c.id));
+    }
+  }
+  const rank = { critical: 0, high: 1, medium: 2, low: 3 };
+  report.finding_summary = Object.values(byCode)
+    .map(g => ({
+      severity: g.severity,
+      code: g.code,
+      occurrence_count: g.occurrence_count,
+      affected_certificate_count: g.affected_certs.size,
+      message: g.message,
+      remediation: g.remediation,
+      classification_basis: g.classification_basis,
+      evidence: g.evidence
+    }))
+    .sort((a, b) => (rank[a.severity] ?? 9) - (rank[b.severity] ?? 9) || a.code.localeCompare(b.code));
+  report.metrics = report.metrics || {};
+  report.metrics.severity_occurrences = sevMap;
+  report.metrics.certificates = report.metrics.certificates || {};
+  report.metrics.certificates.total = certs.length;
+  report.metrics.certificates.compliant_count = certs.filter(c => !(c.findings || []).length).length;
+}
+
+function mergeBatchReports(reports) {
+  const base = JSON.parse(JSON.stringify(reports[0]));
+  const seenFp = new Set();
+  const mergedCerts = [];
+  for (const r of reports) {
+    for (const c of (r.certificates || [])) {
+      const key = c.fingerprint_sha256 || (c.subject + '#' + c.id);
+      if (seenFp.has(key)) continue;
+      seenFp.add(key);
+      c.id = mergedCerts.length + 1;
+      mergedCerts.push(c);
+    }
+  }
+  base.certificates = mergedCerts;
+
+  // Cross-batch duplicate SPKI detection across distinct subjects.
+  const subjectsBySpki = new Map();
+  for (const c of mergedCerts) {
+    if (!c.spki_fingerprint_sha256) continue;
+    if (!subjectsBySpki.has(c.spki_fingerprint_sha256)) {
+      subjectsBySpki.set(c.spki_fingerprint_sha256, new Set());
+    }
+    subjectsBySpki.get(c.spki_fingerprint_sha256).add(c.subject || '');
+  }
+  for (const c of mergedCerts) {
+    const subs = subjectsBySpki.get(c.spki_fingerprint_sha256);
+    if (subs && subs.size > 1) {
+      c.findings = c.findings || [];
+      if (!c.findings.some(f => f.code === 'duplicate_key_across_subjects')) {
+        c.findings.push({
+          severity: 'medium',
+          code: 'duplicate_key_across_subjects',
+          message: 'SubjectPublicKeyInfo is reused across ' + subs.size + ' distinct subjects in inventory.',
+          remediation: 'Generate distinct asymmetric keypairs per independent workload or CA subject.',
+          classification_basis: 'Shared keys couple compromise blast radius across independent subjects (NIST SP 800-57).',
+          evidence: ['SPKI SHA-256: ' + c.spki_fingerprint_sha256]
+        });
+      }
+    }
+  }
+
+  recomputeReportSummary(base);
+  const sev = base.metrics.severity_occurrences || {};
+  const lines = [
+    '# Certificate & Trust-Store Security Report',
+    '',
+    '## 1. Source Provenance & Scan Summary',
+    '- **Inventory Scanned:** ' + mergedCerts.length + ' / ' + mergedCerts.length + ' (Compliant: ' + base.metrics.certificates.compliant_count + ')',
+    '- **Severity Breakdown:** Critical=' + (sev.critical || 0) + ', High=' + (sev.high || 0) + ', Medium=' + (sev.medium || 0) + ', Low=' + (sev.low || 0),
+    '',
+    '## 2. Executive Finding Summary'
+  ];
+  if (!base.finding_summary.length) {
+    lines.push('No security or policy findings were detected in this scan.');
+  } else {
+    for (const fsItem of base.finding_summary) {
+      lines.push('- **[' + String(fsItem.severity).toUpperCase() + '] `' + fsItem.code + '`** (' + fsItem.occurrence_count + ' occurrences across ' + fsItem.affected_certificate_count + ' certs): ' + fsItem.message);
+    }
+  }
+  base.markdown = lines.join('\n');
+  return base;
+}
+
+async function scanSingleWithPolicyFallback(payload, timeoutSecs, timeoutMs, progressEl) {
+  try {
+    return await postJsonWithTimeout('/api/scan', payload, timeoutMs);
+  } catch (err) {
+    if (err && (err.isTimeout || err.isEdgeLimit) && (payload.policies || []).length > 0) {
+      const baseRes = await postJsonWithTimeout('/api/scan', { ...payload, policies: [] }, timeoutMs);
+      for (const p of payload.policies) {
+        try {
+          const pRes = await postJsonWithTimeout('/api/scan', { ...payload, policies: [p] }, timeoutMs);
+          for (const c of (pRes.certificates || [])) {
+            for (const f of (c.findings || [])) {
+              appendSyntheticFinding(baseRes, c.fingerprint_sha256, f);
+            }
+          }
+        } catch (pErr) {
+          appendSyntheticFinding(baseRes, null, {
+            severity: 'medium',
+            code: 'check_timed_out',
+            message: 'Policy check "' + p + '" timed out or exceeded edge CPU budget (' + timeoutSecs + 's); remaining checks proceeded.',
+            remediation: 'Raise Per-Check Timeout or run natively via `cert-check` CLI.',
+            classification_basis: 'Per-check timeout isolation.',
+            evidence: ['Timed out policy: ' + p]
+          });
+        }
+      }
+      return baseRes;
+    }
+    throw err;
+  }
+}
+
 async function runScan() {
   const btn = document.getElementById('scan-btn');
   const errBox = document.getElementById('error-box');
@@ -746,30 +889,41 @@ async function runScan() {
     try {
       data = await postJsonWithTimeout('/api/scan', basePayload, timeoutMs);
     } catch (err) {
-      if (err && (err.isTimeout || err.isEdgeLimit) && policies.length > 0) {
-        // Fair per-check isolation fallback: run baseline, then each policy independently with its own timeout budget.
-        progressEl.textContent = 'Combined scan exceeded ' + timeoutSecs + 's; isolating checks so remaining policies run fairly...';
-        progressEl.hidden = false;
-        data = await postJsonWithTimeout('/api/scan', { ...basePayload, policies: [] }, timeoutMs);
-        for (const p of policies) {
-          progressEl.textContent = 'Running isolated policy check: ' + p + ' (timeout ' + timeoutSecs + 's)...';
-          try {
-            const pRes = await postJsonWithTimeout('/api/scan', { ...basePayload, policies: [p] }, timeoutMs);
-            for (const c of (pRes.certificates || [])) {
-              for (const f of (c.findings || [])) {
-                appendSyntheticFinding(data, c.fingerprint_sha256, f);
+      if (err && (err.isTimeout || err.isEdgeLimit)) {
+        const pemBlocks = splitPemCertificates(bundle);
+        if (pemBlocks.length > 1) {
+          let batchSize = Math.min(12, Math.max(2, Math.ceil(pemBlocks.length / 4)));
+          let idx = 0;
+          const batchReports = [];
+          while (idx < pemBlocks.length) {
+            const slice = pemBlocks.slice(idx, idx + batchSize);
+            progressEl.textContent = 'Edge CPU limit reached for full bundle; scanning certs ' + (idx + 1) + '..' + (idx + slice.length) + ' of ' + pemBlocks.length + ' (batch ' + batchSize + ')...';
+            progressEl.hidden = false;
+            const sliceText = slice.join('\n');
+            const batchPayload = {
+              ...basePayload,
+              bundle: sliceText,
+              chain_context: (sliceText.length + bundle.length < MAX_UPLOAD_BYTES - 16384) ? bundle : undefined
+            };
+            try {
+              const part = await scanSingleWithPolicyFallback(batchPayload, timeoutSecs, timeoutMs, progressEl);
+              batchReports.push(part);
+              idx += slice.length;
+            } catch (batchErr) {
+              if (batchErr && (batchErr.isEdgeLimit || batchErr.isTimeout) && batchSize > 1) {
+                batchSize = Math.max(1, Math.floor(batchSize / 2));
+                continue;
               }
+              throw batchErr;
             }
-          } catch (pErr) {
-            appendSyntheticFinding(data, null, {
-              severity: 'medium',
-              code: 'check_timed_out',
-              message: 'Policy check "' + p + '" timed out after ' + timeoutSecs + 's; remaining checks proceeded.',
-              remediation: 'Raise Per-Check Timeout or narrow certificate bundle scope.',
-              classification_basis: 'Per-check timeout isolation.',
-              evidence: ['Timed out policy: ' + p]
-            });
           }
+          data = mergeBatchReports(batchReports);
+        } else if (policies.length > 0) {
+          progressEl.textContent = 'Combined scan hit edge limit / ' + timeoutSecs + 's timeout; isolating checks per policy...';
+          progressEl.hidden = false;
+          data = await scanSingleWithPolicyFallback(basePayload, timeoutSecs, timeoutMs, progressEl);
+        } else {
+          throw err;
         }
       } else {
         throw err;
