@@ -757,10 +757,18 @@ fn resumable_batches_rescan_metrics_html_xss_and_cli_fail_on() {
     assert_eq!(metrics_json["metrics"]["certificates"]["ca_count"], 2);
     assert_eq!(metrics_json["status"]["total_runs"], 2);
 
-    // HTML output escapes `<script>` in Subject DN
+    // HTML output escapes `<script>` in Subject DN and includes Copy Markdown UI controls
     let html = render_report(&db, "html").unwrap();
     assert!(!html.contains("<script>alert(1)</script>"));
     assert!(html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
+    assert!(html.contains("Copy report as Markdown"));
+    assert!(html.contains("copyMarkdownReport"));
+    assert!(html.contains("id=\"report-markdown\""));
+
+    let md = render_report(&db, "markdown").unwrap();
+    assert!(md.contains("# Certificate & Trust-Store Security Report"));
+    assert!(md.contains("## 2. Executive Finding Summary"));
+    assert!(md.contains("expired"));
 
     // CA with KeyUsage lacking keyCertSign produces `missing_constraints`
     let ca_no_sign_cert = build_signed_cert(

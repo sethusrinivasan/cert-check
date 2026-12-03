@@ -1014,6 +1014,7 @@ pub fn render_report(db: &Database, format: &str) -> Result<String> {
     match format {
         "json" => Ok(serde_json::to_string_pretty(&report)?),
         "html" => Ok(render_html(&report)),
+        "markdown" | "md" => Ok(render_markdown(&report)),
         "metrics" => {
             let payload = serde_json::json!({
                 "generated_at": report.generated_at,
@@ -1027,8 +1028,130 @@ pub fn render_report(db: &Database, format: &str) -> Result<String> {
             });
             Ok(serde_json::to_string_pretty(&payload)?)
         }
-        other => anyhow::bail!("unsupported report format '{other}', use json, html, or metrics"),
+        other => anyhow::bail!(
+            "unsupported report format '{other}', use json, html, markdown, or metrics"
+        ),
     }
+}
+
+/// Renders a support/disclosure-ready Markdown security report from persisted scan data.
+pub fn render_markdown(report: &Report) -> String {
+    let m = &report.metrics;
+    let mut lines = vec![
+        "# Certificate & Trust-Store Security Report".to_string(),
+        String::new(),
+        "## 1. Source Provenance & Scan Summary".to_string(),
+        format!("- **Primary Source:** `{}` (`{}`)", report.source, report.source_kind),
+        format!("- **Captured (UTC):** {}", report.source_captured_at),
+        format!("- **Report Generated (UTC):** {}", report.generated_at),
+        format!(
+            "- **Inventory Scanned:** {} / {} (Compliant: {}, Total Findings: {}, Pending: {})",
+            report.status.scanned,
+            report.status.imported,
+            m.certificates.compliant_count,
+            report.status.findings,
+            report.status.pending
+        ),
+        format!(
+            "- **Severity Breakdown (Occurrences / Affected Certs):** Critical={} ({}), High={} ({}), Medium={} ({}), Low={} ({})",
+            m.severity_occurrences.critical,
+            m.affected_certificates_by_severity.critical,
+            m.severity_occurrences.high,
+            m.affected_certificates_by_severity.high,
+            m.severity_occurrences.medium,
+            m.affected_certificates_by_severity.medium,
+            m.severity_occurrences.low,
+            m.affected_certificates_by_severity.low,
+        ),
+    ];
+
+    if report.sources.len() > 1 {
+        lines.push("- **Discovered Sources:**".to_string());
+        for src in &report.sources {
+            lines.push(format!(
+                "  - `{}` (`{}`, {} certificate(s), captured {})",
+                src.source, src.source_kind, src.certificate_count, src.captured_at
+            ));
+        }
+    }
+
+    lines.push(String::new());
+    lines.push("## 2. Executive Finding Summary".to_string());
+    if report.finding_summary.is_empty() {
+        lines.push("No security or policy findings were detected in this scan.".to_string());
+    } else {
+        let mut summaries: Vec<_> = report.finding_summary.iter().collect();
+        summaries.sort_by_key(|item| (severity_rank(&item.severity), item.code.as_str()));
+        for item in summaries {
+            lines.push(format!(
+                "- **[{}] `{}`** — {} occurrence(s) across {} certificate(s): {}",
+                item.severity.to_uppercase(),
+                item.code,
+                item.occurrence_count,
+                item.affected_certificate_count,
+                item.message
+            ));
+            lines.push(format!("  - **Basis:** {}", item.classification_basis));
+            lines.push(format!("  - **Recommended Action:** {}", item.remediation));
+            if !item.evidence.is_empty() {
+                lines.push(format!("  - **References:** {}", item.evidence.join("; ")));
+            }
+        }
+    }
+
+    let affected: Vec<_> = report
+        .certificates
+        .iter()
+        .filter(|cert| !cert.findings.is_empty())
+        .collect();
+    lines.push(String::new());
+    lines.push(format!(
+        "## 3. Affected Certificates & Technical Evidence ({})",
+        affected.len()
+    ));
+    if affected.is_empty() {
+        lines.push("All scanned certificates passed without findings.".to_string());
+    } else {
+        for cert in affected {
+            lines.push(String::new());
+            lines.push(format!("### `{}`", cert.subject));
+            lines.push(format!("- **Origin Label:** `{}`", cert.label));
+            lines.push(format!("- **Issuer:** `{}`", cert.issuer));
+            lines.push(format!("- **Cert SHA-256:** `{}`", cert.fingerprint_sha256));
+            lines.push(format!("- **SPKI SHA-256:** `{}`", cert.spki_fingerprint_sha256));
+            lines.push(format!(
+                "- **Serial:** `{}` | **Validity:** `{}` to `{}`",
+                cert.serial_number, cert.not_before, cert.not_after
+            ));
+            lines.push(format!(
+                "- **Key / Signature:** `{}` / `{}` | **CA:** `{}` | **Chain Status:** `{}`",
+                cert.key_algorithm_name,
+                cert.signature_algorithm_name,
+                cert.is_ca,
+                cert.chain_status
+            ));
+            if !cert.key_usage.is_empty() {
+                lines.push(format!("- **Key Usage:** `{}`", cert.key_usage.join(", ")));
+            }
+            lines.push("- **Findings:**".to_string());
+            let mut findings: Vec<_> = cert.findings.iter().collect();
+            findings.sort_by_key(|f| (severity_rank(&f.severity), f.code.as_str()));
+            for f in findings {
+                lines.push(format!(
+                    "  - **[{}] `{}`**: {} (Action: {})",
+                    f.severity.to_uppercase(),
+                    f.code,
+                    f.message,
+                    f.remediation
+                ));
+            }
+        }
+    }
+
+    lines.push(String::new());
+    lines.push("---".to_string());
+    lines.push("Generated by `cert-check`.".to_string());
+    lines.join("\n")
 }
 
 fn render_html(report: &Report) -> String {
@@ -1062,8 +1185,10 @@ h1{{margin:0 0 4px;font-size:28px}}h2{{margin:0 0 14px;font-size:20px}}h3{{margi
 table{{width:100%;border-collapse:collapse;font-size:13px}}th,td{{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}}th{{background:#f6f8fa;position:sticky;top:0;cursor:pointer;white-space:nowrap}}tr:hover{{background:#f6f8fa}}
 code,.mono{{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}}code{{background:#eff1f3;padding:2px 4px;border-radius:4px}}.table-wrap{{overflow:auto;max-height:720px;border:1px solid var(--line);border-radius:6px}}
 .finding{{border-left:4px solid var(--medium);padding:8px 12px;margin:8px 0;background:#f6f8fa}}.finding.high{{border-color:var(--high)}}.finding.critical{{border-color:var(--critical)}}.finding.low{{border-color:var(--low)}}details{{margin:8px 0}}summary{{cursor:pointer;font-weight:600;padding:5px 0}}
-.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}}.kv{{margin:4px 0}}.kv b{{display:inline-block;min-width:145px}}.toolbar{{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}}.toolbar input,.toolbar select{{padding:7px;border:1px solid var(--line);border-radius:6px;background:white}}pre{{white-space:pre-wrap;background:#f6f8fa;padding:10px;overflow:auto}}@media(max-width:700px){{main{{padding:12px}}.panel{{padding:12px}}}}
-</style></head><body><main><header><h1>Certificate security report</h1><div class="muted">Generated {}</div><div class="muted">Source: {} · kind: {} · captured: {}</div></header>{}
+.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}}.kv{{margin:4px 0}}.kv b{{display:inline-block;min-width:145px}}.toolbar{{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}}.toolbar input,.toolbar select{{padding:7px;border:1px solid var(--line);border-radius:6px;background:white}}pre{{white-space:pre-wrap;background:#f6f8fa;padding:10px;overflow:auto}}
+.header-bar{{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px}}.btn-row{{display:flex;flex-wrap:wrap;gap:8px}}.btn{{background:#0969da;color:#fff;border:1px solid #0969da;border-radius:6px;padding:7px 12px;font-size:13px;cursor:pointer;font-weight:500}}.btn:hover{{opacity:.9}}.btn-secondary{{background:#fff;color:var(--ink);border-color:var(--line)}}
+dialog{{border:1px solid var(--line);border-radius:8px;max-width:960px;width:92vw;padding:18px}}dialog::backdrop{{background:rgba(31,35,40,.45)}}.modal-head{{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap}}.md-box{{width:100%;height:62vh;font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;padding:10px;border:1px solid var(--line);border-radius:6px;background:#f6f8fa;color:var(--ink)}}@media(max-width:700px){{main{{padding:12px}}.panel{{padding:12px}}}}
+</style></head><body><main><header class="header-bar"><div><h1>Certificate security report</h1><div class="muted">Generated {}</div><div class="muted">Source: {} · kind: {} · captured: {}</div></div><div class="btn-row"><button type="button" class="btn" id="copy-md-btn" onclick="copyMarkdownReport(this)">Copy report as Markdown</button><button type="button" class="btn btn-secondary" onclick="previewMarkdownReport()">Preview Markdown</button><button type="button" class="btn btn-secondary" onclick="downloadMarkdownReport()">Download .md</button></div></header>{}
 <section class="cards"><div class="card"><strong>{}</strong><span>Imported</span></div><div class="card"><strong>{}</strong><span>Scanned</span></div><div class="card"><strong>{}</strong><span>Compliant</span></div><div class="card"><strong>{}</strong><span>Findings</span></div><div class="card"><strong>{}</strong><span>Pending</span></div><div class="card"><strong>{}</strong><span>Unique rules</span></div><div class="card"><strong>{}</strong><span>Last scan</span></div></section>"#,
         escape_html(&report.generated_at),
         source_html(&report.source),
@@ -1201,12 +1326,25 @@ code,.mono{{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size
         ));
     }
 
-    html.push_str(r#"</tbody></table></div></section><footer class="muted">Click table headers to sort. Use the filter, severity, and chain selectors, then expand technical details as needed.</footer>
+    let markdown_json = serde_json::to_string(&render_markdown(report))
+        .unwrap_or_else(|_| "\"\"".into())
+        .replace('<', "\\u003c")
+        .replace('>', "\\u003e");
+    html.push_str(&format!(
+        r#"</tbody></table></div></section><footer class="muted">Click table headers to sort. Use the filter, severity, and chain selectors, then expand technical details as needed.</footer>
+<dialog id="md-dialog"><div class="modal-head"><strong>Markdown Report (Ready for AWS / Vendor Disclosure)</strong><div class="btn-row"><button type="button" class="btn" id="md-dialog-copy" onclick="copyMarkdownReport(this)">Copy to clipboard</button><button type="button" class="btn btn-secondary" onclick="downloadMarkdownReport()">Download .md</button><button type="button" class="btn btn-secondary" onclick="document.getElementById('md-dialog').close()">Close</button></div></div><textarea id="md-dialog-text" class="md-box" readonly></textarea></dialog>
+<script id="report-markdown" type="application/json">{markdown_json}</script>
 <script>
-function severityRank(v){return ({critical:0,high:1,medium:2,low:3,none:4})[v]??5}
-function filterCertificates(){const q=document.getElementById('cert-filter').value.toLowerCase(),s=document.getElementById('severity-filter').value,c=document.getElementById('chain-filter').value;document.querySelectorAll('#certificates tbody tr').forEach(r=>{r.hidden=(q&&!r.dataset.search.toLowerCase().includes(q))||(s&&r.dataset.severity!==s)||(c&&r.dataset.chain!==c)})}
-document.querySelectorAll('table').forEach(table=>table.querySelectorAll('th[data-type]').forEach((th,i)=>th.addEventListener('click',()=>{const body=table.tBodies[0],rows=[...body.rows],type=th.dataset.type,dir=th.dataset.dir==='asc'?'desc':'asc';th.dataset.dir=dir;rows.sort((a,b)=>{let x=a.cells[i].dataset.sort||a.cells[i].innerText.trim(),y=b.cells[i].dataset.sort||b.cells[i].innerText.trim();if(type==='number'){x=Number(x)||0;y=Number(y)||0}else if(type==='severity'){x=severityRank(x.toLowerCase());y=severityRank(y.toLowerCase())}else{x=x.toLowerCase();y=y.toLowerCase()}return (x>y?1:x<y?-1:0)*(dir==='asc'?1:-1)});rows.forEach(r=>body.appendChild(r))})));
-</script></main></body></html>"#);
+const REPORT_MARKDOWN = JSON.parse(document.getElementById('report-markdown').textContent);
+function fallbackCopy(text){{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.left='-9999px';document.body.appendChild(ta);ta.select();let ok=false;try{{ok=document.execCommand('copy');}}catch(_){{ok=false;}}document.body.removeChild(ta);return ok;}}
+async function copyMarkdownReport(btn){{let ok=false;if(navigator.clipboard&&window.isSecureContext){{try{{await navigator.clipboard.writeText(REPORT_MARKDOWN);ok=true;}}catch(_){{ok=false;}}}}if(!ok){{ok=fallbackCopy(REPORT_MARKDOWN);}}const orig=btn.textContent;btn.textContent=ok?'Copied Markdown!':'Open Preview to copy';if(!ok){{previewMarkdownReport();}}setTimeout(()=>{{btn.textContent=orig;}},2200);}}
+function previewMarkdownReport(){{const dlg=document.getElementById('md-dialog');const ta=document.getElementById('md-dialog-text');ta.value=REPORT_MARKDOWN;if(typeof dlg.showModal==='function'){{dlg.showModal();ta.focus();ta.select();}}else{{window.prompt('Copy Markdown report:',REPORT_MARKDOWN);}}}}
+function downloadMarkdownReport(){{const blob=new Blob([REPORT_MARKDOWN+'\n'],{{type:'text/markdown;charset=utf-8'}});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='cert-check-report.md';document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);}}
+function severityRank(v){{return ({{critical:0,high:1,medium:2,low:3,none:4}})[v]??5}}
+function filterCertificates(){{const q=document.getElementById('cert-filter').value.toLowerCase(),s=document.getElementById('severity-filter').value,c=document.getElementById('chain-filter').value;document.querySelectorAll('#certificates tbody tr').forEach(r=>{{r.hidden=(q&&!r.dataset.search.toLowerCase().includes(q))||(s&&r.dataset.severity!==s)||(c&&r.dataset.chain!==c)}})}}
+document.querySelectorAll('table').forEach(table=>table.querySelectorAll('th[data-type]').forEach((th,i)=>th.addEventListener('click',()=>{{const body=table.tBodies[0],rows=[...body.rows],type=th.dataset.type,dir=th.dataset.dir==='asc'?'desc':'asc';th.dataset.dir=dir;rows.sort((a,b)=>{{let x=a.cells[i].dataset.sort||a.cells[i].innerText.trim(),y=b.cells[i].dataset.sort||b.cells[i].innerText.trim();if(type==='number'){{x=Number(x)||0;y=Number(y)||0}}else if(type==='severity'){{x=severityRank(x.toLowerCase());y=severityRank(y.toLowerCase())}}else{{x=x.toLowerCase();y=y.toLowerCase()}}return (x>y?1:x<y?-1:0)*(dir==='asc'?1:-1)}});rows.forEach(r=>body.appendChild(r))}})));
+</script></main></body></html>"#
+    ));
     html
 }
 
