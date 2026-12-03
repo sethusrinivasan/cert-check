@@ -34,7 +34,11 @@ The design intentionally separates:
 | [`src/db.rs`](../src/db.rs) | SQLite WAL store for content-addressed certificates, findings, scan-run checkpoints, `--rescan` resets, and aggregated posture metrics. |
 | [`src/scanner.rs`](../src/scanner.rs) | Parallel batch orchestration, progress/ETA reporting, `SIGINT`/`SIGTERM` checkpointing, hardened Lua 5.4 sandbox, cached SSRF-hardened external fetcher, and JSON/HTML/Markdown/metrics report renderers. |
 | [`src/model.rs`](../src/model.rs) | Additive serde data models for certificates, findings, reports, status, and metrics. |
-| [`src/main.rs`](../src/main.rs) | Clap CLI (`ingest`, `scan`, `report`, `status`, `aws-scan`) with `--fail-on` CI gates. |
+| [`src/engine.rs`](../src/engine.rs) | Pure-Rust in-memory inspection, policy preset evaluation, metrics aggregation, and Markdown rendering shared by CLI, Web/MCP, and Cloudflare WASM. |
+| [`src/mcp.rs`](../src/mcp.rs) | MCP (Model Context Protocol) JSON-RPC 2.0 server (`cert-check mcp` stdio and `POST /mcp` HTTP). |
+| [`src/web.rs`](../src/web.rs) | Lightweight local HTTP server (`cert-check serve`) hosting [`src/web_ui.html`](../src/web_ui.html), REST APIs, and `POST /mcp`. |
+| [`cloudflare/`](../cloudflare/wrangler.toml) | Cloudflare Workers wrapper compiling `cert-check` (`default-features = false`) to `wasm32-unknown-unknown` alongside `src/web_ui.html`. |
+| [`src/main.rs`](../src/main.rs) | Clap CLI (`ingest`, `scan`, `report`, `status`, `aws-scan`, `mcp`, `serve`) with `--fail-on` CI gates. |
 | [`specs/`](../specs/README.md) | Formal TLA+ specifications for resumable batch persistence and trust-chain distrust precedence. |
 | [`docs/TESTING.md`](TESTING.md) | Test suites, formal invariant verification, offline runner, and AWS Emulator testing workflow. |
 

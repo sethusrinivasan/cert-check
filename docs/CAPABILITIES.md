@@ -72,8 +72,11 @@ Custom policies define `check(cert)` and return findings (`severity`, `code`, `m
 
 ---
 
-## 7. GitHub Actions & GitHub Pages Automation (21 Sample Corpora)
+## 7. Web Interface, MCP Server & GitHub Actions Automation (21 Sample Corpora)
 
+- **Web UI & REST API (`cert-check serve` & Cloudflare Worker):** Serves an interactive browser scanner at `/` plus `/api/health`, `/api/policies`, `/api/inspect`, `/api/scan`, `/api/blocklist`, and `/mcp`. Deployed on Cloudflare Workers at [`https://cert-check.cancun.workers.dev`](https://cert-check.cancun.workers.dev).
+- **MCP Server (`cert-check mcp` & `POST /mcp`):** Exposes `inspect_certificate`, `scan_certificates`, `check_blocklist`, `list_policies`, `get_rule_metadata`, and (in local stdio mode) `scan_local_source` over JSON-RPC 2.0. See [`docs/WEB-AND-MCP.md`](WEB-AND-MCP.md).
+- [`.github/workflows/cloudflare-deploy.yml`](../.github/workflows/cloudflare-deploy.yml): Builds `cloudflare/wasm` (`wasm32-unknown-unknown`), runs `node cloudflare/test-wasm.mjs`, and deploys to Cloudflare Workers on pushes to `main`.
 - [`.github/workflows/ci.yml`](../.github/workflows/ci.yml): `cargo clippy --all-targets -- -D warnings`, `cargo test`, `aws-scan --setup-guide`, and `./scripts/demo.sh`.
 - [`.github/workflows/weekly-report.yml`](../.github/workflows/weekly-report.yml): Weekly cron (Monday `06:00 UTC`) refreshing stale bundles (`scripts/refresh-stale-bundles.py`), regenerating all 21 sample JSON/HTML/Markdown reports (`scripts/collect-samples.sh`), committing updates to `main`, and redeploying GitHub Pages.
 - [`.github/workflows/pages.yml`](../.github/workflows/pages.yml): Publishes [`samples/report.html`](../samples/report.html) (`index.html`), per-corpus HTML reports, and `vendor-report.md` files.

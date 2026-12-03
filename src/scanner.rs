@@ -1,7 +1,7 @@
 //! Certificate inspection engine, trust-chain orchestration, hardened Lua
 //! policy sandbox, bounded external artifact fetcher, and report renderers.
 
-use ::time::{Duration, OffsetDateTime};
+use ::time::OffsetDateTime;
 use anyhow::{Context, Result};
 use mlua::{HookTriggers, Lua, LuaSerdeExt, SerializeOptions, StdLib};
 use rayon::prelude::*;
@@ -23,14 +23,14 @@ use x509_parser::prelude::*;
 
 use crate::{
     chain::{current_utc_timestamp, Blocklist, ChainValidator},
-    crypto_audit::{audit_certificate_key, audit_inventory_anomalies},
+    crypto_audit::audit_inventory_anomalies,
     db::{Database, RunProgress, ScanOutcome},
+    engine::{builtin_finding, inspect_certificate_at},
     model::{Finding, Report},
-    x509::{
-        extract_certificate_facts, is_weak_signature_oid, rule_metadata, AccessDescriptionFact,
-        ExtensionFact,
-    },
+    x509::{extract_certificate_facts, AccessDescriptionFact, ExtensionFact},
 };
+
+pub use crate::engine::{render_markdown, severity_rank};
 
 /// Maximum size of a user-supplied Lua policy script (256 KiB).
 const MAX_LUA_SOURCE_BYTES: usize = 256 * 1024;
@@ -827,157 +827,13 @@ pub fn inspect_at(
     config: &ScanConfig,
     now: OffsetDateTime,
 ) -> Vec<Finding> {
-    let mut findings = Vec::new();
-    let (rem, cert) = match parse_x509_certificate(der) {
-        Ok(value) => value,
-        Err(error) => {
-            findings.push(builtin_finding(
-                "critical",
-                "parse_error",
-                format!("Certificate could not be parsed: {error}"),
-                "Replace the malformed certificate and verify the source bundle.",
-            ));
-            return findings;
-        }
-    };
-    if !rem.is_empty() {
-        findings.push(builtin_finding(
-            "critical",
-            "parse_error",
-            format!(
-                "Certificate DER encoding contains {} trailing unparsed byte(s).",
-                rem.len()
-            ),
-            "Replace the malformed certificate and ensure strict DER encoding.",
-        ));
-        return findings;
-    }
-
-    let facts = extract_certificate_facts(der, &cert);
-
-    if blocklist.matches(&facts.fingerprint_sha256, &facts.spki_fingerprint_sha256) {
-        findings.push(builtin_finding(
-            "critical",
-            "blocked_certificate",
-            "Certificate or its public key (SPKI) is present in the configured distrust blocklist."
-                .into(),
-            "Remove it from trust stores and replace dependent leaf/intermediate certificates.",
-        ));
-    }
-
-    if facts.not_before_ts > now.unix_timestamp() {
-        findings.push(builtin_finding(
-            "high",
-            "not_yet_valid",
-            "Certificate validity begins in the future.".into(),
-            "Correct system time or deploy the certificate only after its validity window begins.",
-        ));
-    }
-
-    if facts.not_after_ts <= now.unix_timestamp() {
-        findings.push(builtin_finding(
-            "critical",
-            "expired",
-            "Certificate has expired.".into(),
-            "Replace the certificate immediately and update every dependent endpoint or trust store.",
-        ));
-    } else if facts.not_after_ts <= (now + Duration::days(30)).unix_timestamp() {
-        findings.push(builtin_finding(
-            "high",
-            "expires_within_30_days",
-            "Certificate expires within 30 days.".into(),
-            "Renew and deploy the replacement before the expiry date; verify all chain members.",
-        ));
-    }
-
-    if is_weak_signature_oid(&facts.signature_algorithm) {
-        findings.push(builtin_finding(
-            "critical",
-            "weak_signature_algorithm",
-            format!(
-                "Certificate uses a deprecated signature algorithm ({} / {}).",
-                facts.signature_algorithm_name, facts.signature_algorithm
-            ),
-            "Reissue from a CA using SHA-256 or stronger modern signing algorithms.",
-        ));
-    }
-
-    if matches!(
-        facts.key_algorithm.as_str(),
-        "1.2.840.113549.1.1.1" | "1.2.840.113549.1.1.10"
-    ) && facts.key_size_bits > 0
-        && facts.key_size_bits < config.min_rsa_bits as usize
-    {
-        findings.push(builtin_finding(
-            "high",
-            "weak_rsa_key",
-            format!(
-                "RSA public key is only {} bits (policy minimum: {} bits).",
-                facts.key_size_bits, config.min_rsa_bits
-            ),
-            "Reissue with an RSA key meeting policy or use a modern elliptic-curve key.",
-        ));
-    } else if facts.key_algorithm == "1.2.840.10045.2.1"
-        && facts.key_size_bits > 0
-        && facts.key_size_bits < 224
-    {
-        findings.push(builtin_finding(
-            "high",
-            "weak_ec_key",
-            format!(
-                "Elliptic-curve public key is only {} bits (below 224-bit security minimum).",
-                facts.key_size_bits
-            ),
-            "Reissue with NIST P-256, P-384, or Ed25519.",
-        ));
-    }
-
-    let malformed_bc = cert.basic_constraints().is_err()
-        || cert.extensions().iter().any(|ext| {
-            ext.oid.to_id_string() == "2.5.29.19"
-                && !matches!(ext.parsed_extension(), ParsedExtension::BasicConstraints(_))
-        });
-    let malformed_ku = cert.key_usage().is_err()
-        || cert.extensions().iter().any(|ext| {
-            ext.oid.to_id_string() == "2.5.29.15"
-                && !matches!(ext.parsed_extension(), ParsedExtension::KeyUsage(_))
-        });
-    let ca_has_ku_without_sign = facts.is_ca
-        && !facts.key_usage.is_empty()
-        && !facts.key_usage.iter().any(|u| u == "key_cert_sign");
-    if malformed_bc || malformed_ku || ca_has_ku_without_sign {
-        findings.push(builtin_finding(
-            "medium",
-            "missing_constraints",
-            "Certificate Basic Constraints or Key Usage extensions are malformed or omit keyCertSign on a CA.".into(),
-            "Review CA/profile configuration and require valid Basic Constraints and Key Usage.",
-        ));
-    }
-
-    findings.extend(audit_certificate_key(&cert));
-
-    if !config.allow_revocation_unknown {
-        findings.push(builtin_finding(
-            "medium",
-            "revocation_not_verified",
-            "Online OCSP/CRL status was not verified by this offline scan.".into(),
-            "Run with a network-enabled revocation provider and require fail-closed validation for high-risk deployments.",
-        ));
-    }
-
-    findings
-}
-
-fn builtin_finding(severity: &str, code: &str, message: String, remediation: &str) -> Finding {
-    let (classification_basis, evidence) = rule_metadata(code);
-    Finding {
-        severity: severity.into(),
-        code: code.into(),
-        message,
-        remediation: remediation.into(),
-        classification_basis,
-        evidence,
-    }
+    inspect_certificate_at(
+        der,
+        blocklist,
+        config.min_rsa_bits,
+        config.allow_revocation_unknown,
+        now,
+    )
 }
 
 /// Return the highest severity rank across all persisted findings in the DB
@@ -994,17 +850,6 @@ pub fn worst_finding_severity(report: &Report) -> Option<&'static str> {
         Some(2) => Some("medium"),
         Some(3) => Some("low"),
         _ => None,
-    }
-}
-
-/// Map a severity label to a numeric rank (`0` = most severe).
-pub fn severity_rank(severity: &str) -> u8 {
-    match severity.to_ascii_lowercase().as_str() {
-        "critical" => 0,
-        "high" => 1,
-        "medium" => 2,
-        "low" => 3,
-        _ => 4,
     }
 }
 
@@ -1034,127 +879,8 @@ pub fn render_report(db: &Database, format: &str) -> Result<String> {
     }
 }
 
-/// Renders a support/disclosure-ready Markdown security report from persisted scan data.
-pub fn render_markdown(report: &Report) -> String {
-    let m = &report.metrics;
-    let mut lines = vec![
-        "# Certificate & Trust-Store Security Report".to_string(),
-        String::new(),
-        "## 1. Source Provenance & Scan Summary".to_string(),
-        format!("- **Primary Source:** `{}` (`{}`)", report.source, report.source_kind),
-        format!("- **Captured (UTC):** {}", report.source_captured_at),
-        format!("- **Report Generated (UTC):** {}", report.generated_at),
-        format!(
-            "- **Inventory Scanned:** {} / {} (Compliant: {}, Total Findings: {}, Pending: {})",
-            report.status.scanned,
-            report.status.imported,
-            m.certificates.compliant_count,
-            report.status.findings,
-            report.status.pending
-        ),
-        format!(
-            "- **Severity Breakdown (Occurrences / Affected Certs):** Critical={} ({}), High={} ({}), Medium={} ({}), Low={} ({})",
-            m.severity_occurrences.critical,
-            m.affected_certificates_by_severity.critical,
-            m.severity_occurrences.high,
-            m.affected_certificates_by_severity.high,
-            m.severity_occurrences.medium,
-            m.affected_certificates_by_severity.medium,
-            m.severity_occurrences.low,
-            m.affected_certificates_by_severity.low,
-        ),
-    ];
-
-    if report.sources.len() > 1 {
-        lines.push("- **Discovered Sources:**".to_string());
-        for src in &report.sources {
-            lines.push(format!(
-                "  - `{}` (`{}`, {} certificate(s), captured {})",
-                src.source, src.source_kind, src.certificate_count, src.captured_at
-            ));
-        }
-    }
-
-    lines.push(String::new());
-    lines.push("## 2. Executive Finding Summary".to_string());
-    if report.finding_summary.is_empty() {
-        lines.push("No security or policy findings were detected in this scan.".to_string());
-    } else {
-        let mut summaries: Vec<_> = report.finding_summary.iter().collect();
-        summaries.sort_by_key(|item| (severity_rank(&item.severity), item.code.as_str()));
-        for item in summaries {
-            lines.push(format!(
-                "- **[{}] `{}`** — {} occurrence(s) across {} certificate(s): {}",
-                item.severity.to_uppercase(),
-                item.code,
-                item.occurrence_count,
-                item.affected_certificate_count,
-                item.message
-            ));
-            lines.push(format!("  - **Basis:** {}", item.classification_basis));
-            lines.push(format!("  - **Recommended Action:** {}", item.remediation));
-            if !item.evidence.is_empty() {
-                lines.push(format!("  - **References:** {}", item.evidence.join("; ")));
-            }
-        }
-    }
-
-    let affected: Vec<_> = report
-        .certificates
-        .iter()
-        .filter(|cert| !cert.findings.is_empty())
-        .collect();
-    lines.push(String::new());
-    lines.push(format!(
-        "## 3. Affected Certificates & Technical Evidence ({})",
-        affected.len()
-    ));
-    if affected.is_empty() {
-        lines.push("All scanned certificates passed without findings.".to_string());
-    } else {
-        for cert in affected {
-            lines.push(String::new());
-            lines.push(format!("### `{}`", cert.subject));
-            lines.push(format!("- **Origin Label:** `{}`", cert.label));
-            lines.push(format!("- **Issuer:** `{}`", cert.issuer));
-            lines.push(format!("- **Cert SHA-256:** `{}`", cert.fingerprint_sha256));
-            lines.push(format!("- **SPKI SHA-256:** `{}`", cert.spki_fingerprint_sha256));
-            lines.push(format!(
-                "- **Serial:** `{}` | **Validity:** `{}` to `{}`",
-                cert.serial_number, cert.not_before, cert.not_after
-            ));
-            lines.push(format!(
-                "- **Key / Signature:** `{}` / `{}` | **CA:** `{}` | **Chain Status:** `{}`",
-                cert.key_algorithm_name,
-                cert.signature_algorithm_name,
-                cert.is_ca,
-                cert.chain_status
-            ));
-            if !cert.key_usage.is_empty() {
-                lines.push(format!("- **Key Usage:** `{}`", cert.key_usage.join(", ")));
-            }
-            lines.push("- **Findings:**".to_string());
-            let mut findings: Vec<_> = cert.findings.iter().collect();
-            findings.sort_by_key(|f| (severity_rank(&f.severity), f.code.as_str()));
-            for f in findings {
-                lines.push(format!(
-                    "  - **[{}] `{}`**: {} (Action: {})",
-                    f.severity.to_uppercase(),
-                    f.code,
-                    f.message,
-                    f.remediation
-                ));
-            }
-        }
-    }
-
-    lines.push(String::new());
-    lines.push("---".to_string());
-    lines.push("Generated by `cert-check`.".to_string());
-    lines.join("\n")
-}
-
-fn render_html(report: &Report) -> String {
+/// Render an interactive HTML report with embedded Markdown preview and copy/download controls.
+pub fn render_html(report: &Report) -> String {
     let duration_str = report
         .status
         .last_run

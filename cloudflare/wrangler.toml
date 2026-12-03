@@ -1,0 +1,20 @@
+name = "cert-check"
+main = "src/worker.js"
+compatibility_date = "2025-11-01"
+workers_dev = true
+
+[assets]
+directory = "./build/assets"
+
+[build]
+command = "bash ./build.sh"
+
+[[rules]]
+type = "CompiledWasm"
+globs = ["**/*.wasm"]
+fallthrough = true
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true

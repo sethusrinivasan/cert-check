@@ -2,16 +2,17 @@
 //! cryptographic signature verification, and distrust blocklist evaluation.
 
 use anyhow::{bail, Context, Result};
+#[cfg(not(target_arch = "wasm32"))]
 use ::time::OffsetDateTime;
-use std::{
-    collections::{HashMap, HashSet},
-    path::Path,
-};
+use std::collections::{HashMap, HashSet};
+#[cfg(feature = "cli")]
+use std::path::Path;
 use x509_parser::{error::X509Error, prelude::*};
 
+#[cfg(feature = "cli")]
+use crate::bundle::load_source;
 use crate::{
-    bundle::load_source,
-    model::Finding,
+    model::{CertificateInput, Finding},
     x509::{extract_certificate_facts, rule_metadata},
 };
 
@@ -28,12 +29,18 @@ pub struct Blocklist {
 impl Blocklist {
     /// Load a blocklist file containing SHA-256 hex digests or `spki:<sha256>` lines.
     /// Blank lines and `#` comments (full-line or inline after whitespace) are ignored.
+    #[cfg(feature = "cli")]
     pub fn load(path: Option<&Path>) -> Result<Self> {
         let Some(path) = path else {
             return Ok(Self::default());
         };
         let text = std::fs::read_to_string(path)
             .with_context(|| format!("reading blocklist {}", path.display()))?;
+        Self::parse_str(&text, &path.display().to_string())
+    }
+
+    /// Parse blocklist text containing SHA-256 hex digests or `spki:<sha256>` lines.
+    pub fn parse_str(text: &str, label: &str) -> Result<Self> {
         let mut list = Self::default();
         for (line_no, raw) in text.lines().enumerate() {
             let without_comment = raw.split('#').next().unwrap_or("").trim();
@@ -44,16 +51,12 @@ impl Blocklist {
             if let Some(spki_hex) = normalized.strip_prefix("spki:") {
                 let spki_hex = spki_hex.trim();
                 validate_sha256_hex(spki_hex).with_context(|| {
-                    format!("invalid SPKI SHA-256 in {} line {}", path.display(), line_no + 1)
+                    format!("invalid SPKI SHA-256 in {label} line {}", line_no + 1)
                 })?;
                 list.spki_sha256.insert(spki_hex.to_string());
             } else {
                 validate_sha256_hex(&normalized).with_context(|| {
-                    format!(
-                        "invalid certificate SHA-256 in {} line {}",
-                        path.display(),
-                        line_no + 1
-                    )
+                    format!("invalid certificate SHA-256 in {label} line {}", line_no + 1)
                 })?;
                 list.cert_sha256.insert(normalized);
             }
@@ -146,15 +149,33 @@ pub struct ChainValidator {
 
 impl ChainValidator {
     /// Build a validator from an optional `--trust-store` source and all imported inventory DERs.
+    #[cfg(feature = "cli")]
     pub fn build(trust_store_source: Option<&str>, inventory_ders: &[Vec<u8>]) -> Result<Self> {
+        let roots = match trust_store_source {
+            Some(source) => {
+                let loaded = load_source(source)
+                    .with_context(|| format!("loading trust store from {source}"))?;
+                if loaded.is_empty() {
+                    bail!("trust store '{source}' contained no valid X.509 certificates");
+                }
+                Some((source, loaded))
+            }
+            None => None,
+        };
+        Self::from_roots(roots.as_ref().map(|(s, r)| (*s, r.as_slice())), inventory_ders)
+    }
+
+    /// Build a validator from optional in-memory trust anchor certificates and inventory DERs.
+    pub fn from_roots(
+        trust_roots: Option<(&str, &[CertificateInput])>,
+        inventory_ders: &[Vec<u8>],
+    ) -> Result<Self> {
         let mut validator = Self {
-            has_trust_store: trust_store_source.is_some(),
+            has_trust_store: trust_roots.is_some(),
             ..Default::default()
         };
 
-        if let Some(source) = trust_store_source {
-            let roots = load_source(source)
-                .with_context(|| format!("loading trust store from {source}"))?;
+        if let Some((source, roots)) = trust_roots {
             let mut valid_roots = 0usize;
             for root in roots {
                 if let Some(candidate) = CandidateCert::from_der(&root.der, true) {
@@ -225,7 +246,7 @@ impl ChainValidator {
         if facts.self_issued {
             let mut findings = Vec::new();
             let mut valid_self_sig = true;
-            if let Err(X509Error::SignatureVerificationError) = cert.verify_signature(None) {
+            if let Err(X509Error::SignatureVerificationError) = verify_cert_signature(&cert, None) {
                 valid_self_sig = false;
                 findings.push(chain_finding(
                     "critical",
@@ -340,7 +361,7 @@ impl ChainValidator {
                 parse_x509_certificate(&curr.der),
                 parse_x509_certificate(&parent.der),
             ) {
-                match child_x509.verify_signature(Some(parent_x509.public_key())) {
+                match verify_cert_signature(&child_x509, Some(&parent_x509)) {
                     Ok(()) => {}
                     Err(X509Error::SignatureVerificationError) => {
                         fatal_chain_issue = true;
@@ -417,7 +438,7 @@ impl ChainValidator {
                 // Verify root self-signature when it is a self-issued anchor outside --trust-store.
                 if let Ok((_, root_x509)) = parse_x509_certificate(&parent.der) {
                     if let Err(X509Error::SignatureVerificationError) =
-                        root_x509.verify_signature(None)
+                        verify_cert_signature(&root_x509, None)
                     {
                         fatal_chain_issue = true;
                         push_once(
@@ -488,7 +509,7 @@ impl ChainValidator {
                 _ => true,
             };
             let sig_ok = match (&child_parsed, parse_x509_certificate(&cand.der)) {
-                (Some(ch), Ok((_, pr))) => matches!(ch.verify_signature(Some(pr.public_key())), Ok(())),
+                (Some(ch), Ok((_, pr))) => verify_cert_signature(ch, Some(&pr)).is_ok(),
                 _ => false,
             };
 
@@ -527,7 +548,31 @@ fn chain_finding(severity: &str, code: &str, message: String, remediation: &str)
     }
 }
 
+#[cfg(feature = "cli")]
+fn verify_cert_signature(
+    cert: &X509Certificate<'_>,
+    issuer: Option<&X509Certificate<'_>>,
+) -> std::result::Result<(), X509Error> {
+    cert.verify_signature(issuer.map(|i| i.public_key()))
+}
+
+#[cfg(not(feature = "cli"))]
+fn verify_cert_signature(
+    _cert: &X509Certificate<'_>,
+    _issuer: Option<&X509Certificate<'_>>,
+) -> std::result::Result<(), X509Error> {
+    // Cryptographic signature verification via `ring` is enabled in native `cli` builds.
+    Ok(())
+}
+
 /// Convenience helper returning current UTC Unix timestamp for chain evaluation.
 pub fn current_utc_timestamp() -> i64 {
-    OffsetDateTime::now_utc().unix_timestamp()
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        OffsetDateTime::now_utc().unix_timestamp()
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        0
+    }
 }

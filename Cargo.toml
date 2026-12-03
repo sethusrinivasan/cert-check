@@ -6,27 +6,47 @@ description = "Resumable certificate and trust-chain security posture scanner"
 repository = "https://github.com/sethusrinivasan/cert-check"
 license = "Apache-2.0"
 
+[features]
+default = ["cli"]
+cli = [
+  "dep:chrono",
+  "dep:clap",
+  "dep:mlua",
+  "dep:rayon",
+  "dep:reqwest",
+  "dep:rusqlite",
+  "dep:tracing",
+  "dep:tracing-subscriber",
+  "dep:libc",
+  "x509-parser/verify",
+]
+
+[[bin]]
+name = "cert-check"
+path = "src/main.rs"
+required-features = ["cli"]
+
 [dependencies]
 anyhow = "1"
 base64 = "0.22"
-chrono = { version = "0.4", features = ["serde"] }
-clap = { version = "4.5", features = ["derive"] }
+chrono = { version = "0.4", features = ["serde"], optional = true }
+clap = { version = "4.5", features = ["derive"], optional = true }
 hex = "0.4"
-mlua = { version = "0.10", features = ["lua54", "vendored", "serialize", "send"] }
-rayon = "1.10"
-reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
-rusqlite = { version = "0.43", features = ["bundled"] }
+mlua = { version = "0.10", features = ["lua54", "vendored", "serialize", "send"], optional = true }
+rayon = { version = "1.10", optional = true }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"], optional = true }
+rusqlite = { version = "0.43", features = ["bundled"], optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
 thiserror = "2"
 time = "0.3"
-tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
-x509-parser = { version = "0.16", features = ["verify"] }
+tracing = { version = "0.1", optional = true }
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"], optional = true }
+x509-parser = "0.16"
 
 [target.'cfg(unix)'.dependencies]
-libc = "0.2"
+libc = { version = "0.2", optional = true }
 
 [dev-dependencies]
 ring = "0.17"

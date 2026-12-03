@@ -3,25 +3,32 @@
 
 use anyhow::{bail, Context, Result};
 use base64::Engine;
+#[cfg(feature = "cli")]
 use sha2::{Digest, Sha256};
+#[cfg(feature = "cli")]
 use std::{
     fs,
     io::Read,
     path::{Path, PathBuf},
     time::{Duration, SystemTime},
 };
+#[cfg(feature = "cli")]
 use tracing::{info, warn};
 
 use crate::model::CertificateInput;
 
 /// Maximum response size accepted when ingesting an explicit HTTP(S) source (32 MiB).
+#[cfg(feature = "cli")]
 const MAX_HTTP_INGEST_BYTES: usize = 32 * 1024 * 1024;
 /// Maximum file size accepted when reading a single local file (64 MiB).
+#[cfg(feature = "cli")]
 const MAX_LOCAL_FILE_BYTES: u64 = 64 * 1024 * 1024;
 /// Default age threshold (1 day = 86,400 seconds) after which cached URL bundles are re-downloaded.
+#[cfg(feature = "cli")]
 pub const DEFAULT_CACHE_TTL_SECS: u64 = 24 * 60 * 60;
 
 /// Controls local caching for downloaded HTTP(S) certificate bundles.
+#[cfg(feature = "cli")]
 #[derive(Debug, Clone)]
 pub struct DownloadCacheConfig {
     /// Directory storing cached bundle downloads (`None` disables caching).
@@ -32,6 +39,7 @@ pub struct DownloadCacheConfig {
     pub force_refresh: bool,
 }
 
+#[cfg(feature = "cli")]
 impl Default for DownloadCacheConfig {
     fn default() -> Self {
         Self {
@@ -43,6 +51,7 @@ impl Default for DownloadCacheConfig {
 }
 
 /// Resolve the default per-user cache directory for downloaded bundles.
+#[cfg(feature = "cli")]
 pub fn default_cache_dir() -> PathBuf {
     if let Ok(xdg) = std::env::var("XDG_CACHE_HOME") {
         if !xdg.trim().is_empty() {
@@ -61,6 +70,7 @@ pub fn default_cache_dir() -> PathBuf {
 }
 
 /// Load and normalize certificates using the default 24-hour URL download cache.
+#[cfg(feature = "cli")]
 pub fn load_source(source: &str) -> Result<Vec<CertificateInput>> {
     load_source_with_cache(source, &DownloadCacheConfig::default())
 }
@@ -69,6 +79,7 @@ pub fn load_source(source: &str) -> Result<Vec<CertificateInput>> {
 ///
 /// For HTTP(S) URLs, cached copies younger than `cache.ttl` (default 1 day) are reused;
 /// cached copies aged `>= cache.ttl` are automatically re-downloaded.
+#[cfg(feature = "cli")]
 pub fn load_source_with_cache(
     source: &str,
     cache: &DownloadCacheConfig,
@@ -109,6 +120,7 @@ pub fn load_source_with_cache(
     parse_bytes(source, &bytes)
 }
 
+#[cfg(feature = "cli")]
 fn fetch_url_cached(url: &str, cache: &DownloadCacheConfig) -> Result<Vec<u8>> {
     let cache_path = cache.cache_dir.as_ref().map(|dir| {
         let key = hex::encode(Sha256::digest(url.as_bytes()));
@@ -187,6 +199,7 @@ fn fetch_url_cached(url: &str, cache: &DownloadCacheConfig) -> Result<Vec<u8>> {
 /// Recursively load certificates from a directory in deterministic path order.
 /// Non-certificate auxiliary files (manifests, reports, READMEs) are skipped with a warning,
 /// while an empty directory or one with zero parseable certificates fails closed.
+#[cfg(feature = "cli")]
 fn load_directory(dir: &Path) -> Result<Vec<CertificateInput>> {
     let mut paths = Vec::new();
     collect_files_sorted(dir, &mut paths)?;
@@ -225,6 +238,7 @@ fn load_directory(dir: &Path) -> Result<Vec<CertificateInput>> {
     Ok(result)
 }
 
+#[cfg(feature = "cli")]
 fn collect_files_sorted(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
     let mut entries: Vec<_> = fs::read_dir(dir)
         .with_context(|| format!("reading directory {}", dir.display()))?

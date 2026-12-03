@@ -48,11 +48,13 @@ cargo run -- report --format html --output report.html
 # 4. Scan an AWS account (passwordless OIDC/IAM) or a local AWS Emulator
 cargo run -- aws-scan --setup-guide
 cargo run -- aws-scan --emulator --region us-east-1
+# 5. Start the local Web UI / HTTP MCP server or stdio MCP server
+cargo run -- serve --port 8080
+cargo run -- mcp
 ```
 
-View the live sortable dashboard across 21 public trust-store and firmware
-corpora on **[GitHub Pages](https://sethusrinivasan.github.io/cert-check/)** (or
-[`samples/report.html`](samples/report.html)).
+- Live sample dashboard across 21 public trust-store and firmware corpora: **[GitHub Pages](https://sethusrinivasan.github.io/cert-check/)** (or [`samples/report.html`](samples/report.html)).
+- Hosted Web Scanner & Remote MCP endpoint: **[Cloudflare Workers Web UI](https://cert-check.cancun.workers.dev/)** (`https://cert-check.cancun.workers.dev/mcp`).
 
 ---
 
@@ -60,7 +62,8 @@ corpora on **[GitHub Pages](https://sethusrinivasan.github.io/cert-check/)** (or
 
 | Guide | What It Covers |
 |---|---|
-| [`docs/CAPABILITIES.md`](docs/CAPABILITIES.md) | CLI commands, X.509/crypto/PQC rules, Lua policies, AWS & emulator options, and CI automation. |
+| [`docs/CAPABILITIES.md`](docs/CAPABILITIES.md) | CLI commands, X.509/crypto/PQC rules, Lua policies, AWS & emulator options, Web/MCP, and CI automation. |
+| [`docs/WEB-AND-MCP.md`](docs/WEB-AND-MCP.md) | Web UI (`serve`), AI-agent MCP server (`mcp` & `/mcp`), and Cloudflare Workers auto-deploy setup. |
 | [`docs/DESIGN.md`](docs/DESIGN.md) | Architecture, SQLite WAL resumable batching, report formats, and Lua sandbox contract. |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | Threat model, parsing limits, blocklist precedence, Lua VM sandbox, SSRF, and AWS/emulator safety controls. |
 | [`docs/TESTING.md`](docs/TESTING.md) | Test suites, formal invariants, local check runner, and AWS Emulator testing. |

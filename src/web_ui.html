@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cert-check Web &amp; MCP Scanner</title>
+<style>
+:root{--bg:#f6f8fa;--panel:#fff;--line:#d0d7de;--ink:#1f2328;--muted:#656d76;--accent:#0969da;--critical:#cf222e;--high:#bc4c00;--medium:#9a6700;--low:#0969da;--ok:#1a7f37}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1280px;margin:auto;padding:24px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:18px}
+h1{margin:0 0 4px;font-size:26px}
+h2{margin:0 0 12px;font-size:18px}
+h3{margin:12px 0 6px;font-size:14px}
+.muted{color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:18px;box-shadow:0 1px 2px rgba(31,35,40,.04)}
+.grid-2{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+.card strong{display:block;font-size:22px}
+.card span{color:var(--muted);font-size:12px}
+textarea{width:100%;min-height:210px;font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;padding:10px;border:1px solid var(--line);border-radius:6px;background:#f6f8fa;color:var(--ink);resize:vertical}
+.checks{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+label.chk{display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px}
+select,input[type="file"]{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:13px}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.btn{background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:6px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+.btn:hover{opacity:.92}
+.btn-secondary{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.55;cursor:wait}
+.sev{display:inline-block;padding:1px 7px;border-radius:4px;font-size:11px;font-weight:700;text-transform:uppercase}
+.sev.critical{background:#ffebe9;color:var(--critical)}
+.sev.high{background:#fff1e5;color:var(--high)}
+.sev.medium{background:#fff8c5;color:var(--medium)}
+.sev.low{background:#ddf4ff;color:var(--low)}
+.sev.ok{background:#dafbe1;color:var(--ok)}
+.finding{border-left:4px solid var(--line);background:#f6f8fa;padding:10px 12px;border-radius:0 6px 6px 0;margin:8px 0}
+.finding.critical{border-left-color:var(--critical)}
+.finding.high{border-left-color:var(--high)}
+.finding.medium{border-left-color:var(--medium)}
+.finding.low{border-left-color:var(--low)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+th{background:#f6f8fa;white-space:nowrap}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:6px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}
+code{background:#eff1f3;padding:2px 4px;border-radius:4px;word-break:break-all}
+pre{background:#f6f8fa;border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto;white-space:pre-wrap}
+.md-preview{padding:14px 18px;border:1px solid var(--line);border-radius:6px;background:#fff;line-height:1.55;max-height:480px;overflow:auto}
+.md-preview h1{font-size:20px;margin:0 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.md-preview h2{font-size:16px;margin:16px 0 8px;border-bottom:1px solid #eaeef2;padding-bottom:4px}
+.md-preview h3{font-size:14px;margin:12px 0 6px}
+.md-preview ul{margin:6px 0 10px;padding-left:20px}
+.err-box{background:#ffebe9;border:1px solid #ff8182;color:var(--critical);padding:10px 12px;border-radius:6px;margin:10px 0}
+@media(max-width:860px){.grid-2{grid-template-columns:1fr}main{padding:14px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>cert-check</h1>
+      <div class="muted">X.509 certificate, trust-chain, cryptographic entropy, and post-quantum posture scanner</div>
+    </div>
+    <div class="btn-row" style="margin-top:0">
+      <a class="btn btn-secondary" href="https://sethusrinivasan.github.io/cert-check/" target="_blank" rel="noopener noreferrer">Recent Sample Reports</a>
+      <a class="btn btn-secondary" href="https://github.com/sethusrinivasan/cert-check" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+      <span class="muted" id="runtime-badge">Engine ready</span>
+    </div>
+  </header>
+
+  <section class="panel">
+    <div class="grid-2">
+      <div>
+        <h2>Certificate Input (PEM, DER file, or JSON bundle)</h2>
+        <div style="background:#f6f8fa;border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:10px">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <label for="bundle-preset" style="font-weight:600">Well-Known Bundle:</label>
+            <select id="bundle-preset" style="flex:1;min-width:240px">
+              <option value="">-- Select a well-known bundle --</option>
+            </select>
+            <button type="button" class="btn" id="load-scan-btn" onclick="loadAndScanPreset()" disabled>Load &amp; Scan</button>
+          </div>
+          <div id="preset-meta" class="muted" style="font-size:12px;margin-top:6px">Pick any curated trust store or negative test corpus to populate the scanner input, or paste/upload your own below.</div>
+        </div>
+        <textarea id="bundle-input" placeholder="Paste one or more -----BEGIN CERTIFICATE----- PEM blocks, base64 DER, or a cert-check JSON bundle..."></textarea>
+        <div class="btn-row">
+          <input type="file" id="file-input" accept=".pem,.crt,.cer,.der,.json,.txt">
+          <button type="button" class="btn btn-secondary" onclick="clearInputs()">Clear</button>
+          <span class="muted" style="font-size:12px">Max upload / payload size: 1 MB</span>
+        </div>
+        <details style="margin-top:12px">
+          <summary style="cursor:pointer;font-weight:600">Optional Trust Store Roots (PEM / JSON)</summary>
+          <textarea id="trust-input" style="min-height:110px;margin-top:8px" placeholder="Paste trusted root CA PEM blocks to anchor chain validation..."></textarea>
+        </details>
+      </div>
+
+      <div>
+        <h2>Checks &amp; Policies</h2>
+        <div class="checks">
+          <label class="chk"><input type="checkbox" id="opt-blocklist" checked><span><strong>Distrust Blocklist</strong> (<code>CVE-2026-111943</code> eMudhra/emSign, Entrust, Camerfirma)</span></label>
+          <label class="chk"><input type="checkbox" class="policy-chk" value="deep-posture" checked><span><strong>Deep Posture</strong> (key size, RSA exponent, CA KeyUsage, SAN, SCT)</span></label>
+          <label class="chk"><input type="checkbox" class="policy-chk" value="tls-baseline-2026"><span><strong>TLS Baseline 2026</strong> (200d/398d lifetime, serial entropy, SAN hygiene)</span></label>
+          <label class="chk"><input type="checkbox" class="policy-chk" value="ca-hygiene"><span><strong>CA Hygiene</strong> (critical BasicConstraints, pathLen, EKU separation)</span></label>
+          <label class="chk"><input type="checkbox" class="policy-chk" value="pqc-nsa-advisory"><span><strong>NSA PQC / CNSA 2.0</strong> (flags non-PQC classical keys as HIGH)</span></label>
+          <label class="chk"><input type="checkbox" class="policy-chk" value="ca-owner"><span><strong>CA Owner Governance</strong> (flags CA certs needing owner metadata)</span></label>
+          <label class="chk"><input type="checkbox" id="opt-revocation" checked><span>Allow unknown offline revocation status (suppress <code>revocation_not_verified</code>)</span></label>
+        </div>
+        <div style="margin-top:10px">
+          <label for="min-rsa"><strong>Minimum RSA Bits:</strong></label>
+          <select id="min-rsa">
+            <option value="2048" selected>2048</option>
+            <option value="3072">3072</option>
+            <option value="4096">4096</option>
+          </select>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="scan-btn" onclick="runScan()">Scan Certificates</button>
+        </div>
+        <div id="error-box" class="err-box" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="results-section" hidden>
+    <div class="cards" id="summary-cards"></div>
+
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <h2 style="margin:0">Findings</h2>
+        <div class="btn-row" style="margin:0">
+          <button type="button" class="btn btn-secondary" onclick="copyMarkdown(this)">Copy Markdown</button>
+          <button type="button" class="btn btn-secondary" onclick="downloadJson()">Download JSON</button>
+        </div>
+      </div>
+      <div id="findings-list" style="margin-top:12px"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Certificate Inventory</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Subject</th><th>Issuer</th><th>Key</th><th>Signature</th><th>Validity</th><th>Chain</th><th>Findings</th></tr></thead>
+          <tbody id="cert-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Rendered Markdown Report</h2>
+      <div id="md-rendered" class="md-preview"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>MCP Server for AI Agents</h2>
+    <p class="muted">Connect any MCP-compatible AI agent to inspect certificates, run posture scans, check the CVE distrust blocklist, and query rule rationales.</p>
+    <div class="grid-2">
+      <div>
+        <h3>Remote Streamable HTTP MCP Endpoint</h3>
+        <pre id="mcp-http-config"></pre>
+      </div>
+      <div>
+        <h3>Local Stdio CLI MCP Server</h3>
+        <pre>{"mcpServers":{"cert-check":{"command":"cert-check","args":["mcp"]}}}</pre>
+      </div>
+    </div>
+  </section>
+
+  <footer class="muted" style="text-align:center;font-size:12px;padding:8px 0 18px">
+    <a href="https://github.com/sethusrinivasan/cert-check" target="_blank" rel="noopener noreferrer">GitHub: sethusrinivasan/cert-check</a>
+    &middot;
+    <a href="https://sethusrinivasan.github.io/cert-check/" target="_blank" rel="noopener noreferrer">Published Sample Reports Dashboard</a>
+    &middot;
+    <a href="https://github.com/sethusrinivasan/cert-check/blob/main/docs/SECURITY.md" target="_blank" rel="noopener noreferrer">Security &amp; Threat Model</a>
+    &middot;
+    <a href="https://github.com/sethusrinivasan/cert-check/blob/main/docs/WEB-AND-MCP.md" target="_blank" rel="noopener noreferrer">Web &amp; MCP Docs</a>
+  </footer>
+</main>
+<script>
+const MAX_UPLOAD_BYTES = 1048576;
+let LAST_REPORT = null;
+let BUNDLE_CATALOG = {};
+
+const BUNDLE_LABELS = {
+  'badssl': 'BadSSL Negative Corpus (expired, weak RSA, blocklisted)',
+  'rds-global': 'AWS RDS Global CA Bundle',
+  'aws-trust-services': 'AWS Trust Services Roots',
+  'us-top100-tls': 'US Top-100 Live TLS Chains',
+  'mozilla': 'Mozilla / curl CA Bundle',
+  'google-pki': 'Google PKI / Trust Services',
+  'uefi-secure-boot': 'UEFI Secure Boot (DB / KEK)',
+  'hardware-attestation': 'Hardware Attestation Roots (TPM / YubiKey / SGX)',
+  'amazon-linux': 'Amazon Linux Trust Store',
+  'android': 'Android System Roots',
+  'apple': 'Apple macOS / iOS Trust Store',
+  'bottlerocket': 'Bottlerocket Linux Trust Store',
+  'ccadb-mozilla-websites': 'CCADB Mozilla Websites Included',
+  'envoy': 'Envoy Proxy CA Roots',
+  'go': 'Go / Alpine CA Roots',
+  'java': 'Java cacerts',
+  'kubernetes': 'Kubernetes Cluster Bundle',
+  'microsoft': 'Microsoft Trusted Roots',
+  'python-certifi': 'Python certifi CA Bundle',
+  'ubuntu-ca-certificates': 'Ubuntu / Debian ca-certificates',
+  'wolfi': 'Wolfi / Chainguard CA Bundle'
+};
+
+const CURATED_IDS = new Set([
+  'badssl',
+  'rds-global',
+  'aws-trust-services',
+  'us-top100-tls',
+  'mozilla',
+  'google-pki',
+  'uefi-secure-boot',
+  'hardware-attestation'
+]);
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function formatMdInline(raw) {
+  const tokens = [];
+  const escaped = esc(raw).replace(/`([^`]+)`/g, (_, c) => {
+    const idx = tokens.length;
+    tokens.push('<code>' + c + '</code>');
+    return '\u0000CODE' + idx + '\u0000';
+  });
+  let out = escaped
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[(CRITICAL|HIGH|MEDIUM|LOW)\]/g, (_, s) => '<span class="sev ' + s.toLowerCase() + '">' + s + '</span>')
+    .replace(/(https?:\/\/(?:(?!&quot;|&#39;)[^\s<)])+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+  return out.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => tokens[Number(i)]);
+}
+
+function renderMarkdownHtml(md) {
+  const lines = String(md || '').split(/\r?\n/);
+  const out = [];
+  const stack = [];
+  function closeLists(targetIndent) {
+    while (stack.length > 0 && stack[stack.length - 1] >= targetIndent) {
+      out.push('</ul>');
+      stack.pop();
+    }
+  }
+  for (const line of lines) {
+    if (!line.trim()) { closeLists(-1); continue; }
+    if (/^---+$/.test(line.trim())) { closeLists(-1); out.push('<hr>'); continue; }
+    const hm = /^(#{1,3})\s+(.*)$/.exec(line);
+    if (hm) {
+      closeLists(-1);
+      out.push('<h' + hm[1].length + '>' + formatMdInline(hm[2]) + '</h' + hm[1].length + '>');
+      continue;
+    }
+    const lm = /^(\s*)[-*]\s+(.*)$/.exec(line);
+    if (lm) {
+      const indent = lm[1].length;
+      if (stack.length === 0 || indent > stack[stack.length - 1]) {
+        out.push('<ul>');
+        stack.push(indent);
+      } else if (indent < stack[stack.length - 1]) {
+        while (stack.length > 0 && stack[stack.length - 1] > indent) {
+          out.push('</ul>');
+          stack.pop();
+        }
+        if (stack.length === 0 || stack[stack.length - 1] < indent) {
+          out.push('<ul>');
+          stack.push(indent);
+        }
+      }
+      out.push('<li>' + formatMdInline(lm[2]) + '</li>');
+      continue;
+    }
+    closeLists(-1);
+    out.push('<p>' + formatMdInline(line) + '</p>');
+  }
+  closeLists(-1);
+  return out.join('\n');
+}
+
+document.getElementById('file-input').addEventListener('change', async (e) => {
+  const errBox = document.getElementById('error-box');
+  errBox.hidden = true;
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > MAX_UPLOAD_BYTES) {
+    e.target.value = '';
+    errBox.textContent = 'Selected file (' + file.size + ' bytes) exceeds the 1 MB (' + MAX_UPLOAD_BYTES + ' byte) maximum upload limit.';
+    errBox.hidden = false;
+    return;
+  }
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const text = new TextDecoder().decode(buf);
+  if (text.includes('BEGIN CERTIFICATE') || text.trim().startsWith('{') || text.trim().startsWith('[')) {
+    document.getElementById('bundle-input').value = text;
+  } else {
+    let bin = '';
+    for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+    const b64 = btoa(bin);
+    if (b64.length > MAX_UPLOAD_BYTES - 512) {
+      e.target.value = '';
+      errBox.textContent = 'Base64-encoded binary certificate exceeds the 1 MB request payload limit.';
+      errBox.hidden = false;
+      return;
+    }
+    document.getElementById('bundle-input').value = b64;
+  }
+});
+
+function clearInputs() {
+  document.getElementById('bundle-preset').value = '';
+  document.getElementById('load-scan-btn').disabled = true;
+  document.getElementById('preset-meta').textContent = 'Pick any curated trust store or negative test corpus to populate the scanner input, or paste/upload your own below.';
+  document.getElementById('bundle-input').value = '';
+  document.getElementById('trust-input').value = '';
+  document.getElementById('error-box').hidden = true;
+  document.getElementById('results-section').hidden = true;
+}
+
+async function loadSelectedPreset() {
+  const select = document.getElementById('bundle-preset');
+  const id = select.value;
+  const errBox = document.getElementById('error-box');
+  const metaEl = document.getElementById('preset-meta');
+  const loadBtn = document.getElementById('load-scan-btn');
+  errBox.hidden = true;
+  if (!id) {
+    loadBtn.disabled = true;
+    metaEl.textContent = 'Pick any curated trust store or negative test corpus to populate the scanner input, or paste/upload your own below.';
+    return false;
+  }
+  loadBtn.disabled = false;
+  const item = BUNDLE_CATALOG[id];
+  const pemPath = (item && item.pem_path) ? item.pem_path : ('/bundles/' + encodeURIComponent(id) + '.pem');
+  metaEl.textContent = 'Loading bundle ' + id + '...';
+  try {
+    const resp = await fetch(pemPath);
+    if (!resp.ok) {
+      throw new Error('Failed to load bundle ' + id + ' (HTTP ' + resp.status + ')');
+    }
+    const pemText = await resp.text();
+    document.getElementById('bundle-input').value = pemText;
+    const count = item ? item.certificate_count : '?';
+    const parts = ['Loaded <strong>' + esc(BUNDLE_LABELS[id] || id) + '</strong> (' + esc(count) + ' certs)'];
+    if (item && item.source_url && /^https?:\/\//.test(item.source_url)) {
+      parts.push('Source: <a href="' + esc(item.source_url) + '" target="_blank" rel="noopener noreferrer">' + esc(item.source_url) + '</a>');
+    }
+    metaEl.innerHTML = parts.join(' &middot; ');
+    return true;
+  } catch (err) {
+    metaEl.textContent = 'Failed to load ' + id;
+    errBox.textContent = err.message || String(err);
+    errBox.hidden = false;
+    return false;
+  }
+}
+
+document.getElementById('bundle-preset').addEventListener('change', () => {
+  loadSelectedPreset();
+});
+
+async function loadAndScanPreset() {
+  const select = document.getElementById('bundle-preset');
+  if (!select.value) return;
+  const loadBtn = document.getElementById('load-scan-btn');
+  loadBtn.disabled = true;
+  try {
+    const loaded = await loadSelectedPreset();
+    if (loaded) {
+      await runScan();
+    }
+  } finally {
+    loadBtn.disabled = !select.value;
+  }
+}
+
+async function runScan() {
+  const btn = document.getElementById('scan-btn');
+  const errBox = document.getElementById('error-box');
+  errBox.hidden = true;
+  const bundle = document.getElementById('bundle-input').value.trim();
+  if (!bundle) {
+    errBox.textContent = 'Paste PEM/base64 DER certificate input or upload a file first.';
+    errBox.hidden = false;
+    return;
+  }
+  const policies = [...document.querySelectorAll('.policy-chk:checked')].map(el => el.value);
+  const payload = {
+    bundle,
+    trust_store: document.getElementById('trust-input').value.trim() || undefined,
+    use_default_blocklist: document.getElementById('opt-blocklist').checked,
+    allow_revocation_unknown: document.getElementById('opt-revocation').checked,
+    min_rsa_bits: Number(document.getElementById('min-rsa').value) || 2048,
+    policies
+  };
+  const bodyJson = JSON.stringify(payload);
+  if (new TextEncoder().encode(bodyJson).length > MAX_UPLOAD_BYTES) {
+    errBox.textContent = 'Request payload exceeds the 1 MB (' + MAX_UPLOAD_BYTES + ' byte) maximum upload limit.';
+    errBox.hidden = false;
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const resp = await fetch('/api/scan', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: bodyJson
+    });
+    const data = await resp.json();
+    if (!resp.ok || data.error) {
+      throw new Error(data.error || ('HTTP ' + resp.status));
+    }
+    LAST_REPORT = data;
+    renderResults(data);
+  } catch (err) {
+    errBox.textContent = err.message || String(err);
+    errBox.hidden = false;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderResults(r) {
+  document.getElementById('results-section').hidden = false;
+  const m = r.metrics || {};
+  const pop = m.certificates || {};
+  const sev = m.severity_occurrences || {};
+  const cards = [
+    ['Certificates', pop.total || 0, ''],
+    ['Compliant', pop.compliant_count || 0, ''],
+    ['Critical', sev.critical || 0, 'critical'],
+    ['High', sev.high || 0, 'high'],
+    ['Medium', sev.medium || 0, 'medium'],
+    ['Low', sev.low || 0, 'low']
+  ];
+  document.getElementById('summary-cards').innerHTML = cards.map(([label, val, cls]) =>
+    '<div class="card"><strong class="' + esc(cls) + '">' + esc(val) + '</strong><span>' + esc(label) + '</span></div>'
+  ).join('');
+
+  const summary = r.finding_summary || [];
+  const findingsEl = document.getElementById('findings-list');
+  if (summary.length === 0) {
+    findingsEl.innerHTML = '<div class="sev ok">No findings detected</div>';
+  } else {
+    findingsEl.innerHTML = summary.map(item =>
+      '<div class="finding ' + esc(item.severity) + '">' +
+        '<span class="sev ' + esc(item.severity) + '">' + esc(item.severity) + '</span> ' +
+        '<code>' + esc(item.code) + '</code> &mdash; ' + esc(item.occurrence_count) + ' occurrence(s) across ' + esc(item.affected_certificate_count) + ' cert(s)<br>' +
+        '<strong>' + esc(item.message) + '</strong><br>' +
+        '<span class="muted">Action: ' + esc(item.remediation) + '</span>' +
+      '</div>'
+    ).join('');
+  }
+
+  const certs = r.certificates || [];
+  document.getElementById('cert-tbody').innerHTML = certs.map(c => {
+    const fCount = (c.findings || []).length;
+    return '<tr>' +
+      '<td>' + esc(c.subject) + '<br><code class="muted">' + esc((c.fingerprint_sha256 || '').slice(0, 16)) + '...</code></td>' +
+      '<td>' + esc(c.issuer) + '</td>' +
+      '<td>' + esc(c.key_algorithm_name) + '</td>' +
+      '<td><code>' + esc(c.signature_algorithm_name) + '</code></td>' +
+      '<td>' + esc(c.not_before) + '<br><span class="muted">to ' + esc(c.not_after) + '</span></td>' +
+      '<td><code>' + esc(c.chain_status) + '</code></td>' +
+      '<td><span class="sev ' + (fCount ? 'high' : 'ok') + '">' + esc(fCount) + '</span></td>' +
+    '</tr>';
+  }).join('');
+
+  document.getElementById('md-rendered').innerHTML = renderMarkdownHtml(r.markdown || '');
+}
+
+async function copyMarkdown(btn) {
+  if (!LAST_REPORT || !LAST_REPORT.markdown) return;
+  try {
+    await navigator.clipboard.writeText(LAST_REPORT.markdown);
+    const orig = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = orig; }, 1800);
+  } catch (_) {}
+}
+
+function downloadJson() {
+  if (!LAST_REPORT) return;
+  const blob = new Blob([JSON.stringify(LAST_REPORT, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'cert-check-report.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+(async function init() {
+  const mcpUrl = window.location.origin + '/mcp';
+  document.getElementById('mcp-http-config').textContent = JSON.stringify({
+    mcpServers: {
+      'cert-check': { url: mcpUrl }
+    }
+  }, null, 2);
+  try {
+    const bRes = await fetch('/bundles/index.json');
+    if (bRes.ok) {
+      const catalog = await bRes.json();
+      const select = document.getElementById('bundle-preset');
+      const curated = document.createElement('optgroup');
+      curated.label = 'Curated Cloud, TLS & Security Corpora';
+      const stores = document.createElement('optgroup');
+      stores.label = 'OS, Browser & Runtime Trust Stores';
+      const items = (catalog.bundles || []).slice().sort((a, b) => {
+        const order = ['badssl','rds-global','aws-trust-services','us-top100-tls','mozilla','google-pki','uefi-secure-boot','hardware-attestation'];
+        const ia = order.indexOf(a.id);
+        const ib = order.indexOf(b.id);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return a.id.localeCompare(b.id);
+      });
+      for (const item of items) {
+        BUNDLE_CATALOG[item.id] = item;
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        const label = BUNDLE_LABELS[item.id] || item.id;
+        opt.textContent = label + ' (' + item.certificate_count + ' certs)';
+        (CURATED_IDS.has(item.id) ? curated : stores).appendChild(opt);
+      }
+      if (curated.children.length > 0) select.appendChild(curated);
+      if (stores.children.length > 0) select.appendChild(stores);
+    }
+  } catch (_) {}
+  try {
+    const res = await fetch('/api/health');
+    if (res.ok) {
+      const info = await res.json();
+      document.getElementById('runtime-badge').textContent = 'Mode: ' + (info.mode || 'web') + ' (v' + (info.version || '0.1.0') + ')';
+    }
+  } catch (_) {}
+})();
+</script>
+</body>
+</html>

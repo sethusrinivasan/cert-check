@@ -1,0 +1,67 @@
+name: Deploy Cloudflare Worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "cloudflare/**"
+      - "policies/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "samples/*/manifest.json"
+      - "samples/*/normalized.pem"
+      - "samples/rds-global-*"
+      - ".github/workflows/cloudflare-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    name: Build WASM & Deploy Cloudflare Worker
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust with wasm32 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo registry and target
+        uses: Swatinem/rust-cache@v2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build Cloudflare WASM and UI assets
+        run: bash cloudflare/build.sh
+
+      - name: Run Cloudflare WASM and MCP smoke tests
+        run: node cloudflare/test-wasm.mjs
+
+      - name: Check Cloudflare API token availability
+        id: cf_auth
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::CLOUDFLARE_API_TOKEN secret is not set; skipping Wrangler deploy. Add CLOUDFLARE_API_TOKEN in repository Secrets to enable auto-deploy."
+          fi
+
+      - name: Deploy to Cloudflare Workers
+        if: steps.cf_auth.outputs.configured == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID || '2fd5ebb7d5aa0d8348cfaad3e3b3b07f' }}
+          workingDirectory: cloudflare
+          command: deploy

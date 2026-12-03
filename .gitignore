@@ -7,3 +7,6 @@ _site/
 aws-trust-report.*
 __pycache__/
 *.pyc
+/cloudflare/build/
+/cloudflare/wasm/target/
+/cloudflare/.wrangler/

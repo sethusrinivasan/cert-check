@@ -10,7 +10,7 @@ use sha2::{Digest, Sha256};
 use x509_parser::{prelude::*, public_key::PublicKey};
 
 /// Complete normalized facts extracted from a parsed DER X.509 certificate.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct ParsedCertificateFacts {
     pub fingerprint_sha256: String,
     pub spki_fingerprint_sha256: String,

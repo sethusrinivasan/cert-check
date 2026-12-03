@@ -12,7 +12,9 @@ use cert_check::aws::{
 };
 use cert_check::bundle::{load_source_with_cache, DownloadCacheConfig};
 use cert_check::db::Database;
+use cert_check::mcp::run_stdio_mcp_server;
 use cert_check::scanner::{self, render_report, severity_rank, worst_finding_severity, ScanConfig};
+use cert_check::web::serve;
 
 /// Minimum severity level that causes `scan` or `report` to exit non-zero.
 #[derive(Debug, Clone, Copy, ValueEnum)]
@@ -131,6 +133,17 @@ enum Command {
     Status,
     /// Optional passwordless scan of AWS account Trust Stores and certificates only (OIDC/IAM; no access keys).
     AwsScan(Box<AwsScanArgs>),
+    /// Run a local MCP (Model Context Protocol) JSON-RPC 2.0 server over stdio for AI agents.
+    Mcp,
+    /// Run a local Web UI, JSON API, and Streamable HTTP MCP server (`POST /mcp`).
+    Serve {
+        /// Bind address for the HTTP server.
+        #[arg(long, default_value = "127.0.0.1")]
+        host: String,
+        /// Port for the HTTP server.
+        #[arg(long, default_value_t = 8080)]
+        port: u16,
+    },
 }
 
 #[derive(Args)]
@@ -211,6 +224,7 @@ struct AwsScanArgs {
 
 fn main() -> Result<()> {
     tracing_subscriber::fmt()
+        .with_writer(std::io::stderr)
         .with_env_filter(
             EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("cert_check=info")),
         )
@@ -435,6 +449,12 @@ fn main() -> Result<()> {
             if let Some(threshold) = fail_on {
                 enforce_fail_on(&db, threshold)?;
             }
+        }
+        Command::Mcp => {
+            run_stdio_mcp_server()?;
+        }
+        Command::Serve { host, port } => {
+            serve(&host, port)?;
         }
     }
     Ok(())
