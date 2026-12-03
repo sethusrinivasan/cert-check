@@ -149,6 +149,14 @@ impl CliProgress {
         format!("{}{}", "█".repeat(filled), "░".repeat(width - filled))
     }
 
+    fn finish_line(&mut self) {
+        if self.enabled && self.is_tty && self.last_completed.is_none() {
+            let mut err = std::io::stderr();
+            let _ = writeln!(err);
+            let _ = err.flush();
+        }
+    }
+
     fn write_line(&self, text: &str, final_step: bool) {
         if !self.enabled {
             return;
@@ -194,7 +202,7 @@ impl CliProgress {
         let pct = (clamped as f64 / safe_total as f64) * 100.0;
         let is_done = clamped >= safe_total;
 
-        if is_done && self.last_completed.as_deref() == Some(step) {
+        if is_done && self.last_completed.as_deref() == Some(label) {
             return;
         }
         if !self.is_tty && !every_step_non_tty && !is_done {
@@ -202,17 +210,19 @@ impl CliProgress {
             if self
                 .last_bucket
                 .as_ref()
-                .is_some_and(|(prev_step, prev_b)| prev_step == step && *prev_b == bucket)
+                .is_some_and(|(prev_step, prev_b)| prev_step == label && *prev_b == bucket)
             {
                 return;
             }
-            self.last_bucket = Some((step.to_string(), bucket));
+            self.last_bucket = Some((label.to_string(), bucket));
         } else if is_done {
-            self.last_bucket = Some((step.to_string(), 4));
-            self.last_completed = Some(step.to_string());
+            self.last_bucket = Some((label.to_string(), 4));
+            self.last_completed = Some(label.to_string());
+        } else {
+            self.last_completed = None;
         }
 
-        let bar = Self::format_bar(clamped, safe_total, 22);
+        let bar = Self::format_bar(clamped, safe_total, 20);
         let line = if self.use_color {
             let bar_color = if is_done { "\x1b[32m" } else { "\x1b[36m" };
             let detail_part = if detail.is_empty() {
@@ -221,7 +231,7 @@ impl CliProgress {
                 format!(" | \x1b[2m{detail}\x1b[0m")
             };
             format!(
-                "\x1b[36;1m[{step}]\x1b[0m {label:<16} {bar_color}[{bar}]\x1b[0m \x1b[1m{pct:5.1}%\x1b[0m ({clamped}/{safe_total}){detail_part}"
+                "\x1b[36;1m[{step}]\x1b[0m {label:<15} {bar_color}[{bar}]\x1b[0m \x1b[1m{pct:5.1}%\x1b[0m ({clamped}/{safe_total}){detail_part}"
             )
         } else {
             let detail_part = if detail.is_empty() {
@@ -229,7 +239,7 @@ impl CliProgress {
             } else {
                 format!(" | {detail}")
             };
-            format!("[{step}] {label:<16} [{bar}] {pct:5.1}% ({clamped}/{safe_total}){detail_part}")
+            format!("[{step}] {label:<15} [{bar}] {pct:5.1}% ({clamped}/{safe_total}){detail_part}")
         };
         self.write_line(&line, is_done);
     }
@@ -327,22 +337,15 @@ pub fn scan_pending(db: &Database, config: &ScanConfig) -> Result<ScanSummary> {
                 let done = d.saturating_sub(512) as usize;
                 progress.update_bar(
                     &format!("3/{total_stages}"),
-                    "EC scalar sweep",
+                    &format!("{curve} sweep"),
                     done,
                     sweep_total,
-                    &format!("{curve} d={d}/{max_d}"),
+                    &format!("d={d}/{max_d}"),
                     false,
                 );
             },
         );
-        progress.update_bar(
-            &format!("3/{total_stages}"),
-            "EC scalar sweep",
-            sweep.last_checked_d.saturating_sub(512) as usize,
-            sweep_total,
-            if sweep.timed_out { "timed out cleanly" } else { "complete" },
-            false,
-        );
+        progress.finish_line();
         for (id, hits) in sweep.matches {
             inventory_anomalies.entry(id).or_default().extend(hits);
         }
@@ -531,7 +534,7 @@ pub fn scan_pending(db: &Database, config: &ScanConfig) -> Result<ScanSummary> {
             };
             let scan_step = format!("{total_stages}/{total_stages}");
             let detail = format!(
-                "findings={total_findings} | errors={total_errors} | rate={rate:.1}/s | eta={eta_secs:.1}s"
+                "findings={total_findings} | err={total_errors} | {rate:.0}/s | eta={eta_secs:.1}s"
             );
             progress.update_bar(&scan_step, "Scanning certs", total_scanned, total_target, &detail, true);
         }

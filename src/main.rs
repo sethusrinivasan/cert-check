@@ -135,6 +135,9 @@ enum Command {
         /// Destination file path (prints to stdout when omitted).
         #[arg(long)]
         output: Option<PathBuf>,
+        /// Suppress status messages on stderr when writing --output.
+        #[arg(long)]
+        quiet: bool,
         /// Exit non-zero if any persisted finding meets or exceeds this severity.
         #[arg(long, value_enum)]
         fail_on: Option<FailOnSeverity>,
@@ -360,6 +363,7 @@ fn main() -> Result<()> {
         Command::Report {
             format,
             output,
+            quiet,
             fail_on,
         } => {
             let db = Database::open(&cli.db)?;
@@ -367,10 +371,12 @@ fn main() -> Result<()> {
             if let Some(path) = output {
                 std::fs::write(&path, report)
                     .with_context(|| format!("writing {}", path.display()))?;
-                if stderr_color {
-                    eprintln!("\x1b[32mwrote {format} report to {}\x1b[0m", path.display());
-                } else {
-                    eprintln!("wrote {format} report to {}", path.display());
+                if !quiet {
+                    if stderr_color {
+                        eprintln!("\x1b[32mwrote {format} report to {}\x1b[0m", path.display());
+                    } else {
+                        eprintln!("wrote {format} report to {}", path.display());
+                    }
                 }
             } else {
                 println!("{report}");
