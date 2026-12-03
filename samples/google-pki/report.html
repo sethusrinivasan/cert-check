@@ -1,0 +1,880 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>cert-check security report</title>
+<style>
+:root{--bg:#f6f8fa;--panel:#fff;--line:#d0d7de;--ink:#1f2328;--muted:#656d76;--critical:#cf222e;--high:#bc4c00;--medium:#9a6700;--low:#0969da;--ok:#1a7f37}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:1500px;margin:auto;padding:24px}
+h1{margin:0 0 4px;font-size:28px}h2{margin:0 0 14px;font-size:20px}h3{margin:0 0 8px;font-size:15px}.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;margin:18px 0;box-shadow:0 1px 2px #1f23280a}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:18px 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}.card strong{display:block;font-size:24px}.card span{color:var(--muted)}
+.critical{color:var(--critical)}.high{color:var(--high)}.medium{color:var(--medium)}.low{color:var(--low)}.ok{color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}th{background:#f6f8fa;position:sticky;top:0;cursor:pointer;white-space:nowrap}tr:hover{background:#f6f8fa}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}code{background:#eff1f3;padding:2px 4px;border-radius:4px}.table-wrap{overflow:auto;max-height:720px;border:1px solid var(--line);border-radius:6px}
+.finding{border-left:4px solid var(--medium);padding:8px 12px;margin:8px 0;background:#f6f8fa}.finding.high{border-color:var(--high)}.finding.critical{border-color:var(--critical)}.finding.low{border-color:var(--low)}details{margin:8px 0}summary{cursor:pointer;font-weight:600;padding:5px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.kv{margin:4px 0}.kv b{display:inline-block;min-width:145px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.toolbar input,.toolbar select{padding:7px;border:1px solid var(--line);border-radius:6px;background:white}pre{white-space:pre-wrap;background:#f6f8fa;padding:10px;overflow:auto}@media(max-width:700px){main{padding:12px}.panel{padding:12px}}
+</style></head><body><main><header><h1>Certificate security report</h1><div class="muted">Generated 2026-12-03T01:02:15.639907311+00:00</div><div class="muted">Source: <a href="https://pki.goog/roots.pem" target="_blank" rel="noopener noreferrer">https://pki.goog/roots.pem</a> · kind: sample-google-pki · captured: 2026-12-03 01:02:15</div></header>
+<section class="cards"><div class="card"><strong>21</strong><span>Imported</span></div><div class="card"><strong>21</strong><span>Scanned</span></div><div class="card"><strong>21</strong><span>Compliant</span></div><div class="card"><strong>0</strong><span>Findings</span></div><div class="card"><strong>0</strong><span>Pending</span></div><div class="card"><strong>0</strong><span>Unique rules</span></div><div class="card"><strong>267 ms</strong><span>Last scan</span></div></section><section class="panel"><h2>Posture metrics</h2><div class="grid">
+<div><h3>Findings by severity</h3><div class="kv"><b>Critical</b><span class="critical">0 occurrences (0 certs)</span></div><div class="kv"><b>High</b><span class="high">0 occurrences (0 certs)</span></div><div class="kv"><b>Medium</b><span class="medium">0 occurrences (0 certs)</span></div><div class="kv"><b>Low</b><span class="low">0 occurrences (0 certs)</span></div></div>
+<div><h3>Validity horizon</h3><div class="kv"><b>Expired</b>0</div><div class="kv"><b>Not yet valid</b>0</div><div class="kv"><b>&le; 30 days</b>0</div><div class="kv"><b>31–90 days</b>0</div><div class="kv"><b>&gt; 90 days</b>21</div></div>
+<div><h3>Trust-chain posture</h3><div class="kv"><b>Trusted root</b>0</div><div class="kv"><b>Chained (store)</b>0</div><div class="kv"><b>Self-signed (unanchored)</b>21</div><div class="kv"><b>Chained (unanchored)</b>0</div><div class="kv"><b>Untrusted</b>0</div><div class="kv"><b>Broken chain</b>0</div></div>
+<div><h3>Algorithms</h3><div class="kv"><b>Keys</b>ec-256: 1, ec-384: 8, rsa-2048: 5, rsa-4096: 7</div><div class="kv"><b>Signatures</b>ecdsaWithSHA256: 1, ecdsaWithSHA384: 8, sha256WithRSAEncryption: 6, sha384WithRSAEncryption: 6</div></div>
+</div></section><section class="panel"><h2>Executive summary</h2><p class="ok"><strong>No findings recorded.</strong></p></section><section class="panel"><h2>Certificate inventory</h2>
+<div class="toolbar"><input id="cert-filter" placeholder="Filter subject, issuer, fingerprint..." oninput="filterCertificates()"><select id="severity-filter" onchange="filterCertificates()"><option value="">All severities</option><option>critical</option><option>high</option><option>medium</option><option>low</option><option>none</option></select><select id="chain-filter" onchange="filterCertificates()"><option value="">All chain states</option><option>trusted_root</option><option>chained_to_trust_store</option><option>self_signed_unanchored</option><option>chained_unanchored</option><option>self_signed_untrusted</option><option>chained_untrusted_root</option><option>broken_chain</option></select></div>
+<div class="table-wrap"><table id="certificates"><thead><tr><th data-type="number">ID</th><th data-type="text">Subject</th><th data-type="text">Issuer</th><th data-type="date">Validity</th><th data-type="text">Key</th><th data-type="text">Signature</th><th data-type="text">Chain</th><th data-type="text">CA</th><th data-type="number">Findings</th><th>Technical details</th></tr></thead><tbody><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, O=Google Trust Services LLC, CN=GTS Root R1 C=US, O=Google Trust Services LLC, CN=GTS Root R1 d947432abde7b7fa90fc2e6b59101b1280e0e1c7e4e40fa3c6887fff57a7f4cf 871a9194f4eed5b312ff40c84c1d524aed2f778bbff25f138cf81f680a7adc67"><td>1</td><td>C=US, O=Google Trust Services LLC, CN=GTS Root R1</td><td>C=US, O=Google Trust Services LLC, CN=GTS Root R1</td><td data-sort="Jun 22 00:00:00 2036 +00:00"><span>Jun 22 00:00:00 2016 +00:00</span><br><span class="muted">to Jun 22 00:00:00 2036 +00:00</span></td><td>rsa-4096</td><td><code>sha384WithRSAEncryption</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">d947432abde7b7fa90fc2e6b59101b1280e0e1c7e4e40fa3c6887fff57a7f4cf</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">871a9194f4eed5b312ff40c84c1d524aed2f778bbff25f138cf81f680a7adc67</span></div><div class="kv"><b>Issuer FP</b><span class="mono">d947432abde7b7fa90fc2e6b59101b1280e0e1c7e4e40fa3c6887fff57a7f4cf</span></div><div class="kv"><b>Serial</b><span class="mono">02:03:e5:93:6f:31:b0:13:49:88:6b:a2:17</span></div><div class="kv"><b>Validity</b>Jun 22 00:00:00 2016 +00:00 to Jun 22 00:00:00 2036 +00:00</div><div class="kv"><b>DER size</b>1371 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 2.5.29.19, 2.5.29.14</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 1,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;d947432abde7b7fa90fc2e6b59101b1280e0e1c7e4e40fa3c6887fff57a7f4cf&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;871a9194f4eed5b312ff40c84c1d524aed2f778bbff25f138cf81f680a7adc67&quot;,
+  &quot;subject&quot;: &quot;C=US, O=Google Trust Services LLC, CN=GTS Root R1&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=Google Trust Services LLC, CN=GTS Root R1&quot;,
+  &quot;not_before&quot;: &quot;Jun 22 00:00:00 2016 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jun 22 00:00:00 2036 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;d947432abde7b7fa90fc2e6b59101b1280e0e1c7e4e40fa3c6887fff57a7f4cf&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;02:03:e5:93:6f:31:b0:13:49:88:6b:a2:17&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1371,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-4096&quot;,
+  &quot;key_size_bits&quot;: 4096,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.12&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha384WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.14&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, O=Google Trust Services LLC, CN=GTS Root R2 C=US, O=Google Trust Services LLC, CN=GTS Root R2 8d25cd97229dbf70356bda4eb3cc734031e24cf00fafcfd32dc76eb5841c7ea8 55f77de41c03792428f8d518c55104225be43a5598d926a528ad653e1ccec7bf"><td>2</td><td>C=US, O=Google Trust Services LLC, CN=GTS Root R2</td><td>C=US, O=Google Trust Services LLC, CN=GTS Root R2</td><td data-sort="Jun 22 00:00:00 2036 +00:00"><span>Jun 22 00:00:00 2016 +00:00</span><br><span class="muted">to Jun 22 00:00:00 2036 +00:00</span></td><td>rsa-4096</td><td><code>sha384WithRSAEncryption</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">8d25cd97229dbf70356bda4eb3cc734031e24cf00fafcfd32dc76eb5841c7ea8</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">55f77de41c03792428f8d518c55104225be43a5598d926a528ad653e1ccec7bf</span></div><div class="kv"><b>Issuer FP</b><span class="mono">8d25cd97229dbf70356bda4eb3cc734031e24cf00fafcfd32dc76eb5841c7ea8</span></div><div class="kv"><b>Serial</b><span class="mono">02:03:e5:ae:c5:8d:04:25:1a:ab:11:25:aa</span></div><div class="kv"><b>Validity</b>Jun 22 00:00:00 2016 +00:00 to Jun 22 00:00:00 2036 +00:00</div><div class="kv"><b>DER size</b>1371 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 2.5.29.19, 2.5.29.14</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 2,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;8d25cd97229dbf70356bda4eb3cc734031e24cf00fafcfd32dc76eb5841c7ea8&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;55f77de41c03792428f8d518c55104225be43a5598d926a528ad653e1ccec7bf&quot;,
+  &quot;subject&quot;: &quot;C=US, O=Google Trust Services LLC, CN=GTS Root R2&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=Google Trust Services LLC, CN=GTS Root R2&quot;,
+  &quot;not_before&quot;: &quot;Jun 22 00:00:00 2016 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jun 22 00:00:00 2036 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;8d25cd97229dbf70356bda4eb3cc734031e24cf00fafcfd32dc76eb5841c7ea8&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;02:03:e5:ae:c5:8d:04:25:1a:ab:11:25:aa&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1371,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-4096&quot;,
+  &quot;key_size_bits&quot;: 4096,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.12&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha384WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.14&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, O=Google Trust Services LLC, CN=GTS Root R3 C=US, O=Google Trust Services LLC, CN=GTS Root R3 34d8a73ee208d9bcdb0d956520934b4e40e69482596e8b6f73c8426b010a6f48 4179edd981ef747477b49626408af43daa2ca7ab7f9e082c1060f84096774348"><td>3</td><td>C=US, O=Google Trust Services LLC, CN=GTS Root R3</td><td>C=US, O=Google Trust Services LLC, CN=GTS Root R3</td><td data-sort="Jun 22 00:00:00 2036 +00:00"><span>Jun 22 00:00:00 2016 +00:00</span><br><span class="muted">to Jun 22 00:00:00 2036 +00:00</span></td><td>ec-384</td><td><code>ecdsaWithSHA384</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">34d8a73ee208d9bcdb0d956520934b4e40e69482596e8b6f73c8426b010a6f48</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">4179edd981ef747477b49626408af43daa2ca7ab7f9e082c1060f84096774348</span></div><div class="kv"><b>Issuer FP</b><span class="mono">34d8a73ee208d9bcdb0d956520934b4e40e69482596e8b6f73c8426b010a6f48</span></div><div class="kv"><b>Serial</b><span class="mono">02:03:e5:b8:82:eb:20:f8:25:27:6d:3d:66</span></div><div class="kv"><b>Validity</b>Jun 22 00:00:00 2016 +00:00 to Jun 22 00:00:00 2036 +00:00</div><div class="kv"><b>DER size</b>525 bytes</div><div class="kv"><b>RSA exponent</b>n/a</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 2.5.29.19, 2.5.29.14</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 3,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;34d8a73ee208d9bcdb0d956520934b4e40e69482596e8b6f73c8426b010a6f48&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;4179edd981ef747477b49626408af43daa2ca7ab7f9e082c1060f84096774348&quot;,
+  &quot;subject&quot;: &quot;C=US, O=Google Trust Services LLC, CN=GTS Root R3&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=Google Trust Services LLC, CN=GTS Root R3&quot;,
+  &quot;not_before&quot;: &quot;Jun 22 00:00:00 2016 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jun 22 00:00:00 2036 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;34d8a73ee208d9bcdb0d956520934b4e40e69482596e8b6f73c8426b010a6f48&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;02:03:e5:b8:82:eb:20:f8:25:27:6d:3d:66&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 525,
+  &quot;key_algorithm&quot;: &quot;1.2.840.10045.2.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;ec-384&quot;,
+  &quot;key_size_bits&quot;: 384,
+  &quot;rsa_exponent&quot;: null,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.10045.4.3.3&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;ecdsaWithSHA384&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.14&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, O=Google Trust Services LLC, CN=GTS Root R4 C=US, O=Google Trust Services LLC, CN=GTS Root R4 349dfa4058c5e263123b398ae795573c4e1313c83fe68f93556cd5e8031b3c7d 9847e5653e5e9e847516e5cb818606aa7544a19be67fd7366d506988e8d84347"><td>4</td><td>C=US, O=Google Trust Services LLC, CN=GTS Root R4</td><td>C=US, O=Google Trust Services LLC, CN=GTS Root R4</td><td data-sort="Jun 22 00:00:00 2036 +00:00"><span>Jun 22 00:00:00 2016 +00:00</span><br><span class="muted">to Jun 22 00:00:00 2036 +00:00</span></td><td>ec-384</td><td><code>ecdsaWithSHA384</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">349dfa4058c5e263123b398ae795573c4e1313c83fe68f93556cd5e8031b3c7d</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">9847e5653e5e9e847516e5cb818606aa7544a19be67fd7366d506988e8d84347</span></div><div class="kv"><b>Issuer FP</b><span class="mono">349dfa4058c5e263123b398ae795573c4e1313c83fe68f93556cd5e8031b3c7d</span></div><div class="kv"><b>Serial</b><span class="mono">02:03:e5:c0:68:ef:63:1a:9c:72:90:50:52</span></div><div class="kv"><b>Validity</b>Jun 22 00:00:00 2016 +00:00 to Jun 22 00:00:00 2036 +00:00</div><div class="kv"><b>DER size</b>525 bytes</div><div class="kv"><b>RSA exponent</b>n/a</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 2.5.29.19, 2.5.29.14</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 4,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;349dfa4058c5e263123b398ae795573c4e1313c83fe68f93556cd5e8031b3c7d&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;9847e5653e5e9e847516e5cb818606aa7544a19be67fd7366d506988e8d84347&quot;,
+  &quot;subject&quot;: &quot;C=US, O=Google Trust Services LLC, CN=GTS Root R4&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=Google Trust Services LLC, CN=GTS Root R4&quot;,
+  &quot;not_before&quot;: &quot;Jun 22 00:00:00 2016 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jun 22 00:00:00 2036 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;349dfa4058c5e263123b398ae795573c4e1313c83fe68f93556cd5e8031b3c7d&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;02:03:e5:c0:68:ef:63:1a:9c:72:90:50:52&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 525,
+  &quot;key_algorithm&quot;: &quot;1.2.840.10045.2.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;ec-384&quot;,
+  &quot;key_size_bits&quot;: 384,
+  &quot;rsa_exponent&quot;: null,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.10045.4.3.3&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;ecdsaWithSHA384&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.14&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="OU=GlobalSign ECC Root CA - R4, O=GlobalSign, CN=GlobalSign OU=GlobalSign ECC Root CA - R4, O=GlobalSign, CN=GlobalSign b085d70b964f191a73e4af0d54ae7a0e07aafdaf9b71dd0862138ab7325a24a2 08b3a6335fce5ef48f8f0e543986c07fd18a3b1226129f61864bbd5bdd1f1cc9"><td>5</td><td>OU=GlobalSign ECC Root CA - R4, O=GlobalSign, CN=GlobalSign</td><td>OU=GlobalSign ECC Root CA - R4, O=GlobalSign, CN=GlobalSign</td><td data-sort="Jan 19 03:14:07 2038 +00:00"><span>Nov 13 00:00:00 2012 +00:00</span><br><span class="muted">to Jan 19 03:14:07 2038 +00:00</span></td><td>ec-256</td><td><code>ecdsaWithSHA256</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">b085d70b964f191a73e4af0d54ae7a0e07aafdaf9b71dd0862138ab7325a24a2</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">08b3a6335fce5ef48f8f0e543986c07fd18a3b1226129f61864bbd5bdd1f1cc9</span></div><div class="kv"><b>Issuer FP</b><span class="mono">b085d70b964f191a73e4af0d54ae7a0e07aafdaf9b71dd0862138ab7325a24a2</span></div><div class="kv"><b>Serial</b><span class="mono">02:03:e5:7e:f5:3f:93:fd:a5:09:21:b2:a6</span></div><div class="kv"><b>Validity</b>Nov 13 00:00:00 2012 +00:00 to Jan 19 03:14:07 2038 +00:00</div><div class="kv"><b>DER size</b>480 bytes</div><div class="kv"><b>RSA exponent</b>n/a</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 2.5.29.19, 2.5.29.14</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 5,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;b085d70b964f191a73e4af0d54ae7a0e07aafdaf9b71dd0862138ab7325a24a2&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;08b3a6335fce5ef48f8f0e543986c07fd18a3b1226129f61864bbd5bdd1f1cc9&quot;,
+  &quot;subject&quot;: &quot;OU=GlobalSign ECC Root CA - R4, O=GlobalSign, CN=GlobalSign&quot;,
+  &quot;issuer&quot;: &quot;OU=GlobalSign ECC Root CA - R4, O=GlobalSign, CN=GlobalSign&quot;,
+  &quot;not_before&quot;: &quot;Nov 13 00:00:00 2012 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jan 19 03:14:07 2038 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;b085d70b964f191a73e4af0d54ae7a0e07aafdaf9b71dd0862138ab7325a24a2&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;02:03:e5:7e:f5:3f:93:fd:a5:09:21:b2:a6&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 480,
+  &quot;key_algorithm&quot;: &quot;1.2.840.10045.2.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;ec-256&quot;,
+  &quot;key_size_bits&quot;: 256,
+  &quot;rsa_exponent&quot;: null,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.10045.4.3.2&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;ecdsaWithSHA256&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.14&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Assured ID Root G2 C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Assured ID Root G2 7d05ebb682339f8c9451ee094eebfefa7953a114edb2f44949452fab7d2fc185 f1c6ba670cfc88e4df52973cae420f0a089dd474144fe5806c420064e1591229"><td>6</td><td>C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Assured ID Root G2</td><td>C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Assured ID Root G2</td><td data-sort="Jan 15 12:00:00 2038 +00:00"><span>Aug  1 12:00:00 2013 +00:00</span><br><span class="muted">to Jan 15 12:00:00 2038 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">7d05ebb682339f8c9451ee094eebfefa7953a114edb2f44949452fab7d2fc185</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">f1c6ba670cfc88e4df52973cae420f0a089dd474144fe5806c420064e1591229</span></div><div class="kv"><b>Issuer FP</b><span class="mono">7d05ebb682339f8c9451ee094eebfefa7953a114edb2f44949452fab7d2fc185</span></div><div class="kv"><b>Serial</b><span class="mono">0b:93:1c:3a:d6:39:67:ea:67:23:bf:c3:af:9a:f4:4b</span></div><div class="kv"><b>Validity</b>Aug  1 12:00:00 2013 +00:00 to Jan 15 12:00:00 2038 +00:00</div><div class="kv"><b>DER size</b>922 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.19, 2.5.29.15, 2.5.29.14</div><div class="kv"><b>Critical extensions</b>2.5.29.19, 2.5.29.15</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 6,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;7d05ebb682339f8c9451ee094eebfefa7953a114edb2f44949452fab7d2fc185&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;f1c6ba670cfc88e4df52973cae420f0a089dd474144fe5806c420064e1591229&quot;,
+  &quot;subject&quot;: &quot;C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Assured ID Root G2&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Assured ID Root G2&quot;,
+  &quot;not_before&quot;: &quot;Aug  1 12:00:00 2013 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jan 15 12:00:00 2038 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;7d05ebb682339f8c9451ee094eebfefa7953a114edb2f44949452fab7d2fc185&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;0b:93:1c:3a:d6:39:67:ea:67:23:bf:c3:af:9a:f4:4b&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 922,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.14&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Assured ID Root G3 C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Assured ID Root G3 7e37cb8b4c47090cab36551ba6f45db840680fba166a952db100717f43053fc2 15eed339594b304f8cf847b477371d8d6fec61f4db2b01af589e7c53b35cae4c"><td>7</td><td>C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Assured ID Root G3</td><td>C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Assured ID Root G3</td><td data-sort="Jan 15 12:00:00 2038 +00:00"><span>Aug  1 12:00:00 2013 +00:00</span><br><span class="muted">to Jan 15 12:00:00 2038 +00:00</span></td><td>ec-384</td><td><code>ecdsaWithSHA384</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">7e37cb8b4c47090cab36551ba6f45db840680fba166a952db100717f43053fc2</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">15eed339594b304f8cf847b477371d8d6fec61f4db2b01af589e7c53b35cae4c</span></div><div class="kv"><b>Issuer FP</b><span class="mono">7e37cb8b4c47090cab36551ba6f45db840680fba166a952db100717f43053fc2</span></div><div class="kv"><b>Serial</b><span class="mono">0b:a1:5a:fa:1d:df:a0:b5:49:44:af:cd:24:a0:6c:ec</span></div><div class="kv"><b>Validity</b>Aug  1 12:00:00 2013 +00:00 to Jan 15 12:00:00 2038 +00:00</div><div class="kv"><b>DER size</b>586 bytes</div><div class="kv"><b>RSA exponent</b>n/a</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.19, 2.5.29.15, 2.5.29.14</div><div class="kv"><b>Critical extensions</b>2.5.29.19, 2.5.29.15</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 7,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;7e37cb8b4c47090cab36551ba6f45db840680fba166a952db100717f43053fc2&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;15eed339594b304f8cf847b477371d8d6fec61f4db2b01af589e7c53b35cae4c&quot;,
+  &quot;subject&quot;: &quot;C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Assured ID Root G3&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Assured ID Root G3&quot;,
+  &quot;not_before&quot;: &quot;Aug  1 12:00:00 2013 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jan 15 12:00:00 2038 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;7e37cb8b4c47090cab36551ba6f45db840680fba166a952db100717f43053fc2&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;0b:a1:5a:fa:1d:df:a0:b5:49:44:af:cd:24:a0:6c:ec&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 586,
+  &quot;key_algorithm&quot;: &quot;1.2.840.10045.2.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;ec-384&quot;,
+  &quot;key_size_bits&quot;: 384,
+  &quot;rsa_exponent&quot;: null,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.10045.4.3.3&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;ecdsaWithSHA384&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.14&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Global Root G2 C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Global Root G2 cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f 8bb593a93be1d0e8a822bb887c547890c3e706aad2dab76254f97fb36b82fc26"><td>8</td><td>C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Global Root G2</td><td>C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Global Root G2</td><td data-sort="Jan 15 12:00:00 2038 +00:00"><span>Aug  1 12:00:00 2013 +00:00</span><br><span class="muted">to Jan 15 12:00:00 2038 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">8bb593a93be1d0e8a822bb887c547890c3e706aad2dab76254f97fb36b82fc26</span></div><div class="kv"><b>Issuer FP</b><span class="mono">cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f</span></div><div class="kv"><b>Serial</b><span class="mono">03:3a:f1:e6:a7:11:a9:a0:bb:28:64:b1:1d:09:fa:e5</span></div><div class="kv"><b>Validity</b>Aug  1 12:00:00 2013 +00:00 to Jan 15 12:00:00 2038 +00:00</div><div class="kv"><b>DER size</b>914 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.19, 2.5.29.15, 2.5.29.14</div><div class="kv"><b>Critical extensions</b>2.5.29.19, 2.5.29.15</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 8,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;8bb593a93be1d0e8a822bb887c547890c3e706aad2dab76254f97fb36b82fc26&quot;,
+  &quot;subject&quot;: &quot;C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Global Root G2&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Global Root G2&quot;,
+  &quot;not_before&quot;: &quot;Aug  1 12:00:00 2013 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jan 15 12:00:00 2038 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;03:3a:f1:e6:a7:11:a9:a0:bb:28:64:b1:1d:09:fa:e5&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 914,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.14&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Global Root G3 C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Global Root G3 31ad6648f8104138c738f39ea4320133393e3a18cc02296ef97c2ac9ef6731d0 b94c198300cec5c057ad0727b70bbe91816992256439a7b32f4598119dda9c97"><td>9</td><td>C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Global Root G3</td><td>C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Global Root G3</td><td data-sort="Jan 15 12:00:00 2038 +00:00"><span>Aug  1 12:00:00 2013 +00:00</span><br><span class="muted">to Jan 15 12:00:00 2038 +00:00</span></td><td>ec-384</td><td><code>ecdsaWithSHA384</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">31ad6648f8104138c738f39ea4320133393e3a18cc02296ef97c2ac9ef6731d0</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">b94c198300cec5c057ad0727b70bbe91816992256439a7b32f4598119dda9c97</span></div><div class="kv"><b>Issuer FP</b><span class="mono">31ad6648f8104138c738f39ea4320133393e3a18cc02296ef97c2ac9ef6731d0</span></div><div class="kv"><b>Serial</b><span class="mono">05:55:56:bc:f2:5e:a4:35:35:c3:a4:0f:d5:ab:45:72</span></div><div class="kv"><b>Validity</b>Aug  1 12:00:00 2013 +00:00 to Jan 15 12:00:00 2038 +00:00</div><div class="kv"><b>DER size</b>579 bytes</div><div class="kv"><b>RSA exponent</b>n/a</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.19, 2.5.29.15, 2.5.29.14</div><div class="kv"><b>Critical extensions</b>2.5.29.19, 2.5.29.15</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 9,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;31ad6648f8104138c738f39ea4320133393e3a18cc02296ef97c2ac9ef6731d0&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;b94c198300cec5c057ad0727b70bbe91816992256439a7b32f4598119dda9c97&quot;,
+  &quot;subject&quot;: &quot;C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Global Root G3&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Global Root G3&quot;,
+  &quot;not_before&quot;: &quot;Aug  1 12:00:00 2013 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jan 15 12:00:00 2038 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;31ad6648f8104138c738f39ea4320133393e3a18cc02296ef97c2ac9ef6731d0&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;05:55:56:bc:f2:5e:a4:35:35:c3:a4:0f:d5:ab:45:72&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 579,
+  &quot;key_algorithm&quot;: &quot;1.2.840.10045.2.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;ec-384&quot;,
+  &quot;key_size_bits&quot;: 384,
+  &quot;rsa_exponent&quot;: null,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.10045.4.3.3&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;ecdsaWithSHA384&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.14&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Trusted Root G4 C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Trusted Root G4 552f7bdcf1a7af9e6ce672017f4f12abf77240c78e761ac203d1d9d20ac89988 59df317bfa9f4f0ab7ca514d7772296aa2c765b87664d08b96e57399e364729c"><td>10</td><td>C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Trusted Root G4</td><td>C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Trusted Root G4</td><td data-sort="Jan 15 12:00:00 2038 +00:00"><span>Aug  1 12:00:00 2013 +00:00</span><br><span class="muted">to Jan 15 12:00:00 2038 +00:00</span></td><td>rsa-4096</td><td><code>sha384WithRSAEncryption</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">552f7bdcf1a7af9e6ce672017f4f12abf77240c78e761ac203d1d9d20ac89988</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">59df317bfa9f4f0ab7ca514d7772296aa2c765b87664d08b96e57399e364729c</span></div><div class="kv"><b>Issuer FP</b><span class="mono">552f7bdcf1a7af9e6ce672017f4f12abf77240c78e761ac203d1d9d20ac89988</span></div><div class="kv"><b>Serial</b><span class="mono">05:9b:1b:57:9e:8e:21:32:e2:39:07:bd:a7:77:75:5c</span></div><div class="kv"><b>Validity</b>Aug  1 12:00:00 2013 +00:00 to Jan 15 12:00:00 2038 +00:00</div><div class="kv"><b>DER size</b>1428 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.19, 2.5.29.15, 2.5.29.14</div><div class="kv"><b>Critical extensions</b>2.5.29.19, 2.5.29.15</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 10,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;552f7bdcf1a7af9e6ce672017f4f12abf77240c78e761ac203d1d9d20ac89988&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;59df317bfa9f4f0ab7ca514d7772296aa2c765b87664d08b96e57399e364729c&quot;,
+  &quot;subject&quot;: &quot;C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Trusted Root G4&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Trusted Root G4&quot;,
+  &quot;not_before&quot;: &quot;Aug  1 12:00:00 2013 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jan 15 12:00:00 2038 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;552f7bdcf1a7af9e6ce672017f4f12abf77240c78e761ac203d1d9d20ac89988&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;05:9b:1b:57:9e:8e:21:32:e2:39:07:bd:a7:77:75:5c&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1428,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-4096&quot;,
+  &quot;key_size_bits&quot;: 4096,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.12&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha384WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.14&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="OU=GlobalSign Root CA - R3, O=GlobalSign, CN=GlobalSign OU=GlobalSign Root CA - R3, O=GlobalSign, CN=GlobalSign cbb522d7b7f127ad6a0113865bdf1cd4102e7d0759af635a7cf4720dc963c53b 706bb1017c855c59169bad5c1781cf597f12d2cad2f63d1a4aa37493800ffb80"><td>11</td><td>OU=GlobalSign Root CA - R3, O=GlobalSign, CN=GlobalSign</td><td>OU=GlobalSign Root CA - R3, O=GlobalSign, CN=GlobalSign</td><td data-sort="Mar 18 10:00:00 2029 +00:00"><span>Mar 18 10:00:00 2009 +00:00</span><br><span class="muted">to Mar 18 10:00:00 2029 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">cbb522d7b7f127ad6a0113865bdf1cd4102e7d0759af635a7cf4720dc963c53b</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">706bb1017c855c59169bad5c1781cf597f12d2cad2f63d1a4aa37493800ffb80</span></div><div class="kv"><b>Issuer FP</b><span class="mono">cbb522d7b7f127ad6a0113865bdf1cd4102e7d0759af635a7cf4720dc963c53b</span></div><div class="kv"><b>Serial</b><span class="mono">04:00:00:00:00:01:21:58:53:08:a2</span></div><div class="kv"><b>Validity</b>Mar 18 10:00:00 2009 +00:00 to Mar 18 10:00:00 2029 +00:00</div><div class="kv"><b>DER size</b>867 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 2.5.29.19, 2.5.29.14</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 11,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;cbb522d7b7f127ad6a0113865bdf1cd4102e7d0759af635a7cf4720dc963c53b&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;706bb1017c855c59169bad5c1781cf597f12d2cad2f63d1a4aa37493800ffb80&quot;,
+  &quot;subject&quot;: &quot;OU=GlobalSign Root CA - R3, O=GlobalSign, CN=GlobalSign&quot;,
+  &quot;issuer&quot;: &quot;OU=GlobalSign Root CA - R3, O=GlobalSign, CN=GlobalSign&quot;,
+  &quot;not_before&quot;: &quot;Mar 18 10:00:00 2009 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Mar 18 10:00:00 2029 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;cbb522d7b7f127ad6a0113865bdf1cd4102e7d0759af635a7cf4720dc963c53b&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;04:00:00:00:00:01:21:58:53:08:a2&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 867,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.14&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="OU=GlobalSign ECC Root CA - R5, O=GlobalSign, CN=GlobalSign OU=GlobalSign ECC Root CA - R5, O=GlobalSign, CN=GlobalSign 179fbc148a3dd00fd24ea13458cc43bfa7f59c8182d783a513f6ebec100c8924 7e0ead76bb6819dc2f54511a84354f6e8b307b9dd82058ea6c004f01d9dda5df"><td>12</td><td>OU=GlobalSign ECC Root CA - R5, O=GlobalSign, CN=GlobalSign</td><td>OU=GlobalSign ECC Root CA - R5, O=GlobalSign, CN=GlobalSign</td><td data-sort="Jan 19 03:14:07 2038 +00:00"><span>Nov 13 00:00:00 2012 +00:00</span><br><span class="muted">to Jan 19 03:14:07 2038 +00:00</span></td><td>ec-384</td><td><code>ecdsaWithSHA384</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">179fbc148a3dd00fd24ea13458cc43bfa7f59c8182d783a513f6ebec100c8924</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">7e0ead76bb6819dc2f54511a84354f6e8b307b9dd82058ea6c004f01d9dda5df</span></div><div class="kv"><b>Issuer FP</b><span class="mono">179fbc148a3dd00fd24ea13458cc43bfa7f59c8182d783a513f6ebec100c8924</span></div><div class="kv"><b>Serial</b><span class="mono">60:59:49:e0:26:2e:bb:55:f9:0a:77:8a:71:f9:4a:d8:6c</span></div><div class="kv"><b>Validity</b>Nov 13 00:00:00 2012 +00:00 to Jan 19 03:14:07 2038 +00:00</div><div class="kv"><b>DER size</b>546 bytes</div><div class="kv"><b>RSA exponent</b>n/a</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 2.5.29.19, 2.5.29.14</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 12,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;179fbc148a3dd00fd24ea13458cc43bfa7f59c8182d783a513f6ebec100c8924&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;7e0ead76bb6819dc2f54511a84354f6e8b307b9dd82058ea6c004f01d9dda5df&quot;,
+  &quot;subject&quot;: &quot;OU=GlobalSign ECC Root CA - R5, O=GlobalSign, CN=GlobalSign&quot;,
+  &quot;issuer&quot;: &quot;OU=GlobalSign ECC Root CA - R5, O=GlobalSign, CN=GlobalSign&quot;,
+  &quot;not_before&quot;: &quot;Nov 13 00:00:00 2012 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jan 19 03:14:07 2038 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;179fbc148a3dd00fd24ea13458cc43bfa7f59c8182d783a513f6ebec100c8924&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;60:59:49:e0:26:2e:bb:55:f9:0a:77:8a:71:f9:4a:d8:6c&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 546,
+  &quot;key_algorithm&quot;: &quot;1.2.840.10045.2.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;ec-384&quot;,
+  &quot;key_size_bits&quot;: 384,
+  &quot;rsa_exponent&quot;: null,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.10045.4.3.3&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;ecdsaWithSHA384&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.14&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="OU=GlobalSign Root CA - R6, O=GlobalSign, CN=GlobalSign OU=GlobalSign Root CA - R6, O=GlobalSign, CN=GlobalSign 2cabeafe37d06ca22aba7391c0033d25982952c453647349763a3ab5ad6ccf69 682747f8ba621b87cdd3bc295ed5cabce722a1c0c0363d1d68b38928d2787f1e"><td>13</td><td>OU=GlobalSign Root CA - R6, O=GlobalSign, CN=GlobalSign</td><td>OU=GlobalSign Root CA - R6, O=GlobalSign, CN=GlobalSign</td><td data-sort="Dec 10 00:00:00 2034 +00:00"><span>Dec 10 00:00:00 2014 +00:00</span><br><span class="muted">to Dec 10 00:00:00 2034 +00:00</span></td><td>rsa-4096</td><td><code>sha384WithRSAEncryption</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">2cabeafe37d06ca22aba7391c0033d25982952c453647349763a3ab5ad6ccf69</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">682747f8ba621b87cdd3bc295ed5cabce722a1c0c0363d1d68b38928d2787f1e</span></div><div class="kv"><b>Issuer FP</b><span class="mono">2cabeafe37d06ca22aba7391c0033d25982952c453647349763a3ab5ad6ccf69</span></div><div class="kv"><b>Serial</b><span class="mono">45:e6:bb:03:83:33:c3:85:65:48:e6:ff:45:51</span></div><div class="kv"><b>Validity</b>Dec 10 00:00:00 2014 +00:00 to Dec 10 00:00:00 2034 +00:00</div><div class="kv"><b>DER size</b>1415 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 2.5.29.19, 2.5.29.14, 2.5.29.35</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 13,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;2cabeafe37d06ca22aba7391c0033d25982952c453647349763a3ab5ad6ccf69&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;682747f8ba621b87cdd3bc295ed5cabce722a1c0c0363d1d68b38928d2787f1e&quot;,
+  &quot;subject&quot;: &quot;OU=GlobalSign Root CA - R6, O=GlobalSign, CN=GlobalSign&quot;,
+  &quot;issuer&quot;: &quot;OU=GlobalSign Root CA - R6, O=GlobalSign, CN=GlobalSign&quot;,
+  &quot;not_before&quot;: &quot;Dec 10 00:00:00 2014 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Dec 10 00:00:00 2034 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;2cabeafe37d06ca22aba7391c0033d25982952c453647349763a3ab5ad6ccf69&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;45:e6:bb:03:83:33:c3:85:65:48:e6:ff:45:51&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1415,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-4096&quot;,
+  &quot;key_size_bits&quot;: 4096,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.12&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha384WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.14&quot;,
+    &quot;2.5.29.35&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, ST=Arizona, L=Scottsdale, O=GoDaddy.com, Inc., CN=Go Daddy Root Certificate Authority - G2 C=US, ST=Arizona, L=Scottsdale, O=GoDaddy.com, Inc., CN=Go Daddy Root Certificate Authority - G2 45140b3247eb9cc8c5b4f0d7b53091f73292089e6e5a63e2749dd3aca9198eda 2a8f2d8af0eb123898f74c866ac3fa669054e23c17bc7a95bd0234192dc635d0"><td>14</td><td>C=US, ST=Arizona, L=Scottsdale, O=GoDaddy.com, Inc., CN=Go Daddy Root Certificate Authority - G2</td><td>C=US, ST=Arizona, L=Scottsdale, O=GoDaddy.com, Inc., CN=Go Daddy Root Certificate Authority - G2</td><td data-sort="Dec 31 23:59:59 2037 +00:00"><span>Sep  1 00:00:00 2009 +00:00</span><br><span class="muted">to Dec 31 23:59:59 2037 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">45140b3247eb9cc8c5b4f0d7b53091f73292089e6e5a63e2749dd3aca9198eda</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">2a8f2d8af0eb123898f74c866ac3fa669054e23c17bc7a95bd0234192dc635d0</span></div><div class="kv"><b>Issuer FP</b><span class="mono">45140b3247eb9cc8c5b4f0d7b53091f73292089e6e5a63e2749dd3aca9198eda</span></div><div class="kv"><b>Serial</b><span class="mono">00</span></div><div class="kv"><b>Validity</b>Sep  1 00:00:00 2009 +00:00 to Dec 31 23:59:59 2037 +00:00</div><div class="kv"><b>DER size</b>969 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.19, 2.5.29.15, 2.5.29.14</div><div class="kv"><b>Critical extensions</b>2.5.29.19, 2.5.29.15</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 14,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;45140b3247eb9cc8c5b4f0d7b53091f73292089e6e5a63e2749dd3aca9198eda&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;2a8f2d8af0eb123898f74c866ac3fa669054e23c17bc7a95bd0234192dc635d0&quot;,
+  &quot;subject&quot;: &quot;C=US, ST=Arizona, L=Scottsdale, O=GoDaddy.com, Inc., CN=Go Daddy Root Certificate Authority - G2&quot;,
+  &quot;issuer&quot;: &quot;C=US, ST=Arizona, L=Scottsdale, O=GoDaddy.com, Inc., CN=Go Daddy Root Certificate Authority - G2&quot;,
+  &quot;not_before&quot;: &quot;Sep  1 00:00:00 2009 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Dec 31 23:59:59 2037 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;45140b3247eb9cc8c5b4f0d7b53091f73292089e6e5a63e2749dd3aca9198eda&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;00&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 969,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.14&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, ST=Arizona, L=Scottsdale, O=Starfield Technologies, Inc., CN=Starfield Root Certificate Authority - G2 C=US, ST=Arizona, L=Scottsdale, O=Starfield Technologies, Inc., CN=Starfield Root Certificate Authority - G2 2ce1cb0bf9d2f9e102993fbe215152c3b2dd0cabde1c68e5319b839154dbb7f5 808d68b3fab4884a5f971ace7d10550d7a95a163774f3ec36afffb213fbe4c74"><td>15</td><td>C=US, ST=Arizona, L=Scottsdale, O=Starfield Technologies, Inc., CN=Starfield Root Certificate Authority - G2</td><td>C=US, ST=Arizona, L=Scottsdale, O=Starfield Technologies, Inc., CN=Starfield Root Certificate Authority - G2</td><td data-sort="Dec 31 23:59:59 2037 +00:00"><span>Sep  1 00:00:00 2009 +00:00</span><br><span class="muted">to Dec 31 23:59:59 2037 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">2ce1cb0bf9d2f9e102993fbe215152c3b2dd0cabde1c68e5319b839154dbb7f5</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">808d68b3fab4884a5f971ace7d10550d7a95a163774f3ec36afffb213fbe4c74</span></div><div class="kv"><b>Issuer FP</b><span class="mono">2ce1cb0bf9d2f9e102993fbe215152c3b2dd0cabde1c68e5319b839154dbb7f5</span></div><div class="kv"><b>Serial</b><span class="mono">00</span></div><div class="kv"><b>Validity</b>Sep  1 00:00:00 2009 +00:00 to Dec 31 23:59:59 2037 +00:00</div><div class="kv"><b>DER size</b>993 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.19, 2.5.29.15, 2.5.29.14</div><div class="kv"><b>Critical extensions</b>2.5.29.19, 2.5.29.15</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 15,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;2ce1cb0bf9d2f9e102993fbe215152c3b2dd0cabde1c68e5319b839154dbb7f5&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;808d68b3fab4884a5f971ace7d10550d7a95a163774f3ec36afffb213fbe4c74&quot;,
+  &quot;subject&quot;: &quot;C=US, ST=Arizona, L=Scottsdale, O=Starfield Technologies, Inc., CN=Starfield Root Certificate Authority - G2&quot;,
+  &quot;issuer&quot;: &quot;C=US, ST=Arizona, L=Scottsdale, O=Starfield Technologies, Inc., CN=Starfield Root Certificate Authority - G2&quot;,
+  &quot;not_before&quot;: &quot;Sep  1 00:00:00 2009 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Dec 31 23:59:59 2037 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;2ce1cb0bf9d2f9e102993fbe215152c3b2dd0cabde1c68e5319b839154dbb7f5&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;00&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 993,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.14&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO ECC Certification Authority C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO ECC Certification Authority 1793927a0614549789adce2f8f34f7f0b66d0f3ae3a3b84d21ec15dbba4fadc7 e7ca91bbfbb18788057b3a8070446ea5291160194102f7dcc3b9848c63cb9cd5"><td>16</td><td>C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO ECC Certification Authority</td><td>C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO ECC Certification Authority</td><td data-sort="Jan 18 23:59:59 2038 +00:00"><span>Mar  6 00:00:00 2008 +00:00</span><br><span class="muted">to Jan 18 23:59:59 2038 +00:00</span></td><td>ec-384</td><td><code>ecdsaWithSHA384</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">1793927a0614549789adce2f8f34f7f0b66d0f3ae3a3b84d21ec15dbba4fadc7</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">e7ca91bbfbb18788057b3a8070446ea5291160194102f7dcc3b9848c63cb9cd5</span></div><div class="kv"><b>Issuer FP</b><span class="mono">1793927a0614549789adce2f8f34f7f0b66d0f3ae3a3b84d21ec15dbba4fadc7</span></div><div class="kv"><b>Serial</b><span class="mono">1f:47:af:aa:62:00:70:50:54:4c:01:9e:9b:63:99:2a</span></div><div class="kv"><b>Validity</b>Mar  6 00:00:00 2008 +00:00 to Jan 18 23:59:59 2038 +00:00</div><div class="kv"><b>DER size</b>653 bytes</div><div class="kv"><b>RSA exponent</b>n/a</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.14, 2.5.29.15, 2.5.29.19</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 16,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;1793927a0614549789adce2f8f34f7f0b66d0f3ae3a3b84d21ec15dbba4fadc7&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;e7ca91bbfbb18788057b3a8070446ea5291160194102f7dcc3b9848c63cb9cd5&quot;,
+  &quot;subject&quot;: &quot;C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO ECC Certification Authority&quot;,
+  &quot;issuer&quot;: &quot;C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO ECC Certification Authority&quot;,
+  &quot;not_before&quot;: &quot;Mar  6 00:00:00 2008 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jan 18 23:59:59 2038 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;1793927a0614549789adce2f8f34f7f0b66d0f3ae3a3b84d21ec15dbba4fadc7&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;1f:47:af:aa:62:00:70:50:54:4c:01:9e:9b:63:99:2a&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 653,
+  &quot;key_algorithm&quot;: &quot;1.2.840.10045.2.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;ec-384&quot;,
+  &quot;key_size_bits&quot;: 384,
+  &quot;rsa_exponent&quot;: null,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.10045.4.3.3&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;ecdsaWithSHA384&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.14&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO RSA Certification Authority C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO RSA Certification Authority 52f0e1c4e58ec629291b60317f074671b85d7ea80d5b07273463534b32b40234 82b5f84daf47a59c7ab521e4982aefa40a53406a3aec26039efa6b2e0e7244c1"><td>17</td><td>C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO RSA Certification Authority</td><td>C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO RSA Certification Authority</td><td data-sort="Jan 18 23:59:59 2038 +00:00"><span>Jan 19 00:00:00 2010 +00:00</span><br><span class="muted">to Jan 18 23:59:59 2038 +00:00</span></td><td>rsa-4096</td><td><code>sha384WithRSAEncryption</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">52f0e1c4e58ec629291b60317f074671b85d7ea80d5b07273463534b32b40234</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">82b5f84daf47a59c7ab521e4982aefa40a53406a3aec26039efa6b2e0e7244c1</span></div><div class="kv"><b>Issuer FP</b><span class="mono">52f0e1c4e58ec629291b60317f074671b85d7ea80d5b07273463534b32b40234</span></div><div class="kv"><b>Serial</b><span class="mono">4c:aa:f9:ca:db:63:6f:e0:1f:f7:4e:d8:5b:03:86:9d</span></div><div class="kv"><b>Validity</b>Jan 19 00:00:00 2010 +00:00 to Jan 18 23:59:59 2038 +00:00</div><div class="kv"><b>DER size</b>1500 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.14, 2.5.29.15, 2.5.29.19</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 17,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;52f0e1c4e58ec629291b60317f074671b85d7ea80d5b07273463534b32b40234&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;82b5f84daf47a59c7ab521e4982aefa40a53406a3aec26039efa6b2e0e7244c1&quot;,
+  &quot;subject&quot;: &quot;C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO RSA Certification Authority&quot;,
+  &quot;issuer&quot;: &quot;C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO RSA Certification Authority&quot;,
+  &quot;not_before&quot;: &quot;Jan 19 00:00:00 2010 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jan 18 23:59:59 2038 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;52f0e1c4e58ec629291b60317f074671b85d7ea80d5b07273463534b32b40234&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;4c:aa:f9:ca:db:63:6f:e0:1f:f7:4e:d8:5b:03:86:9d&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1500,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-4096&quot;,
+  &quot;key_size_bits&quot;: 4096,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.12&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha384WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.14&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust ECC Certification Authority C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust ECC Certification Authority 4ff460d54b9c86dabfbcfc5712e0400d2bed3fbc4d4fbdaa86e06adcd2a9ad7a 2021917e98263945c859c43f1d73cb4139053c414fa03ca3bc7ee88614298f3b"><td>18</td><td>C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust ECC Certification Authority</td><td>C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust ECC Certification Authority</td><td data-sort="Jan 18 23:59:59 2038 +00:00"><span>Feb  1 00:00:00 2010 +00:00</span><br><span class="muted">to Jan 18 23:59:59 2038 +00:00</span></td><td>ec-384</td><td><code>ecdsaWithSHA384</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">4ff460d54b9c86dabfbcfc5712e0400d2bed3fbc4d4fbdaa86e06adcd2a9ad7a</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">2021917e98263945c859c43f1d73cb4139053c414fa03ca3bc7ee88614298f3b</span></div><div class="kv"><b>Issuer FP</b><span class="mono">4ff460d54b9c86dabfbcfc5712e0400d2bed3fbc4d4fbdaa86e06adcd2a9ad7a</span></div><div class="kv"><b>Serial</b><span class="mono">5c:8b:99:c5:5a:94:c5:d2:71:56:de:cd:89:80:cc:26</span></div><div class="kv"><b>Validity</b>Feb  1 00:00:00 2010 +00:00 to Jan 18 23:59:59 2038 +00:00</div><div class="kv"><b>DER size</b>659 bytes</div><div class="kv"><b>RSA exponent</b>n/a</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.14, 2.5.29.15, 2.5.29.19</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 18,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;4ff460d54b9c86dabfbcfc5712e0400d2bed3fbc4d4fbdaa86e06adcd2a9ad7a&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;2021917e98263945c859c43f1d73cb4139053c414fa03ca3bc7ee88614298f3b&quot;,
+  &quot;subject&quot;: &quot;C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust ECC Certification Authority&quot;,
+  &quot;issuer&quot;: &quot;C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust ECC Certification Authority&quot;,
+  &quot;not_before&quot;: &quot;Feb  1 00:00:00 2010 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jan 18 23:59:59 2038 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;4ff460d54b9c86dabfbcfc5712e0400d2bed3fbc4d4fbdaa86e06adcd2a9ad7a&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;5c:8b:99:c5:5a:94:c5:d2:71:56:de:cd:89:80:cc:26&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 659,
+  &quot;key_algorithm&quot;: &quot;1.2.840.10045.2.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;ec-384&quot;,
+  &quot;key_size_bits&quot;: 384,
+  &quot;rsa_exponent&quot;: null,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.10045.4.3.3&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;ecdsaWithSHA384&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.14&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust RSA Certification Authority C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust RSA Certification Authority e793c9b02fd8aa13e21c31228accb08119643b749c898964b1746d46c3d4cbd2 c784333d20bcd742b9fdc3236f4e509b8937070e73067e254dd3bf9c45bf4dde"><td>19</td><td>C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust RSA Certification Authority</td><td>C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust RSA Certification Authority</td><td data-sort="Jan 18 23:59:59 2038 +00:00"><span>Feb  1 00:00:00 2010 +00:00</span><br><span class="muted">to Jan 18 23:59:59 2038 +00:00</span></td><td>rsa-4096</td><td><code>sha384WithRSAEncryption</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">e793c9b02fd8aa13e21c31228accb08119643b749c898964b1746d46c3d4cbd2</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">c784333d20bcd742b9fdc3236f4e509b8937070e73067e254dd3bf9c45bf4dde</span></div><div class="kv"><b>Issuer FP</b><span class="mono">e793c9b02fd8aa13e21c31228accb08119643b749c898964b1746d46c3d4cbd2</span></div><div class="kv"><b>Serial</b><span class="mono">01:fd:6d:30:fc:a3:ca:51:a8:1b:bc:64:0e:35:03:2d</span></div><div class="kv"><b>Validity</b>Feb  1 00:00:00 2010 +00:00 to Jan 18 23:59:59 2038 +00:00</div><div class="kv"><b>DER size</b>1506 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.14, 2.5.29.15, 2.5.29.19</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 19,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;e793c9b02fd8aa13e21c31228accb08119643b749c898964b1746d46c3d4cbd2&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;c784333d20bcd742b9fdc3236f4e509b8937070e73067e254dd3bf9c45bf4dde&quot;,
+  &quot;subject&quot;: &quot;C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust RSA Certification Authority&quot;,
+  &quot;issuer&quot;: &quot;C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust RSA Certification Authority&quot;,
+  &quot;not_before&quot;: &quot;Feb  1 00:00:00 2010 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jan 18 23:59:59 2038 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;e793c9b02fd8aa13e21c31228accb08119643b749c898964b1746d46c3d4cbd2&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;01:fd:6d:30:fc:a3:ca:51:a8:1b:bc:64:0e:35:03:2d&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1506,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-4096&quot;,
+  &quot;key_size_bits&quot;: 4096,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.12&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha384WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.14&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, O=SSL Corporation, CN=SSL.com Client RSA Root CA 2022 C=US, O=SSL Corporation, CN=SSL.com Client RSA Root CA 2022 1d4ca4a2ab21d0093659804fc0eb2175a617279b56a2475245c9517afeb59153 3a0ec54c1832a281dc3062267fd937429008e1c841b37b4a79ab1bdd4cba57ff"><td>20</td><td>C=US, O=SSL Corporation, CN=SSL.com Client RSA Root CA 2022</td><td>C=US, O=SSL Corporation, CN=SSL.com Client RSA Root CA 2022</td><td data-sort="Aug 19 16:31:06 2046 +00:00"><span>Aug 25 16:31:07 2022 +00:00</span><br><span class="muted">to Aug 19 16:31:06 2046 +00:00</span></td><td>rsa-4096</td><td><code>sha256WithRSAEncryption</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">1d4ca4a2ab21d0093659804fc0eb2175a617279b56a2475245c9517afeb59153</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">3a0ec54c1832a281dc3062267fd937429008e1c841b37b4a79ab1bdd4cba57ff</span></div><div class="kv"><b>Issuer FP</b><span class="mono">1d4ca4a2ab21d0093659804fc0eb2175a617279b56a2475245c9517afeb59153</span></div><div class="kv"><b>Serial</b><span class="mono">76:af:ee:88:93:15:45:b6:50:53:9b:80:9c:a4:df:9a</span></div><div class="kv"><b>Validity</b>Aug 25 16:31:07 2022 +00:00 to Aug 19 16:31:06 2046 +00:00</div><div class="kv"><b>DER size</b>1427 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.19, 2.5.29.35, 2.5.29.14, 2.5.29.15</div><div class="kv"><b>Critical extensions</b>2.5.29.19, 2.5.29.15</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 20,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;1d4ca4a2ab21d0093659804fc0eb2175a617279b56a2475245c9517afeb59153&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;3a0ec54c1832a281dc3062267fd937429008e1c841b37b4a79ab1bdd4cba57ff&quot;,
+  &quot;subject&quot;: &quot;C=US, O=SSL Corporation, CN=SSL.com Client RSA Root CA 2022&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=SSL Corporation, CN=SSL.com Client RSA Root CA 2022&quot;,
+  &quot;not_before&quot;: &quot;Aug 25 16:31:07 2022 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Aug 19 16:31:06 2046 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;1d4ca4a2ab21d0093659804fc0eb2175a617279b56a2475245c9517afeb59153&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;76:af:ee:88:93:15:45:b6:50:53:9b:80:9c:a4:df:9a&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1427,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-4096&quot;,
+  &quot;key_size_bits&quot;: 4096,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.35&quot;,
+    &quot;2.5.29.14&quot;,
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, O=SSL Corporation, CN=SSL.com Client ECC Root CA 2022 C=US, O=SSL Corporation, CN=SSL.com Client ECC Root CA 2022 ad7dd58d03aedb22a30b5084394920ce12230c2d8017ad9b81ab04079bdd026b 4c3432c984c66ae2a754743983ca8969e2f10f4086384dc38b8060532cb0bea7"><td>21</td><td>C=US, O=SSL Corporation, CN=SSL.com Client ECC Root CA 2022</td><td>C=US, O=SSL Corporation, CN=SSL.com Client ECC Root CA 2022</td><td data-sort="Aug 19 16:30:31 2046 +00:00"><span>Aug 25 16:30:32 2022 +00:00</span><br><span class="muted">to Aug 19 16:30:31 2046 +00:00</span></td><td>ec-384</td><td><code>ecdsaWithSHA384</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">ad7dd58d03aedb22a30b5084394920ce12230c2d8017ad9b81ab04079bdd026b</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">4c3432c984c66ae2a754743983ca8969e2f10f4086384dc38b8060532cb0bea7</span></div><div class="kv"><b>Issuer FP</b><span class="mono">ad7dd58d03aedb22a30b5084394920ce12230c2d8017ad9b81ab04079bdd026b</span></div><div class="kv"><b>Serial</b><span class="mono">76:f8:48:1e:ae:f0:3c:70:1f:e0:3f:25:54:01:83:d5</span></div><div class="kv"><b>Validity</b>Aug 25 16:30:32 2022 +00:00 to Aug 19 16:30:31 2046 +00:00</div><div class="kv"><b>DER size</b>580 bytes</div><div class="kv"><b>RSA exponent</b>n/a</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.19, 2.5.29.35, 2.5.29.14, 2.5.29.15</div><div class="kv"><b>Critical extensions</b>2.5.29.19, 2.5.29.15</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 21,
+  &quot;label&quot;: &quot;samples/google-pki/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;ad7dd58d03aedb22a30b5084394920ce12230c2d8017ad9b81ab04079bdd026b&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;4c3432c984c66ae2a754743983ca8969e2f10f4086384dc38b8060532cb0bea7&quot;,
+  &quot;subject&quot;: &quot;C=US, O=SSL Corporation, CN=SSL.com Client ECC Root CA 2022&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=SSL Corporation, CN=SSL.com Client ECC Root CA 2022&quot;,
+  &quot;not_before&quot;: &quot;Aug 25 16:30:32 2022 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Aug 19 16:30:31 2046 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;ad7dd58d03aedb22a30b5084394920ce12230c2d8017ad9b81ab04079bdd026b&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;76:f8:48:1e:ae:f0:3c:70:1f:e0:3f:25:54:01:83:d5&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 580,
+  &quot;key_algorithm&quot;: &quot;1.2.840.10045.2.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;ec-384&quot;,
+  &quot;key_size_bits&quot;: 384,
+  &quot;rsa_exponent&quot;: null,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.10045.4.3.3&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;ecdsaWithSHA384&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.35&quot;,
+    &quot;2.5.29.14&quot;,
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr></tbody></table></div></section><footer class="muted">Click table headers to sort. Use the filter, severity, and chain selectors, then expand technical details as needed.</footer>
+<script>
+function severityRank(v){return ({critical:0,high:1,medium:2,low:3,none:4})[v]??5}
+function filterCertificates(){const q=document.getElementById('cert-filter').value.toLowerCase(),s=document.getElementById('severity-filter').value,c=document.getElementById('chain-filter').value;document.querySelectorAll('#certificates tbody tr').forEach(r=>{r.hidden=(q&&!r.dataset.search.toLowerCase().includes(q))||(s&&r.dataset.severity!==s)||(c&&r.dataset.chain!==c)})}
+document.querySelectorAll('table').forEach(table=>table.querySelectorAll('th[data-type]').forEach((th,i)=>th.addEventListener('click',()=>{const body=table.tBodies[0],rows=[...body.rows],type=th.dataset.type,dir=th.dataset.dir==='asc'?'desc':'asc';th.dataset.dir=dir;rows.sort((a,b)=>{let x=a.cells[i].dataset.sort||a.cells[i].innerText.trim(),y=b.cells[i].dataset.sort||b.cells[i].innerText.trim();if(type==='number'){x=Number(x)||0;y=Number(y)||0}else if(type==='severity'){x=severityRank(x.toLowerCase());y=severityRank(y.toLowerCase())}else{x=x.toLowerCase();y=y.toLowerCase()}return (x>y?1:x<y?-1:0)*(dir==='asc'?1:-1)});rows.forEach(r=>body.appendChild(r))})));
+</script></main></body></html>

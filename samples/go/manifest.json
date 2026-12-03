@@ -1,0 +1,10 @@
+{
+  "name": "go",
+  "source_url": "https://github.com/golang/go/blob/master/src/crypto/x509/root_linux.go",
+  "source_artifact": "source-root_linux.go",
+  "normalization": "Go host-root implementation provenance; normalized comparison corpus because Go delegates Linux roots.",
+  "normalized_file": "normalized.pem",
+  "certificate_count": 118,
+  "sha256": "427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285",
+  "generated_at_utc": "2026-12-03"
+}

@@ -1,0 +1,1236 @@
+{
+  "generated_at": "2026-12-03T01:02:14.237595631+00:00",
+  "is_partial": false,
+  "completion_percent": 100.0,
+  "source": "https://badssl.com/",
+  "source_kind": "sample-badssl",
+  "source_captured_at": "2026-12-03 01:02:14",
+  "sources": [
+    {
+      "source": "https://badssl.com/",
+      "source_kind": "sample-badssl",
+      "captured_at": "2026-12-03 01:02:14",
+      "certificate_count": 15
+    }
+  ],
+  "status": {
+    "imported": 15,
+    "scanned": 15,
+    "pending": 0,
+    "findings": 31,
+    "is_partial": false,
+    "completion_percent": 100.0,
+    "total_runs": 1,
+    "last_run": {
+      "id": 1,
+      "status": "completed",
+      "started_at": "2026-12-03 01:02:14",
+      "last_checkpoint_at": "2026-12-03 01:02:14",
+      "completed_at": "2026-12-03 01:02:14",
+      "duration_ms": 162,
+      "target_count": 15,
+      "scanned": 15,
+      "findings": 31,
+      "errors": 0,
+      "last_certificate_id": 15,
+      "certs_per_second": 92.59,
+      "policy_summary": "min_rsa_bits=2048, trust_store=none, blocklist=policies/distrusted-cas.txt, lua_check=checks/deep-posture.lua, allow_revocation_unknown=true, fetch_external=false"
+    }
+  },
+  "metrics": {
+    "severity_occurrences": {
+      "critical": 6,
+      "high": 15,
+      "medium": 4,
+      "low": 6
+    },
+    "affected_certificates_by_severity": {
+      "critical": 4,
+      "high": 12,
+      "medium": 4,
+      "low": 4
+    },
+    "certificates": {
+      "total": 15,
+      "ca_count": 9,
+      "leaf_count": 6,
+      "self_issued_count": 2,
+      "unparseable_count": 0,
+      "compliant_count": 1
+    },
+    "expiry": {
+      "expired": 4,
+      "not_yet_valid": 0,
+      "expires_within_30_days": 0,
+      "expires_within_90_days": 2,
+      "valid_beyond_90_days": 9
+    },
+    "chain": {
+      "trusted_root": 0,
+      "chained_to_trust_store": 0,
+      "self_signed_unanchored": 2,
+      "chained_unanchored": 1,
+      "self_signed_untrusted": 0,
+      "chained_untrusted_root": 0,
+      "broken_chain": 12,
+      "pending_or_unparseable": 0
+    },
+    "key_algorithms": {
+      "ec-256": 1,
+      "ec-384": 3,
+      "rsa-2048": 8,
+      "rsa-4096": 3
+    },
+    "signature_algorithms": {
+      "ecdsaWithSHA384": 3,
+      "sha1WithRSAEncryption": 1,
+      "sha256WithRSAEncryption": 9,
+      "sha384WithRSAEncryption": 2
+    }
+  },
+  "finding_summary": [
+    {
+      "severity": "high",
+      "code": "broken_chain",
+      "occurrence_count": 12,
+      "affected_certificate_count": 12,
+      "message": "Intermediate CA chain is incomplete; parent CA could not be resolved.",
+      "remediation": "Include the full intermediate/root chain or configure --trust-store with the issuing root CA.",
+      "classification_basis": "High because the certificate's issuing CA could not be resolved in the scanned inventory or configured trust store.",
+      "evidence": [
+        "RFC 5280, section 6.1 certification path construction"
+      ]
+    },
+    {
+      "severity": "critical",
+      "code": "deprecated_signature_algorithm",
+      "occurrence_count": 1,
+      "affected_certificate_count": 1,
+      "message": "Certificate uses a deprecated MD2/MD4/MD5/SHA-1 signature algorithm (1.2.840.113549.1.1.5)",
+      "remediation": "Reissue the certificate with SHA-256 or a stronger approved signature algorithm.",
+      "classification_basis": "Policy rejects MD2, MD4, MD5, and SHA-1 certificate signatures because collision attacks weaken authenticity assurances.",
+      "evidence": [
+        "RFC 5280 signatureAlgorithm field",
+        "Certificate signature algorithm OID"
+      ]
+    },
+    {
+      "severity": "medium",
+      "code": "duplicate_key_across_subjects",
+      "occurrence_count": 4,
+      "affected_certificate_count": 4,
+      "message": "Public key (SPKI) is shared across 3 distinct Subject DNs in the inventory.",
+      "remediation": "Investigate whether key reuse across unrelated identities is intentional or reflects broken key generation.",
+      "classification_basis": "Key reuse across distinct identities violates least-privilege key isolation and increases blast radius.",
+      "evidence": [
+        "Cross-inventory SPKI SHA-256 comparison",
+        "NIST SP 800-57 Part 1 key separation principles"
+      ]
+    },
+    {
+      "severity": "critical",
+      "code": "expired",
+      "occurrence_count": 4,
+      "affected_certificate_count": 4,
+      "message": "Certificate has expired.",
+      "remediation": "Replace the certificate immediately and update every dependent endpoint or trust store.",
+      "classification_basis": "Critical because an expired certificate is outside its validity interval during TLS path validation.",
+      "evidence": [
+        "RFC 5280, sections 4.1.2.5 and 6.1.3",
+        "X.509 validity.notAfter field observed in the scanned certificate"
+      ]
+    },
+    {
+      "severity": "high",
+      "code": "expired_chain_issuer",
+      "occurrence_count": 3,
+      "affected_certificate_count": 3,
+      "message": "Issuing CA (sha256:4f32d5dc00f71525) is outside its validity window.",
+      "remediation": "Rotate the expired or not-yet-valid intermediate/root CA certificate.",
+      "classification_basis": "High because an intermediate or root issuer in the resolved chain is outside its validity interval.",
+      "evidence": [
+        "RFC 5280, section 6.1.3(a)(2) validity check across every chain certificate"
+      ]
+    },
+    {
+      "severity": "low",
+      "code": "no_embedded_sct",
+      "occurrence_count": 4,
+      "affected_certificate_count": 4,
+      "message": "Leaf certificate has no embedded Signed Certificate Timestamp",
+      "remediation": "Confirm CT coverage through the deployment and issuance records.",
+      "classification_basis": "Informational policy; absence of embedded SCT is not proof of missing CT compliance.",
+      "evidence": [
+        "RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)"
+      ]
+    },
+    {
+      "severity": "low",
+      "code": "no_revocation_endpoints",
+      "occurrence_count": 2,
+      "affected_certificate_count": 2,
+      "message": "Non-CA certificate exposes no AIA or CRL Distribution Point",
+      "remediation": "Confirm an alternate revocation/status mechanism or reissue with reachable discovery endpoints.",
+      "classification_basis": "The scanner cannot discover OCSP or CRL status when both standard endpoint extensions are absent.",
+      "evidence": [
+        "RFC 5280 Authority Information Access and CRL Distribution Points extensions"
+      ]
+    },
+    {
+      "severity": "critical",
+      "code": "weak_signature_algorithm",
+      "occurrence_count": 1,
+      "affected_certificate_count": 1,
+      "message": "Certificate uses a deprecated signature algorithm (sha1WithRSAEncryption / 1.2.840.113549.1.1.5).",
+      "remediation": "Reissue from a CA using SHA-256 or stronger modern signing algorithms.",
+      "classification_basis": "Critical because the certificate uses a deprecated MD2/MD4/MD5/SHA-1 signature algorithm susceptible to collision attacks.",
+      "evidence": [
+        "RFC 5280 certificate signatureAlgorithm processing",
+        "NIST SP 800-131A Rev. 2 / CA/B Forum deprecated hash policy"
+      ]
+    }
+  ],
+  "certificates": [
+    {
+      "id": 1,
+      "label": "samples/badssl/normalized.pem",
+      "fingerprint_sha256": "ba105ce02bac76888ecee47cd4eb7941653e9ac993b61b2eb3dcc82014d21b4f",
+      "spki_fingerprint_sha256": "f522e496c72fccc623f1ffb9da5a79cdefe16340851f22d23d0cd2a58608066f",
+      "subject": "OU=Domain Control Validated, OU=PositiveSSL Wildcard, CN=*.badssl.com",
+      "issuer": "C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO RSA Domain Validation Secure Server CA",
+      "not_before": "Apr  9 00:00:00 2015 +00:00",
+      "not_after": "Apr 12 23:59:59 2015 +00:00",
+      "is_ca": false,
+      "self_issued": false,
+      "chain_status": "broken_chain",
+      "issuer_fingerprint_sha256": "02ab57e4e67a0cb48dd2ff34830e8ac40f4476fb08ca6be3f5cd846f646840f0",
+      "chain_depth": 2,
+      "serial_number": "4a:e7:95:49:fa:9a:be:3f:10:0f:17:a4:78:e1:69:09",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1359,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.35",
+        "2.5.29.14",
+        "2.5.29.15",
+        "2.5.29.19",
+        "2.5.29.37",
+        "2.5.29.32",
+        "2.5.29.31",
+        "1.3.6.1.5.5.7.1.1",
+        "2.5.29.17"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [
+        "*.badssl.com",
+        "badssl.com"
+      ],
+      "key_usage": [
+        "digital_signature",
+        "key_encipherment"
+      ],
+      "extended_key_usage_oids": [
+        "1.3.6.1.5.5.7.3.1",
+        "1.3.6.1.5.5.7.3.2"
+      ],
+      "path_len_constraint": null,
+      "findings": [
+        {
+          "severity": "critical",
+          "code": "expired",
+          "message": "Certificate has expired.",
+          "remediation": "Replace the certificate immediately and update every dependent endpoint or trust store.",
+          "classification_basis": "Critical because an expired certificate is outside its validity interval during TLS path validation.",
+          "evidence": [
+            "RFC 5280, sections 4.1.2.5 and 6.1.3",
+            "X.509 validity.notAfter field observed in the scanned certificate"
+          ]
+        },
+        {
+          "severity": "high",
+          "code": "expired_chain_issuer",
+          "message": "Issuing CA (sha256:4f32d5dc00f71525) is outside its validity window.",
+          "remediation": "Rotate the expired or not-yet-valid intermediate/root CA certificate.",
+          "classification_basis": "High because an intermediate or root issuer in the resolved chain is outside its validity interval.",
+          "evidence": [
+            "RFC 5280, section 6.1.3(a)(2) validity check across every chain certificate"
+          ]
+        },
+        {
+          "severity": "high",
+          "code": "broken_chain",
+          "message": "Intermediate CA chain is incomplete; parent CA could not be resolved.",
+          "remediation": "Include the full intermediate/root chain or configure --trust-store with the issuing root CA.",
+          "classification_basis": "High because the certificate's issuing CA could not be resolved in the scanned inventory or configured trust store.",
+          "evidence": [
+            "RFC 5280, section 6.1 certification path construction"
+          ]
+        },
+        {
+          "severity": "medium",
+          "code": "duplicate_key_across_subjects",
+          "message": "Public key (SPKI) is shared across 3 distinct Subject DNs in the inventory.",
+          "remediation": "Investigate whether key reuse across unrelated identities is intentional or reflects broken key generation.",
+          "classification_basis": "Key reuse across distinct identities violates least-privilege key isolation and increases blast radius.",
+          "evidence": [
+            "Cross-inventory SPKI SHA-256 comparison",
+            "NIST SP 800-57 Part 1 key separation principles"
+          ]
+        },
+        {
+          "severity": "low",
+          "code": "no_embedded_sct",
+          "message": "Leaf certificate has no embedded Signed Certificate Timestamp",
+          "remediation": "Confirm CT coverage through the deployment and issuance records.",
+          "classification_basis": "Informational policy; absence of embedded SCT is not proof of missing CT compliance.",
+          "evidence": [
+            "RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "label": "samples/badssl/normalized.pem",
+      "fingerprint_sha256": "02ab57e4e67a0cb48dd2ff34830e8ac40f4476fb08ca6be3f5cd846f646840f0",
+      "spki_fingerprint_sha256": "9253b6de74f67a11435c27f1dde1d30d1112333ddab23d66b8efb86887638ae6",
+      "subject": "C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO RSA Domain Validation Secure Server CA",
+      "issuer": "C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO RSA Certification Authority",
+      "not_before": "Feb 12 00:00:00 2014 +00:00",
+      "not_after": "Feb 11 23:59:59 2029 +00:00",
+      "is_ca": true,
+      "self_issued": false,
+      "chain_status": "broken_chain",
+      "issuer_fingerprint_sha256": "4f32d5dc00f715250abcc486511e37f501a899deb3bf7ea8adbbd3aef1c412da",
+      "chain_depth": 1,
+      "serial_number": "2b:2e:6e:ea:d9:75:36:6c:14:8a:6e:db:a3:7c:8c:07",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1548,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.12",
+      "signature_algorithm_name": "sha384WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.35",
+        "2.5.29.14",
+        "2.5.29.15",
+        "2.5.29.19",
+        "2.5.29.37",
+        "2.5.29.32",
+        "2.5.29.31",
+        "1.3.6.1.5.5.7.1.1"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [
+        "1.3.6.1.5.5.7.3.1",
+        "1.3.6.1.5.5.7.3.2"
+      ],
+      "path_len_constraint": 0,
+      "findings": [
+        {
+          "severity": "high",
+          "code": "expired_chain_issuer",
+          "message": "Issuing CA (sha256:4f32d5dc00f71525) is outside its validity window.",
+          "remediation": "Rotate the expired or not-yet-valid intermediate/root CA certificate.",
+          "classification_basis": "High because an intermediate or root issuer in the resolved chain is outside its validity interval.",
+          "evidence": [
+            "RFC 5280, section 6.1.3(a)(2) validity check across every chain certificate"
+          ]
+        },
+        {
+          "severity": "high",
+          "code": "broken_chain",
+          "message": "Intermediate CA chain is incomplete; parent CA could not be resolved.",
+          "remediation": "Include the full intermediate/root chain or configure --trust-store with the issuing root CA.",
+          "classification_basis": "High because the certificate's issuing CA could not be resolved in the scanned inventory or configured trust store.",
+          "evidence": [
+            "RFC 5280, section 6.1 certification path construction"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "label": "samples/badssl/normalized.pem",
+      "fingerprint_sha256": "4f32d5dc00f715250abcc486511e37f501a899deb3bf7ea8adbbd3aef1c412da",
+      "spki_fingerprint_sha256": "82b5f84daf47a59c7ab521e4982aefa40a53406a3aec26039efa6b2e0e7244c1",
+      "subject": "C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO RSA Certification Authority",
+      "issuer": "C=SE, O=AddTrust AB, OU=AddTrust External TTP Network, CN=AddTrust External CA Root",
+      "not_before": "May 30 10:48:38 2000 +00:00",
+      "not_after": "May 30 10:48:38 2020 +00:00",
+      "is_ca": true,
+      "self_issued": false,
+      "chain_status": "broken_chain",
+      "issuer_fingerprint_sha256": null,
+      "chain_depth": 0,
+      "serial_number": "27:66:ee:56:eb:49:f3:8e:ab:d7:70:a2:fc:84:de:22",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1400,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-4096",
+      "key_size_bits": 4096,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.12",
+      "signature_algorithm_name": "sha384WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.35",
+        "2.5.29.14",
+        "2.5.29.15",
+        "2.5.29.19",
+        "2.5.29.32",
+        "2.5.29.31",
+        "1.3.6.1.5.5.7.1.1"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": [
+        {
+          "severity": "critical",
+          "code": "expired",
+          "message": "Certificate has expired.",
+          "remediation": "Replace the certificate immediately and update every dependent endpoint or trust store.",
+          "classification_basis": "Critical because an expired certificate is outside its validity interval during TLS path validation.",
+          "evidence": [
+            "RFC 5280, sections 4.1.2.5 and 6.1.3",
+            "X.509 validity.notAfter field observed in the scanned certificate"
+          ]
+        },
+        {
+          "severity": "high",
+          "code": "broken_chain",
+          "message": "Issuing CA could not be resolved in the scanned inventory or configured --trust-store.",
+          "remediation": "Include the full intermediate/root chain or configure --trust-store with the issuing root CA.",
+          "classification_basis": "High because the certificate's issuing CA could not be resolved in the scanned inventory or configured trust store.",
+          "evidence": [
+            "RFC 5280, section 6.1 certification path construction"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "label": "samples/badssl/normalized.pem",
+      "fingerprint_sha256": "a962e6a216664e2be45b8261b911f1acfdb5c7a9562dfb56a00a1feeaf9a0187",
+      "spki_fingerprint_sha256": "040c9689c52a3dc925eaead3009c06caa8287b7a47e9ef3328cb96522c51c4a1",
+      "subject": "CN=revoked.badssl.com",
+      "issuer": "C=US, O=Let's Encrypt, CN=YE1",
+      "not_before": "Nov 17 20:03:00 2026 +00:00",
+      "not_after": "Feb 15 20:02:59 2027 +00:00",
+      "is_ca": false,
+      "self_issued": false,
+      "chain_status": "broken_chain",
+      "issuer_fingerprint_sha256": "a2372d06431e9716365eeed47ec020351497d182fcc038e457e58168a03cac07",
+      "chain_depth": 3,
+      "serial_number": "06:22:77:91:24:34:d6:d4:44:e3:e2:2a:eb:bf:7e:6b:ab:26",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 930,
+      "key_algorithm": "1.2.840.10045.2.1",
+      "key_algorithm_name": "ec-256",
+      "key_size_bits": 256,
+      "rsa_exponent": null,
+      "signature_algorithm": "1.2.840.10045.4.3.3",
+      "signature_algorithm_name": "ecdsaWithSHA384",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.37",
+        "2.5.29.19",
+        "2.5.29.14",
+        "2.5.29.35",
+        "1.3.6.1.5.5.7.1.1",
+        "2.5.29.17",
+        "2.5.29.32",
+        "2.5.29.31",
+        "1.3.6.1.4.1.11129.2.4.2"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [
+        "revoked.badssl.com"
+      ],
+      "key_usage": [
+        "digital_signature"
+      ],
+      "extended_key_usage_oids": [
+        "1.3.6.1.5.5.7.3.1"
+      ],
+      "path_len_constraint": null,
+      "findings": [
+        {
+          "severity": "high",
+          "code": "broken_chain",
+          "message": "Intermediate CA chain is incomplete; parent CA could not be resolved.",
+          "remediation": "Include the full intermediate/root chain or configure --trust-store with the issuing root CA.",
+          "classification_basis": "High because the certificate's issuing CA could not be resolved in the scanned inventory or configured trust store.",
+          "evidence": [
+            "RFC 5280, section 6.1 certification path construction"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "label": "samples/badssl/normalized.pem",
+      "fingerprint_sha256": "a2372d06431e9716365eeed47ec020351497d182fcc038e457e58168a03cac07",
+      "spki_fingerprint_sha256": "6ebcefb4210b088654a38b03fea3d7d1c711b4fb1ddc363a45f9b1a4e53da01e",
+      "subject": "C=US, O=Let's Encrypt, CN=YE1",
+      "issuer": "C=US, O=ISRG, CN=Root YE",
+      "not_before": "Sep  3 00:00:00 2025 +00:00",
+      "not_after": "Sep  2 23:59:59 2028 +00:00",
+      "is_ca": true,
+      "self_issued": false,
+      "chain_status": "broken_chain",
+      "issuer_fingerprint_sha256": "0fc0901cca2bae9e9fdbb02d50d02f1094f7b36672086991b9e897626dc485f0",
+      "chain_depth": 2,
+      "serial_number": "5d:dd:70:dd:31:f8:01:c8:5c:18:6a:7a:04:b8:0a:fe",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 655,
+      "key_algorithm": "1.2.840.10045.2.1",
+      "key_algorithm_name": "ec-384",
+      "key_size_bits": 384,
+      "rsa_exponent": null,
+      "signature_algorithm": "1.2.840.10045.4.3.3",
+      "signature_algorithm_name": "ecdsaWithSHA384",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.37",
+        "2.5.29.19",
+        "2.5.29.14",
+        "2.5.29.35",
+        "1.3.6.1.5.5.7.1.1",
+        "2.5.29.32",
+        "2.5.29.31"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [
+        "1.3.6.1.5.5.7.3.1"
+      ],
+      "path_len_constraint": 0,
+      "findings": [
+        {
+          "severity": "high",
+          "code": "broken_chain",
+          "message": "Intermediate CA chain is incomplete; parent CA could not be resolved.",
+          "remediation": "Include the full intermediate/root chain or configure --trust-store with the issuing root CA.",
+          "classification_basis": "High because the certificate's issuing CA could not be resolved in the scanned inventory or configured trust store.",
+          "evidence": [
+            "RFC 5280, section 6.1 certification path construction"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "label": "samples/badssl/normalized.pem",
+      "fingerprint_sha256": "0fc0901cca2bae9e9fdbb02d50d02f1094f7b36672086991b9e897626dc485f0",
+      "spki_fingerprint_sha256": "b0292ae545978e0fbb98abbd94c861605e5b18bb32ed523f50d5b7b5c71d47bc",
+      "subject": "C=US, O=ISRG, CN=Root YE",
+      "issuer": "C=US, O=Internet Security Research Group, CN=ISRG Root X2",
+      "not_before": "May 13 00:00:00 2026 +00:00",
+      "not_after": "Sep  2 23:59:59 2032 +00:00",
+      "is_ca": true,
+      "self_issued": false,
+      "chain_status": "broken_chain",
+      "issuer_fingerprint_sha256": "ee5f7abd6981bb0255632cd8f49283451b4b18844d12040b44ee00f07b8fe2c6",
+      "chain_depth": 1,
+      "serial_number": "00:87:21:65:fc:34:b6:e5:fb:a8:ad:d5:b3:70:5f:b5:3a",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 682,
+      "key_algorithm": "1.2.840.10045.2.1",
+      "key_algorithm_name": "ec-384",
+      "key_size_bits": 384,
+      "rsa_exponent": null,
+      "signature_algorithm": "1.2.840.10045.4.3.3",
+      "signature_algorithm_name": "ecdsaWithSHA384",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.37",
+        "2.5.29.19",
+        "2.5.29.14",
+        "2.5.29.35",
+        "1.3.6.1.5.5.7.1.1",
+        "2.5.29.32",
+        "2.5.29.31"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [
+        "1.3.6.1.5.5.7.3.1"
+      ],
+      "path_len_constraint": null,
+      "findings": [
+        {
+          "severity": "high",
+          "code": "broken_chain",
+          "message": "Intermediate CA chain is incomplete; parent CA could not be resolved.",
+          "remediation": "Include the full intermediate/root chain or configure --trust-store with the issuing root CA.",
+          "classification_basis": "High because the certificate's issuing CA could not be resolved in the scanned inventory or configured trust store.",
+          "evidence": [
+            "RFC 5280, section 6.1 certification path construction"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "label": "samples/badssl/normalized.pem",
+      "fingerprint_sha256": "ee5f7abd6981bb0255632cd8f49283451b4b18844d12040b44ee00f07b8fe2c6",
+      "spki_fingerprint_sha256": "762195c225586ee6c0237456e2107dc54f1efc21f61a792ebd515913cce68332",
+      "subject": "C=US, O=Internet Security Research Group, CN=ISRG Root X2",
+      "issuer": "C=US, O=Internet Security Research Group, CN=ISRG Root X1",
+      "not_before": "May 13 00:00:00 2026 +00:00",
+      "not_after": "Sep  2 23:59:59 2032 +00:00",
+      "is_ca": true,
+      "self_issued": false,
+      "chain_status": "broken_chain",
+      "issuer_fingerprint_sha256": null,
+      "chain_depth": 0,
+      "serial_number": "6c:8f:1d:c7:27:c7:11:7f:7b:af:85:3a:c9:80:f9:cd",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1140,
+      "key_algorithm": "1.2.840.10045.2.1",
+      "key_algorithm_name": "ec-384",
+      "key_size_bits": 384,
+      "rsa_exponent": null,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.37",
+        "2.5.29.19",
+        "2.5.29.14",
+        "2.5.29.35",
+        "1.3.6.1.5.5.7.1.1",
+        "2.5.29.32",
+        "2.5.29.31"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [
+        "1.3.6.1.5.5.7.3.1",
+        "1.3.6.1.5.5.7.3.2"
+      ],
+      "path_len_constraint": null,
+      "findings": [
+        {
+          "severity": "high",
+          "code": "broken_chain",
+          "message": "Issuing CA could not be resolved in the scanned inventory or configured --trust-store.",
+          "remediation": "Include the full intermediate/root chain or configure --trust-store with the issuing root CA.",
+          "classification_basis": "High because the certificate's issuing CA could not be resolved in the scanned inventory or configured trust store.",
+          "evidence": [
+            "RFC 5280, section 6.1 certification path construction"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "label": "samples/badssl/normalized.pem",
+      "fingerprint_sha256": "113f133225a0477b3534099e0071fe987b848204beb6051d0f0250ccfa562ef3",
+      "spki_fingerprint_sha256": "f522e496c72fccc623f1ffb9da5a79cdefe16340851f22d23d0cd2a58608066f",
+      "subject": "C=US, ST=California, L=San Francisco, O=BadSSL, CN=*.badssl.com",
+      "issuer": "C=US, ST=California, L=San Francisco, O=BadSSL, CN=*.badssl.com",
+      "not_before": "Dec  1 21:01:42 2026 +00:00",
+      "not_after": "Nov 30 21:01:42 2028 +00:00",
+      "is_ca": false,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "113f133225a0477b3534099e0071fe987b848204beb6051d0f0250ccfa562ef3",
+      "chain_depth": 0,
+      "serial_number": "00:a5:63:6d:a3:4e:03:34:86",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 893,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.19",
+        "2.5.29.17"
+      ],
+      "critical_extension_oids": [],
+      "san_dns_names": [
+        "*.badssl.com",
+        "badssl.com"
+      ],
+      "key_usage": [],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": [
+        {
+          "severity": "medium",
+          "code": "duplicate_key_across_subjects",
+          "message": "Public key (SPKI) is shared across 3 distinct Subject DNs in the inventory.",
+          "remediation": "Investigate whether key reuse across unrelated identities is intentional or reflects broken key generation.",
+          "classification_basis": "Key reuse across distinct identities violates least-privilege key isolation and increases blast radius.",
+          "evidence": [
+            "Cross-inventory SPKI SHA-256 comparison",
+            "NIST SP 800-57 Part 1 key separation principles"
+          ]
+        },
+        {
+          "severity": "low",
+          "code": "no_revocation_endpoints",
+          "message": "Non-CA certificate exposes no AIA or CRL Distribution Point",
+          "remediation": "Confirm an alternate revocation/status mechanism or reissue with reachable discovery endpoints.",
+          "classification_basis": "The scanner cannot discover OCSP or CRL status when both standard endpoint extensions are absent.",
+          "evidence": [
+            "RFC 5280 Authority Information Access and CRL Distribution Points extensions"
+          ]
+        },
+        {
+          "severity": "low",
+          "code": "no_embedded_sct",
+          "message": "Leaf certificate has no embedded Signed Certificate Timestamp",
+          "remediation": "Confirm CT coverage through the deployment and issuance records.",
+          "classification_basis": "Informational policy; absence of embedded SCT is not proof of missing CT compliance.",
+          "evidence": [
+            "RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "label": "samples/badssl/normalized.pem",
+      "fingerprint_sha256": "500a77e0eb1ff3492ee6a407499699f36e44d15e72f67a4035074172b0d71771",
+      "spki_fingerprint_sha256": "f522e496c72fccc623f1ffb9da5a79cdefe16340851f22d23d0cd2a58608066f",
+      "subject": "OU=Domain Control Validated, OU=COMODO SSL Wildcard, CN=*.badssl.com",
+      "issuer": "C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO SSL CA",
+      "not_before": "Apr 13 00:00:00 2017 +00:00",
+      "not_after": "May 30 23:59:59 2020 +00:00",
+      "is_ca": false,
+      "self_issued": false,
+      "chain_status": "broken_chain",
+      "issuer_fingerprint_sha256": "179b3b8dc791ebfc5fe5f22dae1f713ac18fd8bc696f17e90ded680faa12f8ef",
+      "chain_depth": 1,
+      "serial_number": "00:be:00:42:69:d7:58:79:57:10:3c:04:e7:aa:4e:d8:b2",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1269,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.35",
+        "2.5.29.14",
+        "2.5.29.15",
+        "2.5.29.19",
+        "2.5.29.37",
+        "2.5.29.32",
+        "2.5.29.31",
+        "1.3.6.1.5.5.7.1.1",
+        "2.5.29.17"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [
+        "*.badssl.com",
+        "badssl.com"
+      ],
+      "key_usage": [
+        "digital_signature",
+        "key_encipherment"
+      ],
+      "extended_key_usage_oids": [
+        "1.3.6.1.5.5.7.3.1",
+        "1.3.6.1.5.5.7.3.2"
+      ],
+      "path_len_constraint": null,
+      "findings": [
+        {
+          "severity": "critical",
+          "code": "expired",
+          "message": "Certificate has expired.",
+          "remediation": "Replace the certificate immediately and update every dependent endpoint or trust store.",
+          "classification_basis": "Critical because an expired certificate is outside its validity interval during TLS path validation.",
+          "evidence": [
+            "RFC 5280, sections 4.1.2.5 and 6.1.3",
+            "X.509 validity.notAfter field observed in the scanned certificate"
+          ]
+        },
+        {
+          "severity": "high",
+          "code": "expired_chain_issuer",
+          "message": "Issuing CA (sha256:179b3b8dc791ebfc) is outside its validity window.",
+          "remediation": "Rotate the expired or not-yet-valid intermediate/root CA certificate.",
+          "classification_basis": "High because an intermediate or root issuer in the resolved chain is outside its validity interval.",
+          "evidence": [
+            "RFC 5280, section 6.1.3(a)(2) validity check across every chain certificate"
+          ]
+        },
+        {
+          "severity": "high",
+          "code": "broken_chain",
+          "message": "Intermediate CA chain is incomplete; parent CA could not be resolved.",
+          "remediation": "Include the full intermediate/root chain or configure --trust-store with the issuing root CA.",
+          "classification_basis": "High because the certificate's issuing CA could not be resolved in the scanned inventory or configured trust store.",
+          "evidence": [
+            "RFC 5280, section 6.1 certification path construction"
+          ]
+        },
+        {
+          "severity": "medium",
+          "code": "duplicate_key_across_subjects",
+          "message": "Public key (SPKI) is shared across 3 distinct Subject DNs in the inventory.",
+          "remediation": "Investigate whether key reuse across unrelated identities is intentional or reflects broken key generation.",
+          "classification_basis": "Key reuse across distinct identities violates least-privilege key isolation and increases blast radius.",
+          "evidence": [
+            "Cross-inventory SPKI SHA-256 comparison",
+            "NIST SP 800-57 Part 1 key separation principles"
+          ]
+        },
+        {
+          "severity": "low",
+          "code": "no_embedded_sct",
+          "message": "Leaf certificate has no embedded Signed Certificate Timestamp",
+          "remediation": "Confirm CT coverage through the deployment and issuance records.",
+          "classification_basis": "Informational policy; absence of embedded SCT is not proof of missing CT compliance.",
+          "evidence": [
+            "RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "label": "samples/badssl/normalized.pem",
+      "fingerprint_sha256": "179b3b8dc791ebfc5fe5f22dae1f713ac18fd8bc696f17e90ded680faa12f8ef",
+      "spki_fingerprint_sha256": "e33dce95ebafe69f90c12e8974fc8c09fa87d33f667a54594aa4ac5d0b3b4bd4",
+      "subject": "C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO SSL CA",
+      "issuer": "C=SE, O=AddTrust AB, OU=AddTrust External TTP Network, CN=AddTrust External CA Root",
+      "not_before": "Aug 23 00:00:00 2011 +00:00",
+      "not_after": "May 30 10:48:38 2020 +00:00",
+      "is_ca": true,
+      "self_issued": false,
+      "chain_status": "broken_chain",
+      "issuer_fingerprint_sha256": null,
+      "chain_depth": 0,
+      "serial_number": "6e:ba:f0:8f:79:83:fa:9d:e1:b2:6f:96:fc:6e:98:bf",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1254,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.5",
+      "signature_algorithm_name": "sha1WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.35",
+        "2.5.29.14",
+        "2.5.29.15",
+        "2.5.29.19",
+        "2.5.29.32",
+        "2.5.29.31",
+        "1.3.6.1.5.5.7.1.1"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": 0,
+      "findings": [
+        {
+          "severity": "critical",
+          "code": "expired",
+          "message": "Certificate has expired.",
+          "remediation": "Replace the certificate immediately and update every dependent endpoint or trust store.",
+          "classification_basis": "Critical because an expired certificate is outside its validity interval during TLS path validation.",
+          "evidence": [
+            "RFC 5280, sections 4.1.2.5 and 6.1.3",
+            "X.509 validity.notAfter field observed in the scanned certificate"
+          ]
+        },
+        {
+          "severity": "critical",
+          "code": "weak_signature_algorithm",
+          "message": "Certificate uses a deprecated signature algorithm (sha1WithRSAEncryption / 1.2.840.113549.1.1.5).",
+          "remediation": "Reissue from a CA using SHA-256 or stronger modern signing algorithms.",
+          "classification_basis": "Critical because the certificate uses a deprecated MD2/MD4/MD5/SHA-1 signature algorithm susceptible to collision attacks.",
+          "evidence": [
+            "RFC 5280 certificate signatureAlgorithm processing",
+            "NIST SP 800-131A Rev. 2 / CA/B Forum deprecated hash policy"
+          ]
+        },
+        {
+          "severity": "high",
+          "code": "broken_chain",
+          "message": "Issuing CA could not be resolved in the scanned inventory or configured --trust-store.",
+          "remediation": "Include the full intermediate/root chain or configure --trust-store with the issuing root CA.",
+          "classification_basis": "High because the certificate's issuing CA could not be resolved in the scanned inventory or configured trust store.",
+          "evidence": [
+            "RFC 5280, section 6.1 certification path construction"
+          ]
+        },
+        {
+          "severity": "critical",
+          "code": "deprecated_signature_algorithm",
+          "message": "Certificate uses a deprecated MD2/MD4/MD5/SHA-1 signature algorithm (1.2.840.113549.1.1.5)",
+          "remediation": "Reissue the certificate with SHA-256 or a stronger approved signature algorithm.",
+          "classification_basis": "Policy rejects MD2, MD4, MD5, and SHA-1 certificate signatures because collision attacks weaken authenticity assurances.",
+          "evidence": [
+            "RFC 5280 signatureAlgorithm field",
+            "Certificate signature algorithm OID"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "label": "samples/badssl/normalized.pem",
+      "fingerprint_sha256": "3a02292ebca38b77aab1d9abf5b3b443e8269ac1720f650d8e6a6d8f6ac0c0b3",
+      "spki_fingerprint_sha256": "f522e496c72fccc623f1ffb9da5a79cdefe16340851f22d23d0cd2a58608066f",
+      "subject": "C=US, ST=California, L=San Francisco, O=BadSSL, CN=*.badssl.com",
+      "issuer": "C=US, ST=California, L=San Francisco, O=BadSSL, CN=BadSSL Untrusted Root Certificate Authority",
+      "not_before": "Dec  1 21:01:41 2026 +00:00",
+      "not_after": "Nov 30 21:01:41 2028 +00:00",
+      "is_ca": false,
+      "self_issued": false,
+      "chain_status": "chained_unanchored",
+      "issuer_fingerprint_sha256": "43194b56f17cd0b72be548b35ae93adb1664e4023d1d7d0957f5bab66a31fe3d",
+      "chain_depth": 1,
+      "serial_number": "00:88:1a:1c:3d:97:e7:66:de",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1181,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.19",
+        "2.5.29.17"
+      ],
+      "critical_extension_oids": [],
+      "san_dns_names": [
+        "*.badssl.com",
+        "badssl.com"
+      ],
+      "key_usage": [],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": [
+        {
+          "severity": "medium",
+          "code": "duplicate_key_across_subjects",
+          "message": "Public key (SPKI) is shared across 3 distinct Subject DNs in the inventory.",
+          "remediation": "Investigate whether key reuse across unrelated identities is intentional or reflects broken key generation.",
+          "classification_basis": "Key reuse across distinct identities violates least-privilege key isolation and increases blast radius.",
+          "evidence": [
+            "Cross-inventory SPKI SHA-256 comparison",
+            "NIST SP 800-57 Part 1 key separation principles"
+          ]
+        },
+        {
+          "severity": "low",
+          "code": "no_revocation_endpoints",
+          "message": "Non-CA certificate exposes no AIA or CRL Distribution Point",
+          "remediation": "Confirm an alternate revocation/status mechanism or reissue with reachable discovery endpoints.",
+          "classification_basis": "The scanner cannot discover OCSP or CRL status when both standard endpoint extensions are absent.",
+          "evidence": [
+            "RFC 5280 Authority Information Access and CRL Distribution Points extensions"
+          ]
+        },
+        {
+          "severity": "low",
+          "code": "no_embedded_sct",
+          "message": "Leaf certificate has no embedded Signed Certificate Timestamp",
+          "remediation": "Confirm CT coverage through the deployment and issuance records.",
+          "classification_basis": "Informational policy; absence of embedded SCT is not proof of missing CT compliance.",
+          "evidence": [
+            "RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "label": "samples/badssl/normalized.pem",
+      "fingerprint_sha256": "43194b56f17cd0b72be548b35ae93adb1664e4023d1d7d0957f5bab66a31fe3d",
+      "spki_fingerprint_sha256": "b2bdad8da93b1fa4118bca347f221719674f894df6ac3b1ccdc20402a03eb388",
+      "subject": "C=US, ST=California, L=San Francisco, O=BadSSL, CN=BadSSL Untrusted Root Certificate Authority",
+      "issuer": "C=US, ST=California, L=San Francisco, O=BadSSL, CN=BadSSL Untrusted Root Certificate Authority",
+      "not_before": "Jul  7 06:31:35 2016 +00:00",
+      "not_after": "Jul  2 06:31:35 2036 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "43194b56f17cd0b72be548b35ae93adb1664e4023d1d7d0957f5bab66a31fe3d",
+      "chain_depth": 0,
+      "serial_number": "00:97:a0:fc:fa:d7:e5:28:fd",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1666,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-4096",
+      "key_size_bits": 4096,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.14",
+        "2.5.29.35",
+        "2.5.29.19",
+        "2.5.29.15"
+      ],
+      "critical_extension_oids": [],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 13,
+      "label": "samples/badssl/normalized.pem",
+      "fingerprint_sha256": "8deab52f11b0c14fbb23e1691adb30d6ed63c0fec5071c903b92c99fe4ad7138",
+      "spki_fingerprint_sha256": "4c7b4d7fc7f33c2f189d305c239411438ec641aa90a02ed40d251616827f9da4",
+      "subject": "CN=*.badssl.com",
+      "issuer": "C=US, O=Let's Encrypt, CN=YR2",
+      "not_before": "Dec  1 20:02:53 2026 +00:00",
+      "not_after": "Mar  1 20:02:52 2027 +00:00",
+      "is_ca": false,
+      "self_issued": false,
+      "chain_status": "broken_chain",
+      "issuer_fingerprint_sha256": "238b85a0099c65b970477d5724f1a1d475ce5058cffe4efa8733899bdb863c47",
+      "chain_depth": 2,
+      "serial_number": "05:eb:5f:27:7c:58:b6:09:54:38:9c:08:1e:5e:57:aa:34:fa",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1295,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.37",
+        "2.5.29.19",
+        "2.5.29.14",
+        "2.5.29.35",
+        "1.3.6.1.5.5.7.1.1",
+        "2.5.29.17",
+        "2.5.29.32",
+        "2.5.29.31",
+        "1.3.6.1.4.1.11129.2.4.2"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [
+        "*.badssl.com",
+        "badssl.com"
+      ],
+      "key_usage": [
+        "digital_signature",
+        "key_encipherment"
+      ],
+      "extended_key_usage_oids": [
+        "1.3.6.1.5.5.7.3.1"
+      ],
+      "path_len_constraint": null,
+      "findings": [
+        {
+          "severity": "high",
+          "code": "broken_chain",
+          "message": "Intermediate CA chain is incomplete; parent CA could not be resolved.",
+          "remediation": "Include the full intermediate/root chain or configure --trust-store with the issuing root CA.",
+          "classification_basis": "High because the certificate's issuing CA could not be resolved in the scanned inventory or configured trust store.",
+          "evidence": [
+            "RFC 5280, section 6.1 certification path construction"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "label": "samples/badssl/normalized.pem",
+      "fingerprint_sha256": "238b85a0099c65b970477d5724f1a1d475ce5058cffe4efa8733899bdb863c47",
+      "spki_fingerprint_sha256": "9d637b3d27a9e570d07607b9ccadb80a70915c7af72afce12841b1b1da825fd1",
+      "subject": "C=US, O=Let's Encrypt, CN=YR2",
+      "issuer": "C=US, O=ISRG, CN=Root YR",
+      "not_before": "Sep  3 00:00:00 2025 +00:00",
+      "not_after": "Sep  2 23:59:59 2028 +00:00",
+      "is_ca": true,
+      "self_issued": false,
+      "chain_status": "broken_chain",
+      "issuer_fingerprint_sha256": "072639d0b140d5bffae16ad9c3f6cc6086040621f51ee61a6d46a8915c07cf76",
+      "chain_depth": 1,
+      "serial_number": "4e:bd:24:94:7e:24:d3:94:80:2d:84:a5:2f:d5:b3:19",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1246,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.37",
+        "2.5.29.19",
+        "2.5.29.14",
+        "2.5.29.35",
+        "1.3.6.1.5.5.7.1.1",
+        "2.5.29.32",
+        "2.5.29.31"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [
+        "1.3.6.1.5.5.7.3.1"
+      ],
+      "path_len_constraint": 0,
+      "findings": [
+        {
+          "severity": "high",
+          "code": "broken_chain",
+          "message": "Intermediate CA chain is incomplete; parent CA could not be resolved.",
+          "remediation": "Include the full intermediate/root chain or configure --trust-store with the issuing root CA.",
+          "classification_basis": "High because the certificate's issuing CA could not be resolved in the scanned inventory or configured trust store.",
+          "evidence": [
+            "RFC 5280, section 6.1 certification path construction"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "label": "samples/badssl/normalized.pem",
+      "fingerprint_sha256": "072639d0b140d5bffae16ad9c3f6cc6086040621f51ee61a6d46a8915c07cf76",
+      "spki_fingerprint_sha256": "7e4e8838a8add6295de7ae3b047d3aba3488ab95db0a0aa56d897a00d8618bcf",
+      "subject": "C=US, O=ISRG, CN=Root YR",
+      "issuer": "C=US, O=Internet Security Research Group, CN=ISRG Root X1",
+      "not_before": "May 13 00:00:00 2026 +00:00",
+      "not_after": "Sep  2 23:59:59 2032 +00:00",
+      "is_ca": true,
+      "self_issued": false,
+      "chain_status": "broken_chain",
+      "issuer_fingerprint_sha256": null,
+      "chain_depth": 0,
+      "serial_number": "00:f2:4b:6d:17:f9:d9:ad:7c:b1:c9:fe:a7:87:82:69:9f",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1528,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-4096",
+      "key_size_bits": 4096,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.37",
+        "2.5.29.19",
+        "2.5.29.14",
+        "2.5.29.35",
+        "1.3.6.1.5.5.7.1.1",
+        "2.5.29.32",
+        "2.5.29.31"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [
+        "1.3.6.1.5.5.7.3.1"
+      ],
+      "path_len_constraint": null,
+      "findings": [
+        {
+          "severity": "high",
+          "code": "broken_chain",
+          "message": "Issuing CA could not be resolved in the scanned inventory or configured --trust-store.",
+          "remediation": "Include the full intermediate/root chain or configure --trust-store with the issuing root CA.",
+          "classification_basis": "High because the certificate's issuing CA could not be resolved in the scanned inventory or configured trust store.",
+          "evidence": [
+            "RFC 5280, section 6.1 certification path construction"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,970 @@
+{
+  "generated_at": "2026-12-03T01:02:15.636631811+00:00",
+  "is_partial": false,
+  "completion_percent": 100.0,
+  "source": "https://pki.goog/roots.pem",
+  "source_kind": "sample-google-pki",
+  "source_captured_at": "2026-12-03 01:02:15",
+  "sources": [
+    {
+      "source": "https://pki.goog/roots.pem",
+      "source_kind": "sample-google-pki",
+      "captured_at": "2026-12-03 01:02:15",
+      "certificate_count": 21
+    }
+  ],
+  "status": {
+    "imported": 21,
+    "scanned": 21,
+    "pending": 0,
+    "findings": 0,
+    "is_partial": false,
+    "completion_percent": 100.0,
+    "total_runs": 1,
+    "last_run": {
+      "id": 1,
+      "status": "completed",
+      "started_at": "2026-12-03 01:02:15",
+      "last_checkpoint_at": "2026-12-03 01:02:15",
+      "completed_at": "2026-12-03 01:02:15",
+      "duration_ms": 267,
+      "target_count": 21,
+      "scanned": 21,
+      "findings": 0,
+      "errors": 0,
+      "last_certificate_id": 21,
+      "certs_per_second": 78.65,
+      "policy_summary": "min_rsa_bits=2048, trust_store=none, blocklist=policies/distrusted-cas.txt, lua_check=checks/deep-posture.lua, allow_revocation_unknown=true, fetch_external=false"
+    }
+  },
+  "metrics": {
+    "severity_occurrences": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "affected_certificates_by_severity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "certificates": {
+      "total": 21,
+      "ca_count": 21,
+      "leaf_count": 0,
+      "self_issued_count": 21,
+      "unparseable_count": 0,
+      "compliant_count": 21
+    },
+    "expiry": {
+      "expired": 0,
+      "not_yet_valid": 0,
+      "expires_within_30_days": 0,
+      "expires_within_90_days": 0,
+      "valid_beyond_90_days": 21
+    },
+    "chain": {
+      "trusted_root": 0,
+      "chained_to_trust_store": 0,
+      "self_signed_unanchored": 21,
+      "chained_unanchored": 0,
+      "self_signed_untrusted": 0,
+      "chained_untrusted_root": 0,
+      "broken_chain": 0,
+      "pending_or_unparseable": 0
+    },
+    "key_algorithms": {
+      "ec-256": 1,
+      "ec-384": 8,
+      "rsa-2048": 5,
+      "rsa-4096": 7
+    },
+    "signature_algorithms": {
+      "ecdsaWithSHA256": 1,
+      "ecdsaWithSHA384": 8,
+      "sha256WithRSAEncryption": 6,
+      "sha384WithRSAEncryption": 6
+    }
+  },
+  "finding_summary": [],
+  "certificates": [
+    {
+      "id": 1,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "d947432abde7b7fa90fc2e6b59101b1280e0e1c7e4e40fa3c6887fff57a7f4cf",
+      "spki_fingerprint_sha256": "871a9194f4eed5b312ff40c84c1d524aed2f778bbff25f138cf81f680a7adc67",
+      "subject": "C=US, O=Google Trust Services LLC, CN=GTS Root R1",
+      "issuer": "C=US, O=Google Trust Services LLC, CN=GTS Root R1",
+      "not_before": "Jun 22 00:00:00 2016 +00:00",
+      "not_after": "Jun 22 00:00:00 2036 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "d947432abde7b7fa90fc2e6b59101b1280e0e1c7e4e40fa3c6887fff57a7f4cf",
+      "chain_depth": 0,
+      "serial_number": "02:03:e5:93:6f:31:b0:13:49:88:6b:a2:17",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1371,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-4096",
+      "key_size_bits": 4096,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.12",
+      "signature_algorithm_name": "sha384WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19",
+        "2.5.29.14"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 2,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "8d25cd97229dbf70356bda4eb3cc734031e24cf00fafcfd32dc76eb5841c7ea8",
+      "spki_fingerprint_sha256": "55f77de41c03792428f8d518c55104225be43a5598d926a528ad653e1ccec7bf",
+      "subject": "C=US, O=Google Trust Services LLC, CN=GTS Root R2",
+      "issuer": "C=US, O=Google Trust Services LLC, CN=GTS Root R2",
+      "not_before": "Jun 22 00:00:00 2016 +00:00",
+      "not_after": "Jun 22 00:00:00 2036 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "8d25cd97229dbf70356bda4eb3cc734031e24cf00fafcfd32dc76eb5841c7ea8",
+      "chain_depth": 0,
+      "serial_number": "02:03:e5:ae:c5:8d:04:25:1a:ab:11:25:aa",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1371,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-4096",
+      "key_size_bits": 4096,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.12",
+      "signature_algorithm_name": "sha384WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19",
+        "2.5.29.14"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 3,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "34d8a73ee208d9bcdb0d956520934b4e40e69482596e8b6f73c8426b010a6f48",
+      "spki_fingerprint_sha256": "4179edd981ef747477b49626408af43daa2ca7ab7f9e082c1060f84096774348",
+      "subject": "C=US, O=Google Trust Services LLC, CN=GTS Root R3",
+      "issuer": "C=US, O=Google Trust Services LLC, CN=GTS Root R3",
+      "not_before": "Jun 22 00:00:00 2016 +00:00",
+      "not_after": "Jun 22 00:00:00 2036 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "34d8a73ee208d9bcdb0d956520934b4e40e69482596e8b6f73c8426b010a6f48",
+      "chain_depth": 0,
+      "serial_number": "02:03:e5:b8:82:eb:20:f8:25:27:6d:3d:66",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 525,
+      "key_algorithm": "1.2.840.10045.2.1",
+      "key_algorithm_name": "ec-384",
+      "key_size_bits": 384,
+      "rsa_exponent": null,
+      "signature_algorithm": "1.2.840.10045.4.3.3",
+      "signature_algorithm_name": "ecdsaWithSHA384",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19",
+        "2.5.29.14"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 4,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "349dfa4058c5e263123b398ae795573c4e1313c83fe68f93556cd5e8031b3c7d",
+      "spki_fingerprint_sha256": "9847e5653e5e9e847516e5cb818606aa7544a19be67fd7366d506988e8d84347",
+      "subject": "C=US, O=Google Trust Services LLC, CN=GTS Root R4",
+      "issuer": "C=US, O=Google Trust Services LLC, CN=GTS Root R4",
+      "not_before": "Jun 22 00:00:00 2016 +00:00",
+      "not_after": "Jun 22 00:00:00 2036 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "349dfa4058c5e263123b398ae795573c4e1313c83fe68f93556cd5e8031b3c7d",
+      "chain_depth": 0,
+      "serial_number": "02:03:e5:c0:68:ef:63:1a:9c:72:90:50:52",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 525,
+      "key_algorithm": "1.2.840.10045.2.1",
+      "key_algorithm_name": "ec-384",
+      "key_size_bits": 384,
+      "rsa_exponent": null,
+      "signature_algorithm": "1.2.840.10045.4.3.3",
+      "signature_algorithm_name": "ecdsaWithSHA384",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19",
+        "2.5.29.14"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 5,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "b085d70b964f191a73e4af0d54ae7a0e07aafdaf9b71dd0862138ab7325a24a2",
+      "spki_fingerprint_sha256": "08b3a6335fce5ef48f8f0e543986c07fd18a3b1226129f61864bbd5bdd1f1cc9",
+      "subject": "OU=GlobalSign ECC Root CA - R4, O=GlobalSign, CN=GlobalSign",
+      "issuer": "OU=GlobalSign ECC Root CA - R4, O=GlobalSign, CN=GlobalSign",
+      "not_before": "Nov 13 00:00:00 2012 +00:00",
+      "not_after": "Jan 19 03:14:07 2038 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "b085d70b964f191a73e4af0d54ae7a0e07aafdaf9b71dd0862138ab7325a24a2",
+      "chain_depth": 0,
+      "serial_number": "02:03:e5:7e:f5:3f:93:fd:a5:09:21:b2:a6",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 480,
+      "key_algorithm": "1.2.840.10045.2.1",
+      "key_algorithm_name": "ec-256",
+      "key_size_bits": 256,
+      "rsa_exponent": null,
+      "signature_algorithm": "1.2.840.10045.4.3.2",
+      "signature_algorithm_name": "ecdsaWithSHA256",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19",
+        "2.5.29.14"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 6,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "7d05ebb682339f8c9451ee094eebfefa7953a114edb2f44949452fab7d2fc185",
+      "spki_fingerprint_sha256": "f1c6ba670cfc88e4df52973cae420f0a089dd474144fe5806c420064e1591229",
+      "subject": "C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Assured ID Root G2",
+      "issuer": "C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Assured ID Root G2",
+      "not_before": "Aug  1 12:00:00 2013 +00:00",
+      "not_after": "Jan 15 12:00:00 2038 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "7d05ebb682339f8c9451ee094eebfefa7953a114edb2f44949452fab7d2fc185",
+      "chain_depth": 0,
+      "serial_number": "0b:93:1c:3a:d6:39:67:ea:67:23:bf:c3:af:9a:f4:4b",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 922,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15",
+        "2.5.29.14"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 7,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "7e37cb8b4c47090cab36551ba6f45db840680fba166a952db100717f43053fc2",
+      "spki_fingerprint_sha256": "15eed339594b304f8cf847b477371d8d6fec61f4db2b01af589e7c53b35cae4c",
+      "subject": "C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Assured ID Root G3",
+      "issuer": "C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Assured ID Root G3",
+      "not_before": "Aug  1 12:00:00 2013 +00:00",
+      "not_after": "Jan 15 12:00:00 2038 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "7e37cb8b4c47090cab36551ba6f45db840680fba166a952db100717f43053fc2",
+      "chain_depth": 0,
+      "serial_number": "0b:a1:5a:fa:1d:df:a0:b5:49:44:af:cd:24:a0:6c:ec",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 586,
+      "key_algorithm": "1.2.840.10045.2.1",
+      "key_algorithm_name": "ec-384",
+      "key_size_bits": 384,
+      "rsa_exponent": null,
+      "signature_algorithm": "1.2.840.10045.4.3.3",
+      "signature_algorithm_name": "ecdsaWithSHA384",
+      "extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15",
+        "2.5.29.14"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 8,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+      "spki_fingerprint_sha256": "8bb593a93be1d0e8a822bb887c547890c3e706aad2dab76254f97fb36b82fc26",
+      "subject": "C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Global Root G2",
+      "issuer": "C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Global Root G2",
+      "not_before": "Aug  1 12:00:00 2013 +00:00",
+      "not_after": "Jan 15 12:00:00 2038 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+      "chain_depth": 0,
+      "serial_number": "03:3a:f1:e6:a7:11:a9:a0:bb:28:64:b1:1d:09:fa:e5",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 914,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15",
+        "2.5.29.14"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 9,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "31ad6648f8104138c738f39ea4320133393e3a18cc02296ef97c2ac9ef6731d0",
+      "spki_fingerprint_sha256": "b94c198300cec5c057ad0727b70bbe91816992256439a7b32f4598119dda9c97",
+      "subject": "C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Global Root G3",
+      "issuer": "C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Global Root G3",
+      "not_before": "Aug  1 12:00:00 2013 +00:00",
+      "not_after": "Jan 15 12:00:00 2038 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "31ad6648f8104138c738f39ea4320133393e3a18cc02296ef97c2ac9ef6731d0",
+      "chain_depth": 0,
+      "serial_number": "05:55:56:bc:f2:5e:a4:35:35:c3:a4:0f:d5:ab:45:72",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 579,
+      "key_algorithm": "1.2.840.10045.2.1",
+      "key_algorithm_name": "ec-384",
+      "key_size_bits": 384,
+      "rsa_exponent": null,
+      "signature_algorithm": "1.2.840.10045.4.3.3",
+      "signature_algorithm_name": "ecdsaWithSHA384",
+      "extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15",
+        "2.5.29.14"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 10,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "552f7bdcf1a7af9e6ce672017f4f12abf77240c78e761ac203d1d9d20ac89988",
+      "spki_fingerprint_sha256": "59df317bfa9f4f0ab7ca514d7772296aa2c765b87664d08b96e57399e364729c",
+      "subject": "C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Trusted Root G4",
+      "issuer": "C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Trusted Root G4",
+      "not_before": "Aug  1 12:00:00 2013 +00:00",
+      "not_after": "Jan 15 12:00:00 2038 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "552f7bdcf1a7af9e6ce672017f4f12abf77240c78e761ac203d1d9d20ac89988",
+      "chain_depth": 0,
+      "serial_number": "05:9b:1b:57:9e:8e:21:32:e2:39:07:bd:a7:77:75:5c",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1428,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-4096",
+      "key_size_bits": 4096,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.12",
+      "signature_algorithm_name": "sha384WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15",
+        "2.5.29.14"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 11,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "cbb522d7b7f127ad6a0113865bdf1cd4102e7d0759af635a7cf4720dc963c53b",
+      "spki_fingerprint_sha256": "706bb1017c855c59169bad5c1781cf597f12d2cad2f63d1a4aa37493800ffb80",
+      "subject": "OU=GlobalSign Root CA - R3, O=GlobalSign, CN=GlobalSign",
+      "issuer": "OU=GlobalSign Root CA - R3, O=GlobalSign, CN=GlobalSign",
+      "not_before": "Mar 18 10:00:00 2009 +00:00",
+      "not_after": "Mar 18 10:00:00 2029 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "cbb522d7b7f127ad6a0113865bdf1cd4102e7d0759af635a7cf4720dc963c53b",
+      "chain_depth": 0,
+      "serial_number": "04:00:00:00:00:01:21:58:53:08:a2",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 867,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19",
+        "2.5.29.14"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 12,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "179fbc148a3dd00fd24ea13458cc43bfa7f59c8182d783a513f6ebec100c8924",
+      "spki_fingerprint_sha256": "7e0ead76bb6819dc2f54511a84354f6e8b307b9dd82058ea6c004f01d9dda5df",
+      "subject": "OU=GlobalSign ECC Root CA - R5, O=GlobalSign, CN=GlobalSign",
+      "issuer": "OU=GlobalSign ECC Root CA - R5, O=GlobalSign, CN=GlobalSign",
+      "not_before": "Nov 13 00:00:00 2012 +00:00",
+      "not_after": "Jan 19 03:14:07 2038 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "179fbc148a3dd00fd24ea13458cc43bfa7f59c8182d783a513f6ebec100c8924",
+      "chain_depth": 0,
+      "serial_number": "60:59:49:e0:26:2e:bb:55:f9:0a:77:8a:71:f9:4a:d8:6c",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 546,
+      "key_algorithm": "1.2.840.10045.2.1",
+      "key_algorithm_name": "ec-384",
+      "key_size_bits": 384,
+      "rsa_exponent": null,
+      "signature_algorithm": "1.2.840.10045.4.3.3",
+      "signature_algorithm_name": "ecdsaWithSHA384",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19",
+        "2.5.29.14"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 13,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "2cabeafe37d06ca22aba7391c0033d25982952c453647349763a3ab5ad6ccf69",
+      "spki_fingerprint_sha256": "682747f8ba621b87cdd3bc295ed5cabce722a1c0c0363d1d68b38928d2787f1e",
+      "subject": "OU=GlobalSign Root CA - R6, O=GlobalSign, CN=GlobalSign",
+      "issuer": "OU=GlobalSign Root CA - R6, O=GlobalSign, CN=GlobalSign",
+      "not_before": "Dec 10 00:00:00 2014 +00:00",
+      "not_after": "Dec 10 00:00:00 2034 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "2cabeafe37d06ca22aba7391c0033d25982952c453647349763a3ab5ad6ccf69",
+      "chain_depth": 0,
+      "serial_number": "45:e6:bb:03:83:33:c3:85:65:48:e6:ff:45:51",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1415,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-4096",
+      "key_size_bits": 4096,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.12",
+      "signature_algorithm_name": "sha384WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19",
+        "2.5.29.14",
+        "2.5.29.35"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 14,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "45140b3247eb9cc8c5b4f0d7b53091f73292089e6e5a63e2749dd3aca9198eda",
+      "spki_fingerprint_sha256": "2a8f2d8af0eb123898f74c866ac3fa669054e23c17bc7a95bd0234192dc635d0",
+      "subject": "C=US, ST=Arizona, L=Scottsdale, O=GoDaddy.com, Inc., CN=Go Daddy Root Certificate Authority - G2",
+      "issuer": "C=US, ST=Arizona, L=Scottsdale, O=GoDaddy.com, Inc., CN=Go Daddy Root Certificate Authority - G2",
+      "not_before": "Sep  1 00:00:00 2009 +00:00",
+      "not_after": "Dec 31 23:59:59 2037 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "45140b3247eb9cc8c5b4f0d7b53091f73292089e6e5a63e2749dd3aca9198eda",
+      "chain_depth": 0,
+      "serial_number": "00",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 969,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15",
+        "2.5.29.14"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 15,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "2ce1cb0bf9d2f9e102993fbe215152c3b2dd0cabde1c68e5319b839154dbb7f5",
+      "spki_fingerprint_sha256": "808d68b3fab4884a5f971ace7d10550d7a95a163774f3ec36afffb213fbe4c74",
+      "subject": "C=US, ST=Arizona, L=Scottsdale, O=Starfield Technologies, Inc., CN=Starfield Root Certificate Authority - G2",
+      "issuer": "C=US, ST=Arizona, L=Scottsdale, O=Starfield Technologies, Inc., CN=Starfield Root Certificate Authority - G2",
+      "not_before": "Sep  1 00:00:00 2009 +00:00",
+      "not_after": "Dec 31 23:59:59 2037 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "2ce1cb0bf9d2f9e102993fbe215152c3b2dd0cabde1c68e5319b839154dbb7f5",
+      "chain_depth": 0,
+      "serial_number": "00",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 993,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15",
+        "2.5.29.14"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 16,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "1793927a0614549789adce2f8f34f7f0b66d0f3ae3a3b84d21ec15dbba4fadc7",
+      "spki_fingerprint_sha256": "e7ca91bbfbb18788057b3a8070446ea5291160194102f7dcc3b9848c63cb9cd5",
+      "subject": "C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO ECC Certification Authority",
+      "issuer": "C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO ECC Certification Authority",
+      "not_before": "Mar  6 00:00:00 2008 +00:00",
+      "not_after": "Jan 18 23:59:59 2038 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "1793927a0614549789adce2f8f34f7f0b66d0f3ae3a3b84d21ec15dbba4fadc7",
+      "chain_depth": 0,
+      "serial_number": "1f:47:af:aa:62:00:70:50:54:4c:01:9e:9b:63:99:2a",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 653,
+      "key_algorithm": "1.2.840.10045.2.1",
+      "key_algorithm_name": "ec-384",
+      "key_size_bits": 384,
+      "rsa_exponent": null,
+      "signature_algorithm": "1.2.840.10045.4.3.3",
+      "signature_algorithm_name": "ecdsaWithSHA384",
+      "extension_oids": [
+        "2.5.29.14",
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 17,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "52f0e1c4e58ec629291b60317f074671b85d7ea80d5b07273463534b32b40234",
+      "spki_fingerprint_sha256": "82b5f84daf47a59c7ab521e4982aefa40a53406a3aec26039efa6b2e0e7244c1",
+      "subject": "C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO RSA Certification Authority",
+      "issuer": "C=GB, ST=Greater Manchester, L=Salford, O=COMODO CA Limited, CN=COMODO RSA Certification Authority",
+      "not_before": "Jan 19 00:00:00 2010 +00:00",
+      "not_after": "Jan 18 23:59:59 2038 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "52f0e1c4e58ec629291b60317f074671b85d7ea80d5b07273463534b32b40234",
+      "chain_depth": 0,
+      "serial_number": "4c:aa:f9:ca:db:63:6f:e0:1f:f7:4e:d8:5b:03:86:9d",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1500,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-4096",
+      "key_size_bits": 4096,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.12",
+      "signature_algorithm_name": "sha384WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.14",
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 18,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "4ff460d54b9c86dabfbcfc5712e0400d2bed3fbc4d4fbdaa86e06adcd2a9ad7a",
+      "spki_fingerprint_sha256": "2021917e98263945c859c43f1d73cb4139053c414fa03ca3bc7ee88614298f3b",
+      "subject": "C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust ECC Certification Authority",
+      "issuer": "C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust ECC Certification Authority",
+      "not_before": "Feb  1 00:00:00 2010 +00:00",
+      "not_after": "Jan 18 23:59:59 2038 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "4ff460d54b9c86dabfbcfc5712e0400d2bed3fbc4d4fbdaa86e06adcd2a9ad7a",
+      "chain_depth": 0,
+      "serial_number": "5c:8b:99:c5:5a:94:c5:d2:71:56:de:cd:89:80:cc:26",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 659,
+      "key_algorithm": "1.2.840.10045.2.1",
+      "key_algorithm_name": "ec-384",
+      "key_size_bits": 384,
+      "rsa_exponent": null,
+      "signature_algorithm": "1.2.840.10045.4.3.3",
+      "signature_algorithm_name": "ecdsaWithSHA384",
+      "extension_oids": [
+        "2.5.29.14",
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 19,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "e793c9b02fd8aa13e21c31228accb08119643b749c898964b1746d46c3d4cbd2",
+      "spki_fingerprint_sha256": "c784333d20bcd742b9fdc3236f4e509b8937070e73067e254dd3bf9c45bf4dde",
+      "subject": "C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust RSA Certification Authority",
+      "issuer": "C=US, ST=New Jersey, L=Jersey City, O=The USERTRUST Network, CN=USERTrust RSA Certification Authority",
+      "not_before": "Feb  1 00:00:00 2010 +00:00",
+      "not_after": "Jan 18 23:59:59 2038 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "e793c9b02fd8aa13e21c31228accb08119643b749c898964b1746d46c3d4cbd2",
+      "chain_depth": 0,
+      "serial_number": "01:fd:6d:30:fc:a3:ca:51:a8:1b:bc:64:0e:35:03:2d",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1506,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-4096",
+      "key_size_bits": 4096,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.12",
+      "signature_algorithm_name": "sha384WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.14",
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 20,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "1d4ca4a2ab21d0093659804fc0eb2175a617279b56a2475245c9517afeb59153",
+      "spki_fingerprint_sha256": "3a0ec54c1832a281dc3062267fd937429008e1c841b37b4a79ab1bdd4cba57ff",
+      "subject": "C=US, O=SSL Corporation, CN=SSL.com Client RSA Root CA 2022",
+      "issuer": "C=US, O=SSL Corporation, CN=SSL.com Client RSA Root CA 2022",
+      "not_before": "Aug 25 16:31:07 2022 +00:00",
+      "not_after": "Aug 19 16:31:06 2046 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "1d4ca4a2ab21d0093659804fc0eb2175a617279b56a2475245c9517afeb59153",
+      "chain_depth": 0,
+      "serial_number": "76:af:ee:88:93:15:45:b6:50:53:9b:80:9c:a4:df:9a",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1427,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-4096",
+      "key_size_bits": 4096,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.19",
+        "2.5.29.35",
+        "2.5.29.14",
+        "2.5.29.15"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 21,
+      "label": "samples/google-pki/normalized.pem",
+      "fingerprint_sha256": "ad7dd58d03aedb22a30b5084394920ce12230c2d8017ad9b81ab04079bdd026b",
+      "spki_fingerprint_sha256": "4c3432c984c66ae2a754743983ca8969e2f10f4086384dc38b8060532cb0bea7",
+      "subject": "C=US, O=SSL Corporation, CN=SSL.com Client ECC Root CA 2022",
+      "issuer": "C=US, O=SSL Corporation, CN=SSL.com Client ECC Root CA 2022",
+      "not_before": "Aug 25 16:30:32 2022 +00:00",
+      "not_after": "Aug 19 16:30:31 2046 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "ad7dd58d03aedb22a30b5084394920ce12230c2d8017ad9b81ab04079bdd026b",
+      "chain_depth": 0,
+      "serial_number": "76:f8:48:1e:ae:f0:3c:70:1f:e0:3f:25:54:01:83:d5",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 580,
+      "key_algorithm": "1.2.840.10045.2.1",
+      "key_algorithm_name": "ec-384",
+      "key_size_bits": 384,
+      "rsa_exponent": null,
+      "signature_algorithm": "1.2.840.10045.4.3.3",
+      "signature_algorithm_name": "ecdsaWithSHA384",
+      "extension_oids": [
+        "2.5.29.19",
+        "2.5.29.35",
+        "2.5.29.14",
+        "2.5.29.15"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    }
+  ]
+}

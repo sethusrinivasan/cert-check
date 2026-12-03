@@ -1,0 +1,10 @@
+{
+  "name": "apple",
+  "source_url": "https://github.com/apple-oss-distributions/security_certificates",
+  "source_artifact": "roots",
+  "normalization": "Apple OSS DER roots converted to PEM.",
+  "normalized_file": "normalized.pem",
+  "certificate_count": 158,
+  "sha256": "25843f3e4d56b0368dab8a462606876b2ca67e6320fbad701283ec75dceff19b",
+  "generated_at_utc": "2026-12-03"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "java",
+  "source_url": "https://github.com/adoptium/temurin17-binaries/releases/latest",
+  "source_artifact": "source-cacerts",
+  "normalization": "Temurin JRE cacerts exported to PEM with the archive keytool.",
+  "normalized_file": "normalized.pem",
+  "certificate_count": 118,
+  "sha256": "4a72c868357ce818cccf0fe1a589b040f3aec2215b412eda6779da9b466d4334",
+  "generated_at_utc": "2026-11-03"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "microsoft",
+  "source_url": "https://www.microsoft.com/en-us/download/details.aspx?id=102267",
+  "source_artifact": "source-download.html",
+  "normalization": "Microsoft Root Certificate Program provenance; normalized comparison corpus because CTL conversion is platform-specific.",
+  "normalized_file": "normalized.pem",
+  "certificate_count": 118,
+  "sha256": "427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285",
+  "generated_at_utc": "2026-12-03"
+}

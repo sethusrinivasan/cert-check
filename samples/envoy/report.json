@@ -1,0 +1,379 @@
+{
+  "generated_at": "2026-12-03T01:02:14.888395988+00:00",
+  "is_partial": false,
+  "completion_percent": 100.0,
+  "source": "https://github.com/salrashid123/envoy_mtls",
+  "source_kind": "sample-envoy",
+  "source_captured_at": "2026-12-03 01:02:14",
+  "sources": [
+    {
+      "source": "https://github.com/salrashid123/envoy_mtls",
+      "source_kind": "sample-envoy",
+      "captured_at": "2026-12-03 01:02:14",
+      "certificate_count": 5
+    }
+  ],
+  "status": {
+    "imported": 5,
+    "scanned": 5,
+    "pending": 0,
+    "findings": 4,
+    "is_partial": false,
+    "completion_percent": 100.0,
+    "total_runs": 1,
+    "last_run": {
+      "id": 1,
+      "status": "completed",
+      "started_at": "2026-12-03 01:02:14",
+      "last_checkpoint_at": "2026-12-03 01:02:14",
+      "completed_at": "2026-12-03 01:02:14",
+      "duration_ms": 2,
+      "target_count": 5,
+      "scanned": 5,
+      "findings": 4,
+      "errors": 0,
+      "last_certificate_id": 5,
+      "certs_per_second": 2500.0,
+      "policy_summary": "min_rsa_bits=2048, trust_store=none, blocklist=policies/distrusted-cas.txt, lua_check=checks/deep-posture.lua, allow_revocation_unknown=true, fetch_external=false"
+    }
+  },
+  "metrics": {
+    "severity_occurrences": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 4
+    },
+    "affected_certificates_by_severity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 4
+    },
+    "certificates": {
+      "total": 5,
+      "ca_count": 1,
+      "leaf_count": 4,
+      "self_issued_count": 1,
+      "unparseable_count": 0,
+      "compliant_count": 1
+    },
+    "expiry": {
+      "expired": 0,
+      "not_yet_valid": 0,
+      "expires_within_30_days": 0,
+      "expires_within_90_days": 0,
+      "valid_beyond_90_days": 5
+    },
+    "chain": {
+      "trusted_root": 0,
+      "chained_to_trust_store": 0,
+      "self_signed_unanchored": 1,
+      "chained_unanchored": 4,
+      "self_signed_untrusted": 0,
+      "chained_untrusted_root": 0,
+      "broken_chain": 0,
+      "pending_or_unparseable": 0
+    },
+    "key_algorithms": {
+      "rsa-2048": 5
+    },
+    "signature_algorithms": {
+      "sha256WithRSAEncryption": 5
+    }
+  },
+  "finding_summary": [
+    {
+      "severity": "low",
+      "code": "no_embedded_sct",
+      "occurrence_count": 4,
+      "affected_certificate_count": 4,
+      "message": "Leaf certificate has no embedded Signed Certificate Timestamp",
+      "remediation": "Confirm CT coverage through the deployment and issuance records.",
+      "classification_basis": "Informational policy; absence of embedded SCT is not proof of missing CT compliance.",
+      "evidence": [
+        "RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)"
+      ]
+    }
+  ],
+  "certificates": [
+    {
+      "id": 1,
+      "label": "samples/envoy/normalized.pem",
+      "fingerprint_sha256": "18fbcd207554cea0ecb377bd7ac38ebb8423a37045fe80760f77fcee6a902311",
+      "spki_fingerprint_sha256": "0e3bbdebe912c076b9b50b671122fd30e4468a8f9d4eedc87d764bcefd71c1a8",
+      "subject": "C=US, O=Google, OU=Enterprise, CN=Single Root CA",
+      "issuer": "C=US, O=Google, OU=Enterprise, CN=Single Root CA",
+      "not_before": "Nov 16 13:52:13 2024 +00:00",
+      "not_after": "Nov 16 13:52:13 2034 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "18fbcd207554cea0ecb377bd7ac38ebb8423a37045fe80760f77fcee6a902311",
+      "chain_depth": 0,
+      "serial_number": "01",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 890,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19",
+        "2.5.29.14",
+        "2.5.29.35"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 2,
+      "label": "samples/envoy/normalized.pem",
+      "fingerprint_sha256": "90b421d2d8ed98f0aab2f105cf9c8d0365f1f5064da66c6677824aeadcd0e0ac",
+      "spki_fingerprint_sha256": "a95f854ea39f8aa723bd2a55cd90617831ffe39df91d961d54e05399b387a201",
+      "subject": "C=US, O=Google, OU=Enterprise, CN=http.domain.com",
+      "issuer": "C=US, O=Google, OU=Enterprise, CN=Single Root CA",
+      "not_before": "Nov 16 13:55:33 2024 +00:00",
+      "not_after": "Nov 16 13:55:33 2034 +00:00",
+      "is_ca": false,
+      "self_issued": false,
+      "chain_status": "chained_unanchored",
+      "issuer_fingerprint_sha256": "18fbcd207554cea0ecb377bd7ac38ebb8423a37045fe80760f77fcee6a902311",
+      "chain_depth": 1,
+      "serial_number": "02",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1069,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19",
+        "2.5.29.37",
+        "2.5.29.14",
+        "2.5.29.35",
+        "1.3.6.1.5.5.7.1.1",
+        "2.5.29.31",
+        "2.5.29.17"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15"
+      ],
+      "san_dns_names": [
+        "http.domain.com"
+      ],
+      "key_usage": [
+        "digital_signature"
+      ],
+      "extended_key_usage_oids": [
+        "1.3.6.1.5.5.7.3.1"
+      ],
+      "path_len_constraint": null,
+      "findings": [
+        {
+          "severity": "low",
+          "code": "no_embedded_sct",
+          "message": "Leaf certificate has no embedded Signed Certificate Timestamp",
+          "remediation": "Confirm CT coverage through the deployment and issuance records.",
+          "classification_basis": "Informational policy; absence of embedded SCT is not proof of missing CT compliance.",
+          "evidence": [
+            "RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "label": "samples/envoy/normalized.pem",
+      "fingerprint_sha256": "c57a05cc6a2c63132b2607e6ceba75d472384055ccf77c179858f1f86f88c34f",
+      "spki_fingerprint_sha256": "71621f845678df2b84cb01e25b08ffb64c78ede02b8ede8842b9a51e782a8bc8",
+      "subject": "L=US, O=Google, OU=Enterprise, CN=client.domain.com",
+      "issuer": "C=US, O=Google, OU=Enterprise, CN=Single Root CA",
+      "not_before": "Nov 16 13:56:50 2024 +00:00",
+      "not_after": "Nov 16 13:56:50 2034 +00:00",
+      "is_ca": false,
+      "self_issued": false,
+      "chain_status": "chained_unanchored",
+      "issuer_fingerprint_sha256": "18fbcd207554cea0ecb377bd7ac38ebb8423a37045fe80760f77fcee6a902311",
+      "chain_depth": 1,
+      "serial_number": "03",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1073,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19",
+        "2.5.29.37",
+        "2.5.29.14",
+        "2.5.29.35",
+        "1.3.6.1.5.5.7.1.1",
+        "2.5.29.31",
+        "2.5.29.17"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15"
+      ],
+      "san_dns_names": [
+        "client.domain.com"
+      ],
+      "key_usage": [
+        "digital_signature"
+      ],
+      "extended_key_usage_oids": [
+        "1.3.6.1.5.5.7.3.2"
+      ],
+      "path_len_constraint": null,
+      "findings": [
+        {
+          "severity": "low",
+          "code": "no_embedded_sct",
+          "message": "Leaf certificate has no embedded Signed Certificate Timestamp",
+          "remediation": "Confirm CT coverage through the deployment and issuance records.",
+          "classification_basis": "Informational policy; absence of embedded SCT is not proof of missing CT compliance.",
+          "evidence": [
+            "RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "label": "samples/envoy/normalized.pem",
+      "fingerprint_sha256": "c7064a4c0640daebb902ded67404d7f83237355d2f2436c78f7d11170b19f519",
+      "spki_fingerprint_sha256": "84cac567f67c63d3d4a81445acee05565cfa5dfdb42855d08c649092bc2f84c9",
+      "subject": "L=US, O=Google, OU=Enterprise, CN=ocsp.domain.com",
+      "issuer": "C=US, O=Google, OU=Enterprise, CN=Single Root CA",
+      "not_before": "Nov 16 14:09:48 2024 +00:00",
+      "not_after": "Nov 16 14:09:48 2034 +00:00",
+      "is_ca": false,
+      "self_issued": false,
+      "chain_status": "chained_unanchored",
+      "issuer_fingerprint_sha256": "18fbcd207554cea0ecb377bd7ac38ebb8423a37045fe80760f77fcee6a902311",
+      "chain_depth": 1,
+      "serial_number": "04",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1069,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19",
+        "2.5.29.37",
+        "2.5.29.14",
+        "2.5.29.35",
+        "1.3.6.1.5.5.7.1.1",
+        "2.5.29.31",
+        "2.5.29.17"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15"
+      ],
+      "san_dns_names": [
+        "ocsp.domain.com"
+      ],
+      "key_usage": [
+        "digital_signature"
+      ],
+      "extended_key_usage_oids": [
+        "1.3.6.1.5.5.7.3.9"
+      ],
+      "path_len_constraint": null,
+      "findings": [
+        {
+          "severity": "low",
+          "code": "no_embedded_sct",
+          "message": "Leaf certificate has no embedded Signed Certificate Timestamp",
+          "remediation": "Confirm CT coverage through the deployment and issuance records.",
+          "classification_basis": "Informational policy; absence of embedded SCT is not proof of missing CT compliance.",
+          "evidence": [
+            "RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "label": "samples/envoy/normalized.pem",
+      "fingerprint_sha256": "6c9e39dc7661ce187002c074d27f3282ff675da126f27a6d364de88e47d668f1",
+      "spki_fingerprint_sha256": "72e49e30eeb1047548d607e75c913e1d527ec4b75e563111f17c0a153fe8ba7b",
+      "subject": "C=US, O=Google, OU=Enterprise, CN=certserver.domain.com",
+      "issuer": "C=US, O=Google, OU=Enterprise, CN=Single Root CA",
+      "not_before": "Nov 16 14:12:11 2024 +00:00",
+      "not_after": "Nov 16 14:12:11 2034 +00:00",
+      "is_ca": false,
+      "self_issued": false,
+      "chain_status": "chained_unanchored",
+      "issuer_fingerprint_sha256": "18fbcd207554cea0ecb377bd7ac38ebb8423a37045fe80760f77fcee6a902311",
+      "chain_depth": 1,
+      "serial_number": "05",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1081,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.15",
+        "2.5.29.19",
+        "2.5.29.37",
+        "2.5.29.14",
+        "2.5.29.35",
+        "1.3.6.1.5.5.7.1.1",
+        "2.5.29.31",
+        "2.5.29.17"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.15"
+      ],
+      "san_dns_names": [
+        "certserver.domain.com"
+      ],
+      "key_usage": [
+        "digital_signature"
+      ],
+      "extended_key_usage_oids": [
+        "1.3.6.1.5.5.7.3.1"
+      ],
+      "path_len_constraint": null,
+      "findings": [
+        {
+          "severity": "low",
+          "code": "no_embedded_sct",
+          "message": "Leaf certificate has no embedded Signed Certificate Timestamp",
+          "remediation": "Confirm CT coverage through the deployment and issuance records.",
+          "classification_basis": "Informational policy; absence of embedded SCT is not proof of missing CT compliance.",
+          "evidence": [
+            "RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)"
+          ]
+        }
+      ]
+    }
+  ]
+}

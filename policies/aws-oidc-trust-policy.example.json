@@ -1,0 +1,21 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowOidcWebIdentityReadOnlyTrustScan",
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::<ACCOUNT_ID>:oidc-provider/<OIDC_ISSUER_HOST>"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "<OIDC_ISSUER_HOST>:aud": "sts.amazonaws.com"
+        },
+        "StringLike": {
+          "<OIDC_ISSUER_HOST>:sub": "repo:<ORG>/<REPO>:*"
+        }
+      }
+    }
+  ]
+}

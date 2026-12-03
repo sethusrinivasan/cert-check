@@ -1,0 +1,85 @@
+name: Weekly Sample Report Refresh
+
+on:
+  schedule:
+    # Run every Monday at 06:00 UTC to refresh public trust bundles & publish updated reports.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  refresh-and-commit:
+    name: Refresh stale bundles and regenerate sample reports
+    runs-on: ubuntu-latest
+    outputs:
+      updated: ${{ steps.commit.outputs.updated }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry and target
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Refresh stale public certificate bundles (>= 24h)
+        run: python3 scripts/refresh-stale-bundles.py
+
+      - name: Regenerate all sample JSON, HTML, and Markdown vendor reports
+        run: ./scripts/collect-samples.sh
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Regenerate GitHub Pages site bundle
+        run: |
+          rm -rf _site
+          mkdir -p _site
+          cp -R samples/. _site/
+          cp samples/report.html _site/index.html
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Commit and push updated sample reports if changed
+        id: commit
+        run: |
+          if [[ -n "$(git status --porcelain samples/)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add samples/
+            git commit -m "chore(samples): weekly bundle refresh and report regeneration"
+            git push
+            echo "updated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No changes to samples/ after refresh."
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy-pages:
+    name: Deploy GitHub Pages
+    needs: refresh-and-commit
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

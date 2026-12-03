@@ -1,0 +1,533 @@
+//! Trust-chain construction, RFC 5280 path constraint validation,
+//! cryptographic signature verification, and distrust blocklist evaluation.
+
+use anyhow::{bail, Context, Result};
+use ::time::OffsetDateTime;
+use std::{
+    collections::{HashMap, HashSet},
+    path::Path,
+};
+use x509_parser::{error::X509Error, prelude::*};
+
+use crate::{
+    bundle::load_source,
+    model::Finding,
+    x509::{extract_certificate_facts, rule_metadata},
+};
+
+/// Maximum hops walked when resolving an issuing chain to prevent unbounded work.
+const MAX_CHAIN_DEPTH: usize = 16;
+
+/// Distrust blocklist supporting both certificate SHA-256 and SPKI SHA-256 digests.
+#[derive(Debug, Clone, Default)]
+pub struct Blocklist {
+    pub cert_sha256: HashSet<String>,
+    pub spki_sha256: HashSet<String>,
+}
+
+impl Blocklist {
+    /// Load a blocklist file containing SHA-256 hex digests or `spki:<sha256>` lines.
+    /// Blank lines and `#` comments (full-line or inline after whitespace) are ignored.
+    pub fn load(path: Option<&Path>) -> Result<Self> {
+        let Some(path) = path else {
+            return Ok(Self::default());
+        };
+        let text = std::fs::read_to_string(path)
+            .with_context(|| format!("reading blocklist {}", path.display()))?;
+        let mut list = Self::default();
+        for (line_no, raw) in text.lines().enumerate() {
+            let without_comment = raw.split('#').next().unwrap_or("").trim();
+            if without_comment.is_empty() {
+                continue;
+            }
+            let normalized = without_comment.to_ascii_lowercase();
+            if let Some(spki_hex) = normalized.strip_prefix("spki:") {
+                let spki_hex = spki_hex.trim();
+                validate_sha256_hex(spki_hex).with_context(|| {
+                    format!("invalid SPKI SHA-256 in {} line {}", path.display(), line_no + 1)
+                })?;
+                list.spki_sha256.insert(spki_hex.to_string());
+            } else {
+                validate_sha256_hex(&normalized).with_context(|| {
+                    format!(
+                        "invalid certificate SHA-256 in {} line {}",
+                        path.display(),
+                        line_no + 1
+                    )
+                })?;
+                list.cert_sha256.insert(normalized);
+            }
+        }
+        Ok(list)
+    }
+
+    /// Return true if either the certificate SHA-256 or its SPKI SHA-256 is distrusted.
+    pub fn matches(&self, cert_fp: &str, spki_fp: &str) -> bool {
+        self.cert_sha256.contains(cert_fp) || self.spki_sha256.contains(spki_fp)
+    }
+}
+
+fn validate_sha256_hex(value: &str) -> Result<()> {
+    if value.len() != 64 || !value.bytes().all(|b| b.is_ascii_hexdigit()) {
+        bail!("expected 64-character hexadecimal SHA-256 digest, got '{value}'");
+    }
+    Ok(())
+}
+
+/// Parsed candidate CA/certificate kept in memory for chain resolution.
+#[derive(Debug, Clone)]
+struct CandidateCert {
+    fingerprint_sha256: String,
+    spki_fingerprint_sha256: String,
+    der: Vec<u8>,
+    subject_raw: Vec<u8>,
+    issuer_raw: Vec<u8>,
+    self_issued: bool,
+    is_ca: bool,
+    has_key_usage: bool,
+    key_cert_sign: bool,
+    path_len_constraint: Option<u32>,
+    not_before_ts: i64,
+    not_after_ts: i64,
+    ski_hex: Option<String>,
+    aki_hex: Option<String>,
+    is_trust_anchor: bool,
+}
+
+impl CandidateCert {
+    fn from_der(der: &[u8], is_trust_anchor: bool) -> Option<Self> {
+        let (rem, cert) = parse_x509_certificate(der).ok()?;
+        if !rem.is_empty() {
+            return None;
+        }
+        let facts = extract_certificate_facts(der, &cert);
+        let has_key_usage = cert
+            .extensions()
+            .iter()
+            .any(|ext| matches!(ext.parsed_extension(), ParsedExtension::KeyUsage(_)));
+        let key_cert_sign = facts.key_usage.iter().any(|u| u == "key_cert_sign");
+        Some(Self {
+            fingerprint_sha256: facts.fingerprint_sha256,
+            spki_fingerprint_sha256: facts.spki_fingerprint_sha256,
+            der: der.to_vec(),
+            subject_raw: cert.subject().as_raw().to_vec(),
+            issuer_raw: cert.issuer().as_raw().to_vec(),
+            self_issued: facts.self_issued,
+            is_ca: facts.is_ca,
+            has_key_usage,
+            key_cert_sign,
+            path_len_constraint: facts.path_len_constraint,
+            not_before_ts: facts.not_before_ts,
+            not_after_ts: facts.not_after_ts,
+            ski_hex: facts.subject_key_identifier_hex,
+            aki_hex: facts.authority_key_identifier_hex,
+            is_trust_anchor,
+        })
+    }
+}
+
+/// Result of evaluating a certificate's trust chain and blocklist standing.
+#[derive(Debug, Clone)]
+pub struct ChainEvaluation {
+    pub chain_status: String,
+    pub issuer_fingerprint_sha256: Option<String>,
+    pub chain_depth: Option<usize>,
+    pub findings: Vec<Finding>,
+}
+
+/// Index of trusted roots (if configured) and inventory certificates for chain resolution.
+#[derive(Debug, Default)]
+pub struct ChainValidator {
+    has_trust_store: bool,
+    trust_anchors: HashSet<String>,
+    by_fingerprint: HashMap<String, CandidateCert>,
+    by_subject_raw: HashMap<Vec<u8>, Vec<String>>,
+}
+
+impl ChainValidator {
+    /// Build a validator from an optional `--trust-store` source and all imported inventory DERs.
+    pub fn build(trust_store_source: Option<&str>, inventory_ders: &[Vec<u8>]) -> Result<Self> {
+        let mut validator = Self {
+            has_trust_store: trust_store_source.is_some(),
+            ..Default::default()
+        };
+
+        if let Some(source) = trust_store_source {
+            let roots = load_source(source)
+                .with_context(|| format!("loading trust store from {source}"))?;
+            let mut valid_roots = 0usize;
+            for root in roots {
+                if let Some(candidate) = CandidateCert::from_der(&root.der, true) {
+                    validator
+                        .trust_anchors
+                        .insert(candidate.fingerprint_sha256.clone());
+                    validator.insert_candidate(candidate);
+                    valid_roots += 1;
+                }
+            }
+            if valid_roots == 0 {
+                bail!("trust store '{source}' contained no valid X.509 certificates");
+            }
+        }
+
+        for der in inventory_ders {
+            if let Some(candidate) = CandidateCert::from_der(der, false) {
+                validator.insert_candidate(candidate);
+            }
+        }
+
+        Ok(validator)
+    }
+
+    fn insert_candidate(&mut self, candidate: CandidateCert) {
+        let fp = candidate.fingerprint_sha256.clone();
+        if let Some(existing) = self.by_fingerprint.get_mut(&fp) {
+            // Preserve trust-anchor status if the same cert appears in both inventory and store.
+            existing.is_trust_anchor |= candidate.is_trust_anchor;
+            return;
+        }
+        self.by_subject_raw
+            .entry(candidate.subject_raw.clone())
+            .or_default()
+            .push(fp.clone());
+        self.by_fingerprint.insert(fp, candidate);
+    }
+
+    /// Evaluate the chain posture of a certificate at `now_ts` against `blocklist`.
+    pub fn evaluate(
+        &self,
+        der: &[u8],
+        blocklist: &Blocklist,
+        now_ts: i64,
+    ) -> ChainEvaluation {
+        let Ok((rem, cert)) = parse_x509_certificate(der) else {
+            return ChainEvaluation {
+                chain_status: "parse_error".into(),
+                issuer_fingerprint_sha256: None,
+                chain_depth: None,
+                findings: Vec::new(),
+            };
+        };
+        if !rem.is_empty() {
+            return ChainEvaluation {
+                chain_status: "parse_error".into(),
+                issuer_fingerprint_sha256: None,
+                chain_depth: None,
+                findings: Vec::new(),
+            };
+        }
+
+        let facts = extract_certificate_facts(der, &cert);
+        let fp = facts.fingerprint_sha256.clone();
+        let target_blocked = blocklist.matches(&fp, &facts.spki_fingerprint_sha256);
+
+        // Self-issued certificate (typically a root CA or self-signed leaf).
+        if facts.self_issued {
+            let mut findings = Vec::new();
+            let mut valid_self_sig = true;
+            if let Err(X509Error::SignatureVerificationError) = cert.verify_signature(None) {
+                valid_self_sig = false;
+                findings.push(chain_finding(
+                    "critical",
+                    "invalid_self_signature",
+                    "Self-issued certificate failed cryptographic self-signature verification."
+                        .into(),
+                    "Replace the corrupted or forged certificate; never trust a certificate with an invalid signature.",
+                ));
+            }
+
+            let chain_status = if target_blocked || !valid_self_sig {
+                "broken_chain"
+            } else if self.trust_anchors.contains(&fp) {
+                "trusted_root"
+            } else if self.has_trust_store {
+                findings.push(chain_finding(
+                    "high",
+                    "untrusted_root",
+                    "Self-issued certificate is not present in the configured --trust-store."
+                        .into(),
+                    "Verify whether this root should be imported into the trust store or removed from service.",
+                ));
+                "self_signed_untrusted"
+            } else {
+                "self_signed_unanchored"
+            };
+
+            return ChainEvaluation {
+                chain_status: chain_status.into(),
+                issuer_fingerprint_sha256: Some(fp),
+                chain_depth: Some(0),
+                findings,
+            };
+        }
+
+        // Non-self-issued certificate: walk upward to resolve the issuing chain.
+        let mut findings = Vec::new();
+        let mut seen_codes = HashSet::new();
+        let mut push_once = |severity: &str, code: &str, msg: String, rem_text: &str| {
+            if seen_codes.insert(code.to_string()) {
+                findings.push(chain_finding(severity, code, msg, rem_text));
+            }
+        };
+
+        let mut visited = HashSet::new();
+        visited.insert(fp.clone());
+
+        let mut current_candidate = CandidateCert::from_der(der, self.trust_anchors.contains(&fp));
+        let mut immediate_issuer_fp: Option<String> = None;
+        let mut depth: usize = 0;
+        // If the target certificate itself is a non-self-issued CA, it already counts as
+        // one intermediate CA beneath its issuing ancestors for pathLenConstraint checks.
+        let mut intermediates_below: u32 = u32::from(facts.is_ca);
+        let mut fatal_chain_issue = target_blocked;
+        let mut reached_trust_anchor = false;
+        let mut reached_untrusted_root = false;
+
+        loop {
+            let Some(curr) = current_candidate.take() else {
+                fatal_chain_issue = true;
+                break;
+            };
+            if depth >= MAX_CHAIN_DEPTH {
+                fatal_chain_issue = true;
+                push_once(
+                    "high",
+                    "broken_chain",
+                    format!("Certificate chain exceeded maximum depth of {MAX_CHAIN_DEPTH} hops."),
+                    "Inspect the CA hierarchy for loops or excessive intermediate depth.",
+                );
+                break;
+            }
+
+            let Some(parent) = self.select_parent(&curr, &visited) else {
+                fatal_chain_issue = true;
+                let msg = if depth == 0 {
+                    "Issuing CA could not be resolved in the scanned inventory or configured --trust-store.".to_string()
+                } else {
+                    "Intermediate CA chain is incomplete; parent CA could not be resolved.".to_string()
+                };
+                push_once(
+                    "high",
+                    "broken_chain",
+                    msg,
+                    "Include the full intermediate/root chain or configure --trust-store with the issuing root CA.",
+                );
+                break;
+            };
+
+            if immediate_issuer_fp.is_none() {
+                immediate_issuer_fp = Some(parent.fingerprint_sha256.clone());
+            }
+            depth += 1;
+            visited.insert(parent.fingerprint_sha256.clone());
+
+            // 1. Distrust precedence: a blocked ancestor always invalidates the chain.
+            if blocklist.matches(&parent.fingerprint_sha256, &parent.spki_fingerprint_sha256) {
+                fatal_chain_issue = true;
+                push_once(
+                    "critical",
+                    "blocked_chain_ancestor",
+                    format!(
+                        "Issuing CA (sha256:{}) is present in the configured distrust blocklist.",
+                        &parent.fingerprint_sha256[..16]
+                    ),
+                    "Distrust the chain immediately and reissue from an uncompromised CA hierarchy.",
+                );
+            }
+
+            // 2. Cryptographic signature check: parent signs child.
+            if let (Ok((_, child_x509)), Ok((_, parent_x509))) = (
+                parse_x509_certificate(&curr.der),
+                parse_x509_certificate(&parent.der),
+            ) {
+                match child_x509.verify_signature(Some(parent_x509.public_key())) {
+                    Ok(()) => {}
+                    Err(X509Error::SignatureVerificationError) => {
+                        fatal_chain_issue = true;
+                        push_once(
+                            "critical",
+                            "invalid_chain_signature",
+                            format!(
+                                "Certificate signature failed cryptographic verification against issuer sha256:{}.",
+                                &parent.fingerprint_sha256[..16]
+                            ),
+                            "Do not trust this chain; verify that the correct intermediate/root certificate was supplied.",
+                        );
+                    }
+                    Err(X509Error::SignatureUnsupportedAlgorithm) | Err(_) => {
+                        // Unsupported algorithms (e.g., RSA-PSS/MD5/1024-SHA256) are handled by
+                        // algorithm posture checks rather than falsely flagging a signature failure.
+                    }
+                }
+            }
+
+            // 3. RFC 5280 BasicConstraints, KeyUsage (keyCertSign), and pathLenConstraint.
+            if !parent.is_ca {
+                fatal_chain_issue = true;
+                push_once(
+                    "high",
+                    "chain_constraint_violation",
+                    "Issuing certificate in chain lacks BasicConstraints CA=true.".into(),
+                    "Ensure every issuing certificate asserts BasicConstraints CA=true.",
+                );
+            }
+            if parent.has_key_usage && !parent.key_cert_sign {
+                fatal_chain_issue = true;
+                push_once(
+                    "high",
+                    "chain_constraint_violation",
+                    "Issuing CA certificate Key Usage does not permit keyCertSign.".into(),
+                    "Reissue the intermediate/root CA with KeyUsage keyCertSign asserted.",
+                );
+            }
+            if let Some(max_len) = parent.path_len_constraint {
+                if intermediates_below > max_len {
+                    fatal_chain_issue = true;
+                    push_once(
+                        "high",
+                        "chain_constraint_violation",
+                        format!(
+                            "CA pathLenConstraint={max_len} violated by {intermediates_below} intermediate CA(s) below it."
+                        ),
+                        "Shorten the intermediate hierarchy or reissue with a compatible pathLenConstraint.",
+                    );
+                }
+            }
+
+            // 4. Validity window on issuing CA.
+            if now_ts < parent.not_before_ts || now_ts > parent.not_after_ts {
+                fatal_chain_issue = true;
+                push_once(
+                    "high",
+                    "expired_chain_issuer",
+                    format!(
+                        "Issuing CA (sha256:{}) is outside its validity window.",
+                        &parent.fingerprint_sha256[..16]
+                    ),
+                    "Rotate the expired or not-yet-valid intermediate/root CA certificate.",
+                );
+            }
+
+            // 5. Anchor / termination check.
+            if parent.is_trust_anchor {
+                reached_trust_anchor = true;
+                break;
+            }
+            if parent.self_issued {
+                // Verify root self-signature when it is a self-issued anchor outside --trust-store.
+                if let Ok((_, root_x509)) = parse_x509_certificate(&parent.der) {
+                    if let Err(X509Error::SignatureVerificationError) =
+                        root_x509.verify_signature(None)
+                    {
+                        fatal_chain_issue = true;
+                        push_once(
+                            "critical",
+                            "invalid_self_signature",
+                            "Root CA at end of chain failed self-signature verification.".into(),
+                            "Replace the corrupted root CA certificate.",
+                        );
+                    }
+                }
+                reached_untrusted_root = true;
+                break;
+            }
+
+            // Continue climbing through non-self-issued intermediate CA.
+            intermediates_below += 1;
+            current_candidate = Some(parent.clone());
+        }
+
+        let chain_status = if fatal_chain_issue {
+            "broken_chain"
+        } else if reached_trust_anchor {
+            "chained_to_trust_store"
+        } else if reached_untrusted_root {
+            if self.has_trust_store {
+                push_once(
+                    "high",
+                    "untrusted_chain",
+                    "Certificate chain terminates at a root CA not in the configured --trust-store."
+                        .into(),
+                    "Add the expected root CA to --trust-store or replace the untrusted certificate chain.",
+                );
+                "chained_untrusted_root"
+            } else {
+                "chained_unanchored"
+            }
+        } else {
+            "broken_chain"
+        };
+
+        ChainEvaluation {
+            chain_status: chain_status.into(),
+            issuer_fingerprint_sha256: immediate_issuer_fp,
+            chain_depth: Some(depth),
+            findings,
+        }
+    }
+
+    /// Select the best candidate parent for `child` without revisiting `visited`.
+    fn select_parent(
+        &self,
+        child: &CandidateCert,
+        visited: &HashSet<String>,
+    ) -> Option<&CandidateCert> {
+        let candidate_fps = self.by_subject_raw.get(&child.issuer_raw)?;
+        let child_parsed = parse_x509_certificate(&child.der).ok().map(|(_, c)| c);
+
+        let mut best: Option<(u8, &CandidateCert)> = None;
+        for fp in candidate_fps {
+            if visited.contains(fp) {
+                continue;
+            }
+            let Some(cand) = self.by_fingerprint.get(fp) else {
+                continue;
+            };
+            let aki_matches = match (&child.aki_hex, &cand.ski_hex) {
+                (Some(aki), Some(ski)) => aki == ski,
+                _ => true,
+            };
+            let sig_ok = match (&child_parsed, parse_x509_certificate(&cand.der)) {
+                (Some(ch), Ok((_, pr))) => matches!(ch.verify_signature(Some(pr.public_key())), Ok(())),
+                _ => false,
+            };
+
+            // Rank candidates: signature verified > AKI match > trust anchor > CA flag.
+            let mut score = 0u8;
+            if sig_ok {
+                score += 8;
+            }
+            if aki_matches {
+                score += 4;
+            }
+            if cand.is_trust_anchor {
+                score += 2;
+            }
+            if cand.is_ca {
+                score += 1;
+            }
+            if best.map(|(best_score, _)| score > best_score).unwrap_or(true) {
+                best = Some((score, cand));
+            }
+        }
+
+        best.map(|(_, cand)| cand)
+    }
+}
+
+fn chain_finding(severity: &str, code: &str, message: String, remediation: &str) -> Finding {
+    let (classification_basis, evidence) = rule_metadata(code);
+    Finding {
+        severity: severity.into(),
+        code: code.into(),
+        message,
+        remediation: remediation.into(),
+        classification_basis,
+        evidence,
+    }
+}
+
+/// Convenience helper returning current UTC Unix timestamp for chain evaluation.
+pub fn current_utc_timestamp() -> i64 {
+    OffsetDateTime::now_utc().unix_timestamp()
+}

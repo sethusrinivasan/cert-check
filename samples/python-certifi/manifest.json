@@ -1,0 +1,10 @@
+{
+  "name": "python-certifi",
+  "source_url": "https://raw.githubusercontent.com/certifi/python-certifi/master/certifi/cacert.pem",
+  "source_artifact": "cacert.pem",
+  "normalization": "Direct PEM download from Python certifi (Mozilla NSS CA bundle for Python HTTP clients).",
+  "normalized_file": "normalized.pem",
+  "certificate_count": 113,
+  "sha256": "bb92c6ac31c92f4f553bffd6bf093db02c858c23e111b0b4df9bafa3fdbe00d1",
+  "generated_at_utc": "2026-12-03"
+}

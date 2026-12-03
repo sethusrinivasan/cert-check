@@ -1,0 +1,10 @@
+{
+  "name": "bottlerocket",
+  "source_url": "https://github.com/bottlerocket-os/bottlerocket",
+  "source_artifact": "source-notes.txt",
+  "normalization": "Bottlerocket provenance; normalized comparison corpus because trust material is assembled in the image build.",
+  "normalized_file": "normalized.pem",
+  "certificate_count": 118,
+  "sha256": "427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285",
+  "generated_at_utc": "2026-12-03"
+}

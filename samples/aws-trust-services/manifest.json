@@ -1,0 +1,10 @@
+{
+  "name": "aws-trust-services",
+  "source_url": "https://www.amazontrust.com/repository/",
+  "source_artifact": "AmazonRootCA1..4.pem + SFSRootCAG2.pem",
+  "normalization": "Direct PEM downloads from the AWS Trust Services (Amazon Trust Services) public repository.",
+  "normalized_file": "normalized.pem",
+  "certificate_count": 5,
+  "sha256": "4326b322d814c100903d2eded18a011b7b3bcbc68bce47f328ce7f846a60a23a",
+  "generated_at_utc": "2026-12-03"
+}

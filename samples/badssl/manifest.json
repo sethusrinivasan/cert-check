@@ -1,0 +1,10 @@
+{
+  "name": "badssl",
+  "source_url": "https://badssl.com/",
+  "source_artifact": "*.pem",
+  "normalization": "Certificates fetched from public badssl test endpoints.",
+  "normalized_file": "normalized.pem",
+  "certificate_count": 15,
+  "sha256": "7b09f9d494df27bde6a348ae28dac4128a73462161982c2ffe457c1ab46f4836",
+  "generated_at_utc": "2026-12-03"
+}

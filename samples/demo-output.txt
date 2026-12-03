@@ -1,0 +1,37 @@
+== cert-check RDS bundle demo ==
+Input:  samples/rds-global-bundle.pem
+SQLite: /tmp/cert-check-demo.sqlite
+Report: samples/rds-global-report.json
+
+imported 114 certificate(s)
+2026-12-03T01:02:18.997425Z  INFO starting certificate scan run_id=1 certificates=114 batch_size=64
+[progress] 64/114 (56.1%) | findings=0 | errors=0 | rate=27.3/s | eta=1.8s
+[progress] 114/114 (100.0%) | findings=0 | errors=0 | rate=47.8/s | eta=0.0s
+2026-12-03T01:02:21.383210Z  INFO certificate scan completed run_id=1 scanned=114 findings=0 errors=0 duration_ms=2385
+scanned 114 certificate(s) in 2385 ms (0 finding(s), 0 error(s))
+{
+  "imported": 114,
+  "scanned": 114,
+  "pending": 0,
+  "findings": 0,
+  "is_partial": false,
+  "completion_percent": 100.0,
+  "total_runs": 1,
+  "last_run": {
+    "id": 1,
+    "status": "completed",
+    "started_at": "2026-12-03 01:02:18",
+    "last_checkpoint_at": "2026-12-03 01:02:21",
+    "completed_at": "2026-12-03 01:02:21",
+    "duration_ms": 2385,
+    "target_count": 114,
+    "scanned": 114,
+    "findings": 0,
+    "errors": 0,
+    "last_certificate_id": 114,
+    "certs_per_second": 47.8,
+    "policy_summary": "min_rsa_bits=2048, trust_store=none, blocklist=policies/distrusted-cas.txt, lua_check=checks/deep-posture.lua, allow_revocation_unknown=true, fetch_external=false"
+  }
+}
+
+Report written to samples/rds-global-report.json

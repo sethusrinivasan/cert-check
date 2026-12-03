@@ -1,0 +1,10 @@
+{
+  "name": "mozilla",
+  "source_url": "https://curl.se/ca/cacert.pem",
+  "source_artifact": "source-cacert.pem",
+  "normalization": "Direct PEM download from curl/Mozilla CA bundle.",
+  "normalized_file": "normalized.pem",
+  "certificate_count": 118,
+  "sha256": "427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285",
+  "generated_at_utc": "2026-12-03"
+}

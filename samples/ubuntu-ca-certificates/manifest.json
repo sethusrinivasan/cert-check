@@ -1,0 +1,10 @@
+{
+  "name": "ubuntu-ca-certificates",
+  "source_url": "https://packages.ubuntu.com/noble/ca-certificates",
+  "source_artifact": "/etc/ssl/certs/ca-certificates.crt",
+  "normalization": "Ubuntu/Debian system ca-certificates PEM bundle captured from host /etc/ssl/certs/ca-certificates.crt.",
+  "normalized_file": "normalized.pem",
+  "certificate_count": 112,
+  "sha256": "9771e053d72ed372b627a1c9a30e5a0e1eca75b68a71ff4c9b42e887726cfde5",
+  "generated_at_utc": "2026-12-03"
+}

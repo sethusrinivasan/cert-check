@@ -1,0 +1,303 @@
+{
+  "generated_at": "2026-12-03T01:02:14.060481565+00:00",
+  "is_partial": false,
+  "completion_percent": 100.0,
+  "source": "https://www.amazontrust.com/repository/",
+  "source_kind": "sample-aws-trust-services",
+  "source_captured_at": "2026-12-03 01:02:13",
+  "sources": [
+    {
+      "source": "https://www.amazontrust.com/repository/",
+      "source_kind": "sample-aws-trust-services",
+      "captured_at": "2026-12-03 01:02:13",
+      "certificate_count": 5
+    }
+  ],
+  "status": {
+    "imported": 5,
+    "scanned": 5,
+    "pending": 0,
+    "findings": 0,
+    "is_partial": false,
+    "completion_percent": 100.0,
+    "total_runs": 1,
+    "last_run": {
+      "id": 1,
+      "status": "completed",
+      "started_at": "2026-12-03 01:02:13",
+      "last_checkpoint_at": "2026-12-03 01:02:14",
+      "completed_at": "2026-12-03 01:02:14",
+      "duration_ms": 158,
+      "target_count": 5,
+      "scanned": 5,
+      "findings": 0,
+      "errors": 0,
+      "last_certificate_id": 5,
+      "certs_per_second": 31.65,
+      "policy_summary": "min_rsa_bits=2048, trust_store=none, blocklist=policies/distrusted-cas.txt, lua_check=checks/deep-posture.lua, allow_revocation_unknown=true, fetch_external=false"
+    }
+  },
+  "metrics": {
+    "severity_occurrences": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "affected_certificates_by_severity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "certificates": {
+      "total": 5,
+      "ca_count": 5,
+      "leaf_count": 0,
+      "self_issued_count": 5,
+      "unparseable_count": 0,
+      "compliant_count": 5
+    },
+    "expiry": {
+      "expired": 0,
+      "not_yet_valid": 0,
+      "expires_within_30_days": 0,
+      "expires_within_90_days": 0,
+      "valid_beyond_90_days": 5
+    },
+    "chain": {
+      "trusted_root": 0,
+      "chained_to_trust_store": 0,
+      "self_signed_unanchored": 5,
+      "chained_unanchored": 0,
+      "self_signed_untrusted": 0,
+      "chained_untrusted_root": 0,
+      "broken_chain": 0,
+      "pending_or_unparseable": 0
+    },
+    "key_algorithms": {
+      "ec-256": 1,
+      "ec-384": 1,
+      "rsa-2048": 2,
+      "rsa-4096": 1
+    },
+    "signature_algorithms": {
+      "ecdsaWithSHA256": 1,
+      "ecdsaWithSHA384": 1,
+      "sha256WithRSAEncryption": 2,
+      "sha384WithRSAEncryption": 1
+    }
+  },
+  "finding_summary": [],
+  "certificates": [
+    {
+      "id": 1,
+      "label": "samples/aws-trust-services/normalized.pem",
+      "fingerprint_sha256": "8ecde6884f3d87b1125ba31ac3fcb13d7016de7f57cc904fe1cb97c6ae98196e",
+      "spki_fingerprint_sha256": "fbe3018031f9586bcbf41727e417b7d1c45c2f47f93be372a17b96b50757d5a2",
+      "subject": "C=US, O=Amazon, CN=Amazon Root CA 1",
+      "issuer": "C=US, O=Amazon, CN=Amazon Root CA 1",
+      "not_before": "May 26 00:00:00 2015 +00:00",
+      "not_after": "Jan 17 00:00:00 2038 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "8ecde6884f3d87b1125ba31ac3fcb13d7016de7f57cc904fe1cb97c6ae98196e",
+      "chain_depth": 0,
+      "serial_number": "06:6c:9f:cf:99:bf:8c:0a:39:e2:f0:78:8a:43:e6:96:36:5b:ca",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 837,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15",
+        "2.5.29.14"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 2,
+      "label": "samples/aws-trust-services/normalized.pem",
+      "fingerprint_sha256": "1ba5b2aa8c65401a82960118f80bec4f62304d83cec4713a19c39c011ea46db4",
+      "spki_fingerprint_sha256": "7f4296fc5b6a4e3b35d3c369623e364ab1af381d8fa7121533c9d6c633ea2461",
+      "subject": "C=US, O=Amazon, CN=Amazon Root CA 2",
+      "issuer": "C=US, O=Amazon, CN=Amazon Root CA 2",
+      "not_before": "May 26 00:00:00 2015 +00:00",
+      "not_after": "May 26 00:00:00 2040 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "1ba5b2aa8c65401a82960118f80bec4f62304d83cec4713a19c39c011ea46db4",
+      "chain_depth": 0,
+      "serial_number": "06:6c:9f:d2:96:35:86:9f:0a:0f:e5:86:78:f8:5b:26:bb:8a:37",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1349,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-4096",
+      "key_size_bits": 4096,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.12",
+      "signature_algorithm_name": "sha384WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15",
+        "2.5.29.14"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 3,
+      "label": "samples/aws-trust-services/normalized.pem",
+      "fingerprint_sha256": "18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
+      "spki_fingerprint_sha256": "36abc32656acfc645c61b71613c4bf21c787f5cabbee48348d58597803d7abc9",
+      "subject": "C=US, O=Amazon, CN=Amazon Root CA 3",
+      "issuer": "C=US, O=Amazon, CN=Amazon Root CA 3",
+      "not_before": "May 26 00:00:00 2015 +00:00",
+      "not_after": "May 26 00:00:00 2040 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
+      "chain_depth": 0,
+      "serial_number": "06:6c:9f:d5:74:97:36:66:3f:3b:0b:9a:d9:e8:9e:76:03:f2:4a",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 442,
+      "key_algorithm": "1.2.840.10045.2.1",
+      "key_algorithm_name": "ec-256",
+      "key_size_bits": 256,
+      "rsa_exponent": null,
+      "signature_algorithm": "1.2.840.10045.4.3.2",
+      "signature_algorithm_name": "ecdsaWithSHA256",
+      "extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15",
+        "2.5.29.14"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 4,
+      "label": "samples/aws-trust-services/normalized.pem",
+      "fingerprint_sha256": "e35d28419ed02025cfa69038cd623962458da5c695fbdea3c22b0bfb25897092",
+      "spki_fingerprint_sha256": "f7ecded5c66047d28ed6466b543c40e0743abe81d109254dcf845d4c2c7853c5",
+      "subject": "C=US, O=Amazon, CN=Amazon Root CA 4",
+      "issuer": "C=US, O=Amazon, CN=Amazon Root CA 4",
+      "not_before": "May 26 00:00:00 2015 +00:00",
+      "not_after": "May 26 00:00:00 2040 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "e35d28419ed02025cfa69038cd623962458da5c695fbdea3c22b0bfb25897092",
+      "chain_depth": 0,
+      "serial_number": "06:6c:9f:d7:c1:bb:10:4c:29:43:e5:71:7b:7b:2c:c8:1a:c1:0e",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 502,
+      "key_algorithm": "1.2.840.10045.2.1",
+      "key_algorithm_name": "ec-384",
+      "key_size_bits": 384,
+      "rsa_exponent": null,
+      "signature_algorithm": "1.2.840.10045.4.3.3",
+      "signature_algorithm_name": "ecdsaWithSHA384",
+      "extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15",
+        "2.5.29.14"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "digital_signature",
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    },
+    {
+      "id": 5,
+      "label": "samples/aws-trust-services/normalized.pem",
+      "fingerprint_sha256": "568d6905a2c88708a4b3025190edcfedb1974a606a13c6e5290fcb2ae63edab5",
+      "spki_fingerprint_sha256": "2b071c59a0a0ae76b0eadb2bad23bad4580b69c3601b630c2eaf0613afa83f92",
+      "subject": "C=US, ST=Arizona, L=Scottsdale, O=Starfield Technologies, Inc., CN=Starfield Services Root Certificate Authority - G2",
+      "issuer": "C=US, ST=Arizona, L=Scottsdale, O=Starfield Technologies, Inc., CN=Starfield Services Root Certificate Authority - G2",
+      "not_before": "Sep  1 00:00:00 2009 +00:00",
+      "not_after": "Dec 31 23:59:59 2037 +00:00",
+      "is_ca": true,
+      "self_issued": true,
+      "chain_status": "self_signed_unanchored",
+      "issuer_fingerprint_sha256": "568d6905a2c88708a4b3025190edcfedb1974a606a13c6e5290fcb2ae63edab5",
+      "chain_depth": 0,
+      "serial_number": "00",
+      "certificate_version": "X509Version(2)",
+      "der_size_bytes": 1011,
+      "key_algorithm": "1.2.840.113549.1.1.1",
+      "key_algorithm_name": "rsa-2048",
+      "key_size_bits": 2048,
+      "rsa_exponent": 65537,
+      "signature_algorithm": "1.2.840.113549.1.1.11",
+      "signature_algorithm_name": "sha256WithRSAEncryption",
+      "extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15",
+        "2.5.29.14"
+      ],
+      "critical_extension_oids": [
+        "2.5.29.19",
+        "2.5.29.15"
+      ],
+      "san_dns_names": [],
+      "key_usage": [
+        "key_cert_sign",
+        "crl_sign"
+      ],
+      "extended_key_usage_oids": [],
+      "path_len_constraint": null,
+      "findings": []
+    }
+  ]
+}

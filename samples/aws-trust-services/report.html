@@ -1,0 +1,229 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>cert-check security report</title>
+<style>
+:root{--bg:#f6f8fa;--panel:#fff;--line:#d0d7de;--ink:#1f2328;--muted:#656d76;--critical:#cf222e;--high:#bc4c00;--medium:#9a6700;--low:#0969da;--ok:#1a7f37}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:1500px;margin:auto;padding:24px}
+h1{margin:0 0 4px;font-size:28px}h2{margin:0 0 14px;font-size:20px}h3{margin:0 0 8px;font-size:15px}.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;margin:18px 0;box-shadow:0 1px 2px #1f23280a}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:18px 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}.card strong{display:block;font-size:24px}.card span{color:var(--muted)}
+.critical{color:var(--critical)}.high{color:var(--high)}.medium{color:var(--medium)}.low{color:var(--low)}.ok{color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}th{background:#f6f8fa;position:sticky;top:0;cursor:pointer;white-space:nowrap}tr:hover{background:#f6f8fa}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}code{background:#eff1f3;padding:2px 4px;border-radius:4px}.table-wrap{overflow:auto;max-height:720px;border:1px solid var(--line);border-radius:6px}
+.finding{border-left:4px solid var(--medium);padding:8px 12px;margin:8px 0;background:#f6f8fa}.finding.high{border-color:var(--high)}.finding.critical{border-color:var(--critical)}.finding.low{border-color:var(--low)}details{margin:8px 0}summary{cursor:pointer;font-weight:600;padding:5px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.kv{margin:4px 0}.kv b{display:inline-block;min-width:145px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.toolbar input,.toolbar select{padding:7px;border:1px solid var(--line);border-radius:6px;background:white}pre{white-space:pre-wrap;background:#f6f8fa;padding:10px;overflow:auto}@media(max-width:700px){main{padding:12px}.panel{padding:12px}}
+</style></head><body><main><header><h1>Certificate security report</h1><div class="muted">Generated 2026-12-03T01:02:14.063374296+00:00</div><div class="muted">Source: <a href="https://www.amazontrust.com/repository/" target="_blank" rel="noopener noreferrer">https://www.amazontrust.com/repository/</a> · kind: sample-aws-trust-services · captured: 2026-12-03 01:02:13</div></header>
+<section class="cards"><div class="card"><strong>5</strong><span>Imported</span></div><div class="card"><strong>5</strong><span>Scanned</span></div><div class="card"><strong>5</strong><span>Compliant</span></div><div class="card"><strong>0</strong><span>Findings</span></div><div class="card"><strong>0</strong><span>Pending</span></div><div class="card"><strong>0</strong><span>Unique rules</span></div><div class="card"><strong>158 ms</strong><span>Last scan</span></div></section><section class="panel"><h2>Posture metrics</h2><div class="grid">
+<div><h3>Findings by severity</h3><div class="kv"><b>Critical</b><span class="critical">0 occurrences (0 certs)</span></div><div class="kv"><b>High</b><span class="high">0 occurrences (0 certs)</span></div><div class="kv"><b>Medium</b><span class="medium">0 occurrences (0 certs)</span></div><div class="kv"><b>Low</b><span class="low">0 occurrences (0 certs)</span></div></div>
+<div><h3>Validity horizon</h3><div class="kv"><b>Expired</b>0</div><div class="kv"><b>Not yet valid</b>0</div><div class="kv"><b>&le; 30 days</b>0</div><div class="kv"><b>31–90 days</b>0</div><div class="kv"><b>&gt; 90 days</b>5</div></div>
+<div><h3>Trust-chain posture</h3><div class="kv"><b>Trusted root</b>0</div><div class="kv"><b>Chained (store)</b>0</div><div class="kv"><b>Self-signed (unanchored)</b>5</div><div class="kv"><b>Chained (unanchored)</b>0</div><div class="kv"><b>Untrusted</b>0</div><div class="kv"><b>Broken chain</b>0</div></div>
+<div><h3>Algorithms</h3><div class="kv"><b>Keys</b>ec-256: 1, ec-384: 1, rsa-2048: 2, rsa-4096: 1</div><div class="kv"><b>Signatures</b>ecdsaWithSHA256: 1, ecdsaWithSHA384: 1, sha256WithRSAEncryption: 2, sha384WithRSAEncryption: 1</div></div>
+</div></section><section class="panel"><h2>Executive summary</h2><p class="ok"><strong>No findings recorded.</strong></p></section><section class="panel"><h2>Certificate inventory</h2>
+<div class="toolbar"><input id="cert-filter" placeholder="Filter subject, issuer, fingerprint..." oninput="filterCertificates()"><select id="severity-filter" onchange="filterCertificates()"><option value="">All severities</option><option>critical</option><option>high</option><option>medium</option><option>low</option><option>none</option></select><select id="chain-filter" onchange="filterCertificates()"><option value="">All chain states</option><option>trusted_root</option><option>chained_to_trust_store</option><option>self_signed_unanchored</option><option>chained_unanchored</option><option>self_signed_untrusted</option><option>chained_untrusted_root</option><option>broken_chain</option></select></div>
+<div class="table-wrap"><table id="certificates"><thead><tr><th data-type="number">ID</th><th data-type="text">Subject</th><th data-type="text">Issuer</th><th data-type="date">Validity</th><th data-type="text">Key</th><th data-type="text">Signature</th><th data-type="text">Chain</th><th data-type="text">CA</th><th data-type="number">Findings</th><th>Technical details</th></tr></thead><tbody><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, O=Amazon, CN=Amazon Root CA 1 C=US, O=Amazon, CN=Amazon Root CA 1 8ecde6884f3d87b1125ba31ac3fcb13d7016de7f57cc904fe1cb97c6ae98196e fbe3018031f9586bcbf41727e417b7d1c45c2f47f93be372a17b96b50757d5a2"><td>1</td><td>C=US, O=Amazon, CN=Amazon Root CA 1</td><td>C=US, O=Amazon, CN=Amazon Root CA 1</td><td data-sort="Jan 17 00:00:00 2038 +00:00"><span>May 26 00:00:00 2015 +00:00</span><br><span class="muted">to Jan 17 00:00:00 2038 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">8ecde6884f3d87b1125ba31ac3fcb13d7016de7f57cc904fe1cb97c6ae98196e</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">fbe3018031f9586bcbf41727e417b7d1c45c2f47f93be372a17b96b50757d5a2</span></div><div class="kv"><b>Issuer FP</b><span class="mono">8ecde6884f3d87b1125ba31ac3fcb13d7016de7f57cc904fe1cb97c6ae98196e</span></div><div class="kv"><b>Serial</b><span class="mono">06:6c:9f:cf:99:bf:8c:0a:39:e2:f0:78:8a:43:e6:96:36:5b:ca</span></div><div class="kv"><b>Validity</b>May 26 00:00:00 2015 +00:00 to Jan 17 00:00:00 2038 +00:00</div><div class="kv"><b>DER size</b>837 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.19, 2.5.29.15, 2.5.29.14</div><div class="kv"><b>Critical extensions</b>2.5.29.19, 2.5.29.15</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 1,
+  &quot;label&quot;: &quot;samples/aws-trust-services/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;8ecde6884f3d87b1125ba31ac3fcb13d7016de7f57cc904fe1cb97c6ae98196e&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;fbe3018031f9586bcbf41727e417b7d1c45c2f47f93be372a17b96b50757d5a2&quot;,
+  &quot;subject&quot;: &quot;C=US, O=Amazon, CN=Amazon Root CA 1&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=Amazon, CN=Amazon Root CA 1&quot;,
+  &quot;not_before&quot;: &quot;May 26 00:00:00 2015 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Jan 17 00:00:00 2038 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;8ecde6884f3d87b1125ba31ac3fcb13d7016de7f57cc904fe1cb97c6ae98196e&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;06:6c:9f:cf:99:bf:8c:0a:39:e2:f0:78:8a:43:e6:96:36:5b:ca&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 837,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.14&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, O=Amazon, CN=Amazon Root CA 2 C=US, O=Amazon, CN=Amazon Root CA 2 1ba5b2aa8c65401a82960118f80bec4f62304d83cec4713a19c39c011ea46db4 7f4296fc5b6a4e3b35d3c369623e364ab1af381d8fa7121533c9d6c633ea2461"><td>2</td><td>C=US, O=Amazon, CN=Amazon Root CA 2</td><td>C=US, O=Amazon, CN=Amazon Root CA 2</td><td data-sort="May 26 00:00:00 2040 +00:00"><span>May 26 00:00:00 2015 +00:00</span><br><span class="muted">to May 26 00:00:00 2040 +00:00</span></td><td>rsa-4096</td><td><code>sha384WithRSAEncryption</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">1ba5b2aa8c65401a82960118f80bec4f62304d83cec4713a19c39c011ea46db4</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">7f4296fc5b6a4e3b35d3c369623e364ab1af381d8fa7121533c9d6c633ea2461</span></div><div class="kv"><b>Issuer FP</b><span class="mono">1ba5b2aa8c65401a82960118f80bec4f62304d83cec4713a19c39c011ea46db4</span></div><div class="kv"><b>Serial</b><span class="mono">06:6c:9f:d2:96:35:86:9f:0a:0f:e5:86:78:f8:5b:26:bb:8a:37</span></div><div class="kv"><b>Validity</b>May 26 00:00:00 2015 +00:00 to May 26 00:00:00 2040 +00:00</div><div class="kv"><b>DER size</b>1349 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.19, 2.5.29.15, 2.5.29.14</div><div class="kv"><b>Critical extensions</b>2.5.29.19, 2.5.29.15</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 2,
+  &quot;label&quot;: &quot;samples/aws-trust-services/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;1ba5b2aa8c65401a82960118f80bec4f62304d83cec4713a19c39c011ea46db4&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;7f4296fc5b6a4e3b35d3c369623e364ab1af381d8fa7121533c9d6c633ea2461&quot;,
+  &quot;subject&quot;: &quot;C=US, O=Amazon, CN=Amazon Root CA 2&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=Amazon, CN=Amazon Root CA 2&quot;,
+  &quot;not_before&quot;: &quot;May 26 00:00:00 2015 +00:00&quot;,
+  &quot;not_after&quot;: &quot;May 26 00:00:00 2040 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;1ba5b2aa8c65401a82960118f80bec4f62304d83cec4713a19c39c011ea46db4&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;06:6c:9f:d2:96:35:86:9f:0a:0f:e5:86:78:f8:5b:26:bb:8a:37&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1349,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-4096&quot;,
+  &quot;key_size_bits&quot;: 4096,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.12&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha384WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.14&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, O=Amazon, CN=Amazon Root CA 3 C=US, O=Amazon, CN=Amazon Root CA 3 18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4 36abc32656acfc645c61b71613c4bf21c787f5cabbee48348d58597803d7abc9"><td>3</td><td>C=US, O=Amazon, CN=Amazon Root CA 3</td><td>C=US, O=Amazon, CN=Amazon Root CA 3</td><td data-sort="May 26 00:00:00 2040 +00:00"><span>May 26 00:00:00 2015 +00:00</span><br><span class="muted">to May 26 00:00:00 2040 +00:00</span></td><td>ec-256</td><td><code>ecdsaWithSHA256</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">36abc32656acfc645c61b71613c4bf21c787f5cabbee48348d58597803d7abc9</span></div><div class="kv"><b>Issuer FP</b><span class="mono">18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4</span></div><div class="kv"><b>Serial</b><span class="mono">06:6c:9f:d5:74:97:36:66:3f:3b:0b:9a:d9:e8:9e:76:03:f2:4a</span></div><div class="kv"><b>Validity</b>May 26 00:00:00 2015 +00:00 to May 26 00:00:00 2040 +00:00</div><div class="kv"><b>DER size</b>442 bytes</div><div class="kv"><b>RSA exponent</b>n/a</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.19, 2.5.29.15, 2.5.29.14</div><div class="kv"><b>Critical extensions</b>2.5.29.19, 2.5.29.15</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 3,
+  &quot;label&quot;: &quot;samples/aws-trust-services/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;36abc32656acfc645c61b71613c4bf21c787f5cabbee48348d58597803d7abc9&quot;,
+  &quot;subject&quot;: &quot;C=US, O=Amazon, CN=Amazon Root CA 3&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=Amazon, CN=Amazon Root CA 3&quot;,
+  &quot;not_before&quot;: &quot;May 26 00:00:00 2015 +00:00&quot;,
+  &quot;not_after&quot;: &quot;May 26 00:00:00 2040 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;06:6c:9f:d5:74:97:36:66:3f:3b:0b:9a:d9:e8:9e:76:03:f2:4a&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 442,
+  &quot;key_algorithm&quot;: &quot;1.2.840.10045.2.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;ec-256&quot;,
+  &quot;key_size_bits&quot;: 256,
+  &quot;rsa_exponent&quot;: null,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.10045.4.3.2&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;ecdsaWithSHA256&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.14&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, O=Amazon, CN=Amazon Root CA 4 C=US, O=Amazon, CN=Amazon Root CA 4 e35d28419ed02025cfa69038cd623962458da5c695fbdea3c22b0bfb25897092 f7ecded5c66047d28ed6466b543c40e0743abe81d109254dcf845d4c2c7853c5"><td>4</td><td>C=US, O=Amazon, CN=Amazon Root CA 4</td><td>C=US, O=Amazon, CN=Amazon Root CA 4</td><td data-sort="May 26 00:00:00 2040 +00:00"><span>May 26 00:00:00 2015 +00:00</span><br><span class="muted">to May 26 00:00:00 2040 +00:00</span></td><td>ec-384</td><td><code>ecdsaWithSHA384</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">e35d28419ed02025cfa69038cd623962458da5c695fbdea3c22b0bfb25897092</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">f7ecded5c66047d28ed6466b543c40e0743abe81d109254dcf845d4c2c7853c5</span></div><div class="kv"><b>Issuer FP</b><span class="mono">e35d28419ed02025cfa69038cd623962458da5c695fbdea3c22b0bfb25897092</span></div><div class="kv"><b>Serial</b><span class="mono">06:6c:9f:d7:c1:bb:10:4c:29:43:e5:71:7b:7b:2c:c8:1a:c1:0e</span></div><div class="kv"><b>Validity</b>May 26 00:00:00 2015 +00:00 to May 26 00:00:00 2040 +00:00</div><div class="kv"><b>DER size</b>502 bytes</div><div class="kv"><b>RSA exponent</b>n/a</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.19, 2.5.29.15, 2.5.29.14</div><div class="kv"><b>Critical extensions</b>2.5.29.19, 2.5.29.15</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>digital_signature, key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 4,
+  &quot;label&quot;: &quot;samples/aws-trust-services/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;e35d28419ed02025cfa69038cd623962458da5c695fbdea3c22b0bfb25897092&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;f7ecded5c66047d28ed6466b543c40e0743abe81d109254dcf845d4c2c7853c5&quot;,
+  &quot;subject&quot;: &quot;C=US, O=Amazon, CN=Amazon Root CA 4&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=Amazon, CN=Amazon Root CA 4&quot;,
+  &quot;not_before&quot;: &quot;May 26 00:00:00 2015 +00:00&quot;,
+  &quot;not_after&quot;: &quot;May 26 00:00:00 2040 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;e35d28419ed02025cfa69038cd623962458da5c695fbdea3c22b0bfb25897092&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;06:6c:9f:d7:c1:bb:10:4c:29:43:e5:71:7b:7b:2c:c8:1a:c1:0e&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 502,
+  &quot;key_algorithm&quot;: &quot;1.2.840.10045.2.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;ec-384&quot;,
+  &quot;key_size_bits&quot;: 384,
+  &quot;rsa_exponent&quot;: null,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.10045.4.3.3&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;ecdsaWithSHA384&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.14&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;,
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, ST=Arizona, L=Scottsdale, O=Starfield Technologies, Inc., CN=Starfield Services Root Certificate Authority - G2 C=US, ST=Arizona, L=Scottsdale, O=Starfield Technologies, Inc., CN=Starfield Services Root Certificate Authority - G2 568d6905a2c88708a4b3025190edcfedb1974a606a13c6e5290fcb2ae63edab5 2b071c59a0a0ae76b0eadb2bad23bad4580b69c3601b630c2eaf0613afa83f92"><td>5</td><td>C=US, ST=Arizona, L=Scottsdale, O=Starfield Technologies, Inc., CN=Starfield Services Root Certificate Authority - G2</td><td>C=US, ST=Arizona, L=Scottsdale, O=Starfield Technologies, Inc., CN=Starfield Services Root Certificate Authority - G2</td><td data-sort="Dec 31 23:59:59 2037 +00:00"><span>Sep  1 00:00:00 2009 +00:00</span><br><span class="muted">to Dec 31 23:59:59 2037 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">568d6905a2c88708a4b3025190edcfedb1974a606a13c6e5290fcb2ae63edab5</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">2b071c59a0a0ae76b0eadb2bad23bad4580b69c3601b630c2eaf0613afa83f92</span></div><div class="kv"><b>Issuer FP</b><span class="mono">568d6905a2c88708a4b3025190edcfedb1974a606a13c6e5290fcb2ae63edab5</span></div><div class="kv"><b>Serial</b><span class="mono">00</span></div><div class="kv"><b>Validity</b>Sep  1 00:00:00 2009 +00:00 to Dec 31 23:59:59 2037 +00:00</div><div class="kv"><b>DER size</b>1011 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.19, 2.5.29.15, 2.5.29.14</div><div class="kv"><b>Critical extensions</b>2.5.29.19, 2.5.29.15</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 5,
+  &quot;label&quot;: &quot;samples/aws-trust-services/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;568d6905a2c88708a4b3025190edcfedb1974a606a13c6e5290fcb2ae63edab5&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;2b071c59a0a0ae76b0eadb2bad23bad4580b69c3601b630c2eaf0613afa83f92&quot;,
+  &quot;subject&quot;: &quot;C=US, ST=Arizona, L=Scottsdale, O=Starfield Technologies, Inc., CN=Starfield Services Root Certificate Authority - G2&quot;,
+  &quot;issuer&quot;: &quot;C=US, ST=Arizona, L=Scottsdale, O=Starfield Technologies, Inc., CN=Starfield Services Root Certificate Authority - G2&quot;,
+  &quot;not_before&quot;: &quot;Sep  1 00:00:00 2009 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Dec 31 23:59:59 2037 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;568d6905a2c88708a4b3025190edcfedb1974a606a13c6e5290fcb2ae63edab5&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;00&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1011,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.14&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr></tbody></table></div></section><footer class="muted">Click table headers to sort. Use the filter, severity, and chain selectors, then expand technical details as needed.</footer>
+<script>
+function severityRank(v){return ({critical:0,high:1,medium:2,low:3,none:4})[v]??5}
+function filterCertificates(){const q=document.getElementById('cert-filter').value.toLowerCase(),s=document.getElementById('severity-filter').value,c=document.getElementById('chain-filter').value;document.querySelectorAll('#certificates tbody tr').forEach(r=>{r.hidden=(q&&!r.dataset.search.toLowerCase().includes(q))||(s&&r.dataset.severity!==s)||(c&&r.dataset.chain!==c)})}
+document.querySelectorAll('table').forEach(table=>table.querySelectorAll('th[data-type]').forEach((th,i)=>th.addEventListener('click',()=>{const body=table.tBodies[0],rows=[...body.rows],type=th.dataset.type,dir=th.dataset.dir==='asc'?'desc':'asc';th.dataset.dir=dir;rows.sort((a,b)=>{let x=a.cells[i].dataset.sort||a.cells[i].innerText.trim(),y=b.cells[i].dataset.sort||b.cells[i].innerText.trim();if(type==='number'){x=Number(x)||0;y=Number(y)||0}else if(type==='severity'){x=severityRank(x.toLowerCase());y=severityRank(y.toLowerCase())}else{x=x.toLowerCase();y=y.toLowerCase()}return (x>y?1:x<y?-1:0)*(dir==='asc'?1:-1)});rows.forEach(r=>body.appendChild(r))})));
+</script></main></body></html>

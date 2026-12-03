@@ -1,0 +1,9 @@
+/target/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+_site/
+.DS_Store
+aws-trust-report.*
+__pycache__/
+*.pyc

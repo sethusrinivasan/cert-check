@@ -1,0 +1,54 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CertCheckCallerIdentity",
+      "Effect": "Allow",
+      "Action": [
+        "sts:GetCallerIdentity"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "CertCheckElbv2TrustStoresReadOnly",
+      "Effect": "Allow",
+      "Action": [
+        "elasticloadbalancing:DescribeTrustStores",
+        "elasticloadbalancing:GetTrustStoreCaCertificatesBundle",
+        "elasticloadbalancing:DescribeTrustStoreRevocations"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "CertCheckRolesAnywhereTrustAnchorsReadOnly",
+      "Effect": "Allow",
+      "Action": [
+        "rolesanywhere:ListTrustAnchors",
+        "rolesanywhere:GetTrustAnchor"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "CertCheckAcmAndPrivateCaReadOnly",
+      "Effect": "Allow",
+      "Action": [
+        "acm:ListCertificates",
+        "acm:GetCertificate",
+        "acm-pca:ListCertificateAuthorities",
+        "acm-pca:GetCertificateAuthorityCertificate"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "CertCheckIamAndCloudFrontTrustReadOnly",
+      "Effect": "Allow",
+      "Action": [
+        "iam:ListServerCertificates",
+        "iam:GetServerCertificate",
+        "cloudfront:ListTrustStores",
+        "cloudfront:GetTrustStore"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

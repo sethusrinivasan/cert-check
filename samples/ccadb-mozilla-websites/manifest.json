@@ -1,0 +1,10 @@
+{
+  "name": "ccadb-mozilla-websites",
+  "source_url": "https://ccadb.my.salesforce-sites.com/mozilla/IncludedRootsPEMTxt?TrustBitsInclude=Websites",
+  "source_artifact": "IncludedRootsPEM.txt",
+  "normalization": "Live Common CA Database (CCADB) Mozilla Websites-trusted root PEM export.",
+  "normalized_file": "normalized.pem",
+  "certificate_count": 112,
+  "sha256": "4d5d68b49a30f7a28efb573a9dce4fbe54a91dd99cf53419fbf783638e39b852",
+  "generated_at_utc": "2026-12-03"
+}

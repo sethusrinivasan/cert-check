@@ -1,0 +1,10 @@
+{
+  "name": "kubernetes",
+  "source_url": "https://kubernetes.io/docs/setup/best-practices/certificates/",
+  "source_artifact": "source-ca.crt",
+  "normalization": "Generated local test CA labeled as Kubernetes-shaped material; no universal public cluster CA exists.",
+  "normalized_file": "normalized.pem",
+  "certificate_count": 1,
+  "sha256": "d2c35a20fa8abd228fe998e473f4b4d461cb57111c8466c065784f3355704d1e",
+  "generated_at_utc": "2026-11-03"
+}

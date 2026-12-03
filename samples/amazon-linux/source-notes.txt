@@ -1,0 +1,1 @@
+Amazon Linux ca-certificates is delivered by the Amazon Linux image/package; this normalized comparison corpus is the current Mozilla CA set.

@@ -1,0 +1,408 @@
+{
+  "total_attempted": 100,
+  "succeeded": 99,
+  "failed": [
+    {
+      "host": "www.starbucks.com",
+      "error": "Command '['openssl', 's_client', '-connect', 'www.starbucks.com:443', '-servername', 'www.starbucks.com', '-showcerts']' timed out after 5 seconds"
+    }
+  ],
+  "hosts": [
+    {
+      "host": "www.apple.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.microsoft.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.google.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.amazon.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.meta.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.nvidia.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.oracle.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.salesforce.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.adobe.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.cisco.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.ibm.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.intel.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.amd.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.qualcomm.com",
+      "certs_in_chain": 4
+    },
+    {
+      "host": "www.broadcom.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.servicenow.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.intuit.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.netflix.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.uber.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.airbnb.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.cloudflare.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.snowflake.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.datadoghq.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.crowdstrike.com",
+      "certs_in_chain": 4
+    },
+    {
+      "host": "www.paloaltonetworks.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.jpmorganchase.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.bankofamerica.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.wellsfargo.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.citigroup.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.goldmansachs.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.morganstanley.com",
+      "certs_in_chain": 4
+    },
+    {
+      "host": "www.blackrock.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.schwab.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.fidelity.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.visa.com",
+      "certs_in_chain": 4
+    },
+    {
+      "host": "www.mastercard.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.americanexpress.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.paypal.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.capitalone.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.usbank.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.pnc.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.truist.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.berkshirehathaway.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.statefarm.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.allstate.com",
+      "certs_in_chain": 4
+    },
+    {
+      "host": "www.progressive.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.walmart.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.costco.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.target.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.homedepot.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.lowes.com",
+      "certs_in_chain": 4
+    },
+    {
+      "host": "www.bestbuy.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.kroger.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.mcdonalds.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.nike.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.coca-cola.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.pepsico.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.pg.com",
+      "certs_in_chain": 4
+    },
+    {
+      "host": "www.ebay.com",
+      "certs_in_chain": 4
+    },
+    {
+      "host": "www.etsy.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.unitedhealthgroup.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.cvshealth.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.jnj.com",
+      "certs_in_chain": 4
+    },
+    {
+      "host": "www.pfizer.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.merck.com",
+      "certs_in_chain": 4
+    },
+    {
+      "host": "www.lilly.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.abbvie.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.amgen.com",
+      "certs_in_chain": 4
+    },
+    {
+      "host": "www.gilead.com",
+      "certs_in_chain": 4
+    },
+    {
+      "host": "www.medtronic.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.cigna.com",
+      "certs_in_chain": 4
+    },
+    {
+      "host": "www.elevancehealth.com",
+      "certs_in_chain": 4
+    },
+    {
+      "host": "www.humana.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.mckesson.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.att.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.verizon.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.t-mobile.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.comcast.com",
+      "certs_in_chain": 4
+    },
+    {
+      "host": "www.thewaltdisneycompany.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.charter.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.paramount.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.exxonmobil.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.chevron.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.conocophillips.com",
+      "certs_in_chain": 4
+    },
+    {
+      "host": "www.ge.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.honeywell.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.caterpillar.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.deere.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.3m.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.boeing.com",
+      "certs_in_chain": 4
+    },
+    {
+      "host": "www.lockheedmartin.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.rtx.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.northropgrumman.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.ford.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.gm.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.tesla.com",
+      "certs_in_chain": 2
+    },
+    {
+      "host": "www.ups.com",
+      "certs_in_chain": 3
+    },
+    {
+      "host": "www.fedex.com",
+      "certs_in_chain": 4
+    },
+    {
+      "host": "www.delta.com",
+      "certs_in_chain": 2
+    }
+  ]
+}

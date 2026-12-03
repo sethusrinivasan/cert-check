@@ -1,0 +1,298 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>cert-check security report</title>
+<style>
+:root{--bg:#f6f8fa;--panel:#fff;--line:#d0d7de;--ink:#1f2328;--muted:#656d76;--critical:#cf222e;--high:#bc4c00;--medium:#9a6700;--low:#0969da;--ok:#1a7f37}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:1500px;margin:auto;padding:24px}
+h1{margin:0 0 4px;font-size:28px}h2{margin:0 0 14px;font-size:20px}h3{margin:0 0 8px;font-size:15px}.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;margin:18px 0;box-shadow:0 1px 2px #1f23280a}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:18px 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}.card strong{display:block;font-size:24px}.card span{color:var(--muted)}
+.critical{color:var(--critical)}.high{color:var(--high)}.medium{color:var(--medium)}.low{color:var(--low)}.ok{color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}th{background:#f6f8fa;position:sticky;top:0;cursor:pointer;white-space:nowrap}tr:hover{background:#f6f8fa}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}code{background:#eff1f3;padding:2px 4px;border-radius:4px}.table-wrap{overflow:auto;max-height:720px;border:1px solid var(--line);border-radius:6px}
+.finding{border-left:4px solid var(--medium);padding:8px 12px;margin:8px 0;background:#f6f8fa}.finding.high{border-color:var(--high)}.finding.critical{border-color:var(--critical)}.finding.low{border-color:var(--low)}details{margin:8px 0}summary{cursor:pointer;font-weight:600;padding:5px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.kv{margin:4px 0}.kv b{display:inline-block;min-width:145px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.toolbar input,.toolbar select{padding:7px;border:1px solid var(--line);border-radius:6px;background:white}pre{white-space:pre-wrap;background:#f6f8fa;padding:10px;overflow:auto}@media(max-width:700px){main{padding:12px}.panel{padding:12px}}
+</style></head><body><main><header><h1>Certificate security report</h1><div class="muted">Generated 2026-12-03T01:02:14.891406682+00:00</div><div class="muted">Source: <a href="https://github.com/salrashid123/envoy_mtls" target="_blank" rel="noopener noreferrer">https://github.com/salrashid123/envoy_mtls</a> · kind: sample-envoy · captured: 2026-12-03 01:02:14</div></header>
+<section class="cards"><div class="card"><strong>5</strong><span>Imported</span></div><div class="card"><strong>5</strong><span>Scanned</span></div><div class="card"><strong>1</strong><span>Compliant</span></div><div class="card"><strong>4</strong><span>Findings</span></div><div class="card"><strong>0</strong><span>Pending</span></div><div class="card"><strong>1</strong><span>Unique rules</span></div><div class="card"><strong>2 ms</strong><span>Last scan</span></div></section><section class="panel"><h2>Posture metrics</h2><div class="grid">
+<div><h3>Findings by severity</h3><div class="kv"><b>Critical</b><span class="critical">0 occurrences (0 certs)</span></div><div class="kv"><b>High</b><span class="high">0 occurrences (0 certs)</span></div><div class="kv"><b>Medium</b><span class="medium">0 occurrences (0 certs)</span></div><div class="kv"><b>Low</b><span class="low">4 occurrences (4 certs)</span></div></div>
+<div><h3>Validity horizon</h3><div class="kv"><b>Expired</b>0</div><div class="kv"><b>Not yet valid</b>0</div><div class="kv"><b>&le; 30 days</b>0</div><div class="kv"><b>31–90 days</b>0</div><div class="kv"><b>&gt; 90 days</b>5</div></div>
+<div><h3>Trust-chain posture</h3><div class="kv"><b>Trusted root</b>0</div><div class="kv"><b>Chained (store)</b>0</div><div class="kv"><b>Self-signed (unanchored)</b>1</div><div class="kv"><b>Chained (unanchored)</b>4</div><div class="kv"><b>Untrusted</b>0</div><div class="kv"><b>Broken chain</b>0</div></div>
+<div><h3>Algorithms</h3><div class="kv"><b>Keys</b>rsa-2048: 5</div><div class="kv"><b>Signatures</b>sha256WithRSAEncryption: 5</div></div>
+</div></section><section class="panel"><h2>Executive summary</h2><div class="table-wrap"><table id="summary"><thead><tr><th data-type="severity">Severity</th><th data-type="text">Code</th><th data-type="number">Occurrences</th><th data-type="number">Certificates</th><th data-type="text">Meaning</th><th data-type="text">Action and evidence</th></tr></thead><tbody><tr><td class="low">LOW</td><td><code>no_embedded_sct</code></td><td>4</td><td>4</td><td>Leaf certificate has no embedded Signed Certificate Timestamp</td><td>Confirm CT coverage through the deployment and issuance records.<details><summary>Classification basis and evidence</summary><p>Informational policy; absence of embedded SCT is not proof of missing CT compliance.</p><ul><li>RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)</li></ul></details></td></tr></tbody></table></div></section><section class="panel"><h2>Certificate inventory</h2>
+<div class="toolbar"><input id="cert-filter" placeholder="Filter subject, issuer, fingerprint..." oninput="filterCertificates()"><select id="severity-filter" onchange="filterCertificates()"><option value="">All severities</option><option>critical</option><option>high</option><option>medium</option><option>low</option><option>none</option></select><select id="chain-filter" onchange="filterCertificates()"><option value="">All chain states</option><option>trusted_root</option><option>chained_to_trust_store</option><option>self_signed_unanchored</option><option>chained_unanchored</option><option>self_signed_untrusted</option><option>chained_untrusted_root</option><option>broken_chain</option></select></div>
+<div class="table-wrap"><table id="certificates"><thead><tr><th data-type="number">ID</th><th data-type="text">Subject</th><th data-type="text">Issuer</th><th data-type="date">Validity</th><th data-type="text">Key</th><th data-type="text">Signature</th><th data-type="text">Chain</th><th data-type="text">CA</th><th data-type="number">Findings</th><th>Technical details</th></tr></thead><tbody><tr data-severity="none" data-chain="self_signed_unanchored" data-search="C=US, O=Google, OU=Enterprise, CN=Single Root CA C=US, O=Google, OU=Enterprise, CN=Single Root CA 18fbcd207554cea0ecb377bd7ac38ebb8423a37045fe80760f77fcee6a902311 0e3bbdebe912c076b9b50b671122fd30e4468a8f9d4eedc87d764bcefd71c1a8"><td>1</td><td>C=US, O=Google, OU=Enterprise, CN=Single Root CA</td><td>C=US, O=Google, OU=Enterprise, CN=Single Root CA</td><td data-sort="Nov 16 13:52:13 2034 +00:00"><span>Nov 16 13:52:13 2024 +00:00</span><br><span class="muted">to Nov 16 13:52:13 2034 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>self_signed_unanchored</code></td><td>true</td><td class="ok">0</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">18fbcd207554cea0ecb377bd7ac38ebb8423a37045fe80760f77fcee6a902311</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">0e3bbdebe912c076b9b50b671122fd30e4468a8f9d4eedc87d764bcefd71c1a8</span></div><div class="kv"><b>Issuer FP</b><span class="mono">18fbcd207554cea0ecb377bd7ac38ebb8423a37045fe80760f77fcee6a902311</span></div><div class="kv"><b>Serial</b><span class="mono">01</span></div><div class="kv"><b>Validity</b>Nov 16 13:52:13 2024 +00:00 to Nov 16 13:52:13 2034 +00:00</div><div class="kv"><b>DER size</b>890 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 2.5.29.19, 2.5.29.14, 2.5.29.35</div><div class="kv"><b>Critical extensions</b>2.5.29.15, 2.5.29.19</div><div class="kv"><b>DNS SANs</b></div><div class="kv"><b>Key Usage</b>key_cert_sign, crl_sign</div><div class="kv"><b>Extended Key Usage</b></div></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 1,
+  &quot;label&quot;: &quot;samples/envoy/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;18fbcd207554cea0ecb377bd7ac38ebb8423a37045fe80760f77fcee6a902311&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;0e3bbdebe912c076b9b50b671122fd30e4468a8f9d4eedc87d764bcefd71c1a8&quot;,
+  &quot;subject&quot;: &quot;C=US, O=Google, OU=Enterprise, CN=Single Root CA&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=Google, OU=Enterprise, CN=Single Root CA&quot;,
+  &quot;not_before&quot;: &quot;Nov 16 13:52:13 2024 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Nov 16 13:52:13 2034 +00:00&quot;,
+  &quot;is_ca&quot;: true,
+  &quot;self_issued&quot;: true,
+  &quot;chain_status&quot;: &quot;self_signed_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;18fbcd207554cea0ecb377bd7ac38ebb8423a37045fe80760f77fcee6a902311&quot;,
+  &quot;chain_depth&quot;: 0,
+  &quot;serial_number&quot;: &quot;01&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 890,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.14&quot;,
+    &quot;2.5.29.35&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;
+  ],
+  &quot;san_dns_names&quot;: [],
+  &quot;key_usage&quot;: [
+    &quot;key_cert_sign&quot;,
+    &quot;crl_sign&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: []
+}</pre></details></details></td></tr><tr data-severity="low" data-chain="chained_unanchored" data-search="C=US, O=Google, OU=Enterprise, CN=http.domain.com C=US, O=Google, OU=Enterprise, CN=Single Root CA 90b421d2d8ed98f0aab2f105cf9c8d0365f1f5064da66c6677824aeadcd0e0ac a95f854ea39f8aa723bd2a55cd90617831ffe39df91d961d54e05399b387a201"><td>2</td><td>C=US, O=Google, OU=Enterprise, CN=http.domain.com</td><td>C=US, O=Google, OU=Enterprise, CN=Single Root CA</td><td data-sort="Nov 16 13:55:33 2034 +00:00"><span>Nov 16 13:55:33 2024 +00:00</span><br><span class="muted">to Nov 16 13:55:33 2034 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>chained_unanchored</code></td><td>false</td><td class="low">1</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">90b421d2d8ed98f0aab2f105cf9c8d0365f1f5064da66c6677824aeadcd0e0ac</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">a95f854ea39f8aa723bd2a55cd90617831ffe39df91d961d54e05399b387a201</span></div><div class="kv"><b>Issuer FP</b><span class="mono">18fbcd207554cea0ecb377bd7ac38ebb8423a37045fe80760f77fcee6a902311</span></div><div class="kv"><b>Serial</b><span class="mono">02</span></div><div class="kv"><b>Validity</b>Nov 16 13:55:33 2024 +00:00 to Nov 16 13:55:33 2034 +00:00</div><div class="kv"><b>DER size</b>1069 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 2.5.29.19, 2.5.29.37, 2.5.29.14, 2.5.29.35, 1.3.6.1.5.5.7.1.1, 2.5.29.31, 2.5.29.17</div><div class="kv"><b>Critical extensions</b>2.5.29.15</div><div class="kv"><b>DNS SANs</b>http.domain.com</div><div class="kv"><b>Key Usage</b>digital_signature</div><div class="kv"><b>Extended Key Usage</b>1.3.6.1.5.5.7.3.1</div></div><div class="finding low"><strong>LOW</strong> <code>no_embedded_sct</code><br>Leaf certificate has no embedded Signed Certificate Timestamp<br><span class="muted">Action: Confirm CT coverage through the deployment and issuance records.</span><details><summary>Basis and evidence</summary><p>Informational policy; absence of embedded SCT is not proof of missing CT compliance.</p><ul><li>RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)</li></ul></details></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 2,
+  &quot;label&quot;: &quot;samples/envoy/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;90b421d2d8ed98f0aab2f105cf9c8d0365f1f5064da66c6677824aeadcd0e0ac&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;a95f854ea39f8aa723bd2a55cd90617831ffe39df91d961d54e05399b387a201&quot;,
+  &quot;subject&quot;: &quot;C=US, O=Google, OU=Enterprise, CN=http.domain.com&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=Google, OU=Enterprise, CN=Single Root CA&quot;,
+  &quot;not_before&quot;: &quot;Nov 16 13:55:33 2024 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Nov 16 13:55:33 2034 +00:00&quot;,
+  &quot;is_ca&quot;: false,
+  &quot;self_issued&quot;: false,
+  &quot;chain_status&quot;: &quot;chained_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;18fbcd207554cea0ecb377bd7ac38ebb8423a37045fe80760f77fcee6a902311&quot;,
+  &quot;chain_depth&quot;: 1,
+  &quot;serial_number&quot;: &quot;02&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1069,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.37&quot;,
+    &quot;2.5.29.14&quot;,
+    &quot;2.5.29.35&quot;,
+    &quot;1.3.6.1.5.5.7.1.1&quot;,
+    &quot;2.5.29.31&quot;,
+    &quot;2.5.29.17&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [
+    &quot;http.domain.com&quot;
+  ],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [
+    &quot;1.3.6.1.5.5.7.3.1&quot;
+  ],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: [
+    {
+      &quot;severity&quot;: &quot;low&quot;,
+      &quot;code&quot;: &quot;no_embedded_sct&quot;,
+      &quot;message&quot;: &quot;Leaf certificate has no embedded Signed Certificate Timestamp&quot;,
+      &quot;remediation&quot;: &quot;Confirm CT coverage through the deployment and issuance records.&quot;,
+      &quot;classification_basis&quot;: &quot;Informational policy; absence of embedded SCT is not proof of missing CT compliance.&quot;,
+      &quot;evidence&quot;: [
+        &quot;RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)&quot;
+      ]
+    }
+  ]
+}</pre></details></details></td></tr><tr data-severity="low" data-chain="chained_unanchored" data-search="L=US, O=Google, OU=Enterprise, CN=client.domain.com C=US, O=Google, OU=Enterprise, CN=Single Root CA c57a05cc6a2c63132b2607e6ceba75d472384055ccf77c179858f1f86f88c34f 71621f845678df2b84cb01e25b08ffb64c78ede02b8ede8842b9a51e782a8bc8"><td>3</td><td>L=US, O=Google, OU=Enterprise, CN=client.domain.com</td><td>C=US, O=Google, OU=Enterprise, CN=Single Root CA</td><td data-sort="Nov 16 13:56:50 2034 +00:00"><span>Nov 16 13:56:50 2024 +00:00</span><br><span class="muted">to Nov 16 13:56:50 2034 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>chained_unanchored</code></td><td>false</td><td class="low">1</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">c57a05cc6a2c63132b2607e6ceba75d472384055ccf77c179858f1f86f88c34f</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">71621f845678df2b84cb01e25b08ffb64c78ede02b8ede8842b9a51e782a8bc8</span></div><div class="kv"><b>Issuer FP</b><span class="mono">18fbcd207554cea0ecb377bd7ac38ebb8423a37045fe80760f77fcee6a902311</span></div><div class="kv"><b>Serial</b><span class="mono">03</span></div><div class="kv"><b>Validity</b>Nov 16 13:56:50 2024 +00:00 to Nov 16 13:56:50 2034 +00:00</div><div class="kv"><b>DER size</b>1073 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 2.5.29.19, 2.5.29.37, 2.5.29.14, 2.5.29.35, 1.3.6.1.5.5.7.1.1, 2.5.29.31, 2.5.29.17</div><div class="kv"><b>Critical extensions</b>2.5.29.15</div><div class="kv"><b>DNS SANs</b>client.domain.com</div><div class="kv"><b>Key Usage</b>digital_signature</div><div class="kv"><b>Extended Key Usage</b>1.3.6.1.5.5.7.3.2</div></div><div class="finding low"><strong>LOW</strong> <code>no_embedded_sct</code><br>Leaf certificate has no embedded Signed Certificate Timestamp<br><span class="muted">Action: Confirm CT coverage through the deployment and issuance records.</span><details><summary>Basis and evidence</summary><p>Informational policy; absence of embedded SCT is not proof of missing CT compliance.</p><ul><li>RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)</li></ul></details></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 3,
+  &quot;label&quot;: &quot;samples/envoy/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;c57a05cc6a2c63132b2607e6ceba75d472384055ccf77c179858f1f86f88c34f&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;71621f845678df2b84cb01e25b08ffb64c78ede02b8ede8842b9a51e782a8bc8&quot;,
+  &quot;subject&quot;: &quot;L=US, O=Google, OU=Enterprise, CN=client.domain.com&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=Google, OU=Enterprise, CN=Single Root CA&quot;,
+  &quot;not_before&quot;: &quot;Nov 16 13:56:50 2024 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Nov 16 13:56:50 2034 +00:00&quot;,
+  &quot;is_ca&quot;: false,
+  &quot;self_issued&quot;: false,
+  &quot;chain_status&quot;: &quot;chained_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;18fbcd207554cea0ecb377bd7ac38ebb8423a37045fe80760f77fcee6a902311&quot;,
+  &quot;chain_depth&quot;: 1,
+  &quot;serial_number&quot;: &quot;03&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1073,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.37&quot;,
+    &quot;2.5.29.14&quot;,
+    &quot;2.5.29.35&quot;,
+    &quot;1.3.6.1.5.5.7.1.1&quot;,
+    &quot;2.5.29.31&quot;,
+    &quot;2.5.29.17&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [
+    &quot;client.domain.com&quot;
+  ],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [
+    &quot;1.3.6.1.5.5.7.3.2&quot;
+  ],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: [
+    {
+      &quot;severity&quot;: &quot;low&quot;,
+      &quot;code&quot;: &quot;no_embedded_sct&quot;,
+      &quot;message&quot;: &quot;Leaf certificate has no embedded Signed Certificate Timestamp&quot;,
+      &quot;remediation&quot;: &quot;Confirm CT coverage through the deployment and issuance records.&quot;,
+      &quot;classification_basis&quot;: &quot;Informational policy; absence of embedded SCT is not proof of missing CT compliance.&quot;,
+      &quot;evidence&quot;: [
+        &quot;RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)&quot;
+      ]
+    }
+  ]
+}</pre></details></details></td></tr><tr data-severity="low" data-chain="chained_unanchored" data-search="L=US, O=Google, OU=Enterprise, CN=ocsp.domain.com C=US, O=Google, OU=Enterprise, CN=Single Root CA c7064a4c0640daebb902ded67404d7f83237355d2f2436c78f7d11170b19f519 84cac567f67c63d3d4a81445acee05565cfa5dfdb42855d08c649092bc2f84c9"><td>4</td><td>L=US, O=Google, OU=Enterprise, CN=ocsp.domain.com</td><td>C=US, O=Google, OU=Enterprise, CN=Single Root CA</td><td data-sort="Nov 16 14:09:48 2034 +00:00"><span>Nov 16 14:09:48 2024 +00:00</span><br><span class="muted">to Nov 16 14:09:48 2034 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>chained_unanchored</code></td><td>false</td><td class="low">1</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">c7064a4c0640daebb902ded67404d7f83237355d2f2436c78f7d11170b19f519</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">84cac567f67c63d3d4a81445acee05565cfa5dfdb42855d08c649092bc2f84c9</span></div><div class="kv"><b>Issuer FP</b><span class="mono">18fbcd207554cea0ecb377bd7ac38ebb8423a37045fe80760f77fcee6a902311</span></div><div class="kv"><b>Serial</b><span class="mono">04</span></div><div class="kv"><b>Validity</b>Nov 16 14:09:48 2024 +00:00 to Nov 16 14:09:48 2034 +00:00</div><div class="kv"><b>DER size</b>1069 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 2.5.29.19, 2.5.29.37, 2.5.29.14, 2.5.29.35, 1.3.6.1.5.5.7.1.1, 2.5.29.31, 2.5.29.17</div><div class="kv"><b>Critical extensions</b>2.5.29.15</div><div class="kv"><b>DNS SANs</b>ocsp.domain.com</div><div class="kv"><b>Key Usage</b>digital_signature</div><div class="kv"><b>Extended Key Usage</b>1.3.6.1.5.5.7.3.9</div></div><div class="finding low"><strong>LOW</strong> <code>no_embedded_sct</code><br>Leaf certificate has no embedded Signed Certificate Timestamp<br><span class="muted">Action: Confirm CT coverage through the deployment and issuance records.</span><details><summary>Basis and evidence</summary><p>Informational policy; absence of embedded SCT is not proof of missing CT compliance.</p><ul><li>RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)</li></ul></details></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 4,
+  &quot;label&quot;: &quot;samples/envoy/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;c7064a4c0640daebb902ded67404d7f83237355d2f2436c78f7d11170b19f519&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;84cac567f67c63d3d4a81445acee05565cfa5dfdb42855d08c649092bc2f84c9&quot;,
+  &quot;subject&quot;: &quot;L=US, O=Google, OU=Enterprise, CN=ocsp.domain.com&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=Google, OU=Enterprise, CN=Single Root CA&quot;,
+  &quot;not_before&quot;: &quot;Nov 16 14:09:48 2024 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Nov 16 14:09:48 2034 +00:00&quot;,
+  &quot;is_ca&quot;: false,
+  &quot;self_issued&quot;: false,
+  &quot;chain_status&quot;: &quot;chained_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;18fbcd207554cea0ecb377bd7ac38ebb8423a37045fe80760f77fcee6a902311&quot;,
+  &quot;chain_depth&quot;: 1,
+  &quot;serial_number&quot;: &quot;04&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1069,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.37&quot;,
+    &quot;2.5.29.14&quot;,
+    &quot;2.5.29.35&quot;,
+    &quot;1.3.6.1.5.5.7.1.1&quot;,
+    &quot;2.5.29.31&quot;,
+    &quot;2.5.29.17&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [
+    &quot;ocsp.domain.com&quot;
+  ],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [
+    &quot;1.3.6.1.5.5.7.3.9&quot;
+  ],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: [
+    {
+      &quot;severity&quot;: &quot;low&quot;,
+      &quot;code&quot;: &quot;no_embedded_sct&quot;,
+      &quot;message&quot;: &quot;Leaf certificate has no embedded Signed Certificate Timestamp&quot;,
+      &quot;remediation&quot;: &quot;Confirm CT coverage through the deployment and issuance records.&quot;,
+      &quot;classification_basis&quot;: &quot;Informational policy; absence of embedded SCT is not proof of missing CT compliance.&quot;,
+      &quot;evidence&quot;: [
+        &quot;RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)&quot;
+      ]
+    }
+  ]
+}</pre></details></details></td></tr><tr data-severity="low" data-chain="chained_unanchored" data-search="C=US, O=Google, OU=Enterprise, CN=certserver.domain.com C=US, O=Google, OU=Enterprise, CN=Single Root CA 6c9e39dc7661ce187002c074d27f3282ff675da126f27a6d364de88e47d668f1 72e49e30eeb1047548d607e75c913e1d527ec4b75e563111f17c0a153fe8ba7b"><td>5</td><td>C=US, O=Google, OU=Enterprise, CN=certserver.domain.com</td><td>C=US, O=Google, OU=Enterprise, CN=Single Root CA</td><td data-sort="Nov 16 14:12:11 2034 +00:00"><span>Nov 16 14:12:11 2024 +00:00</span><br><span class="muted">to Nov 16 14:12:11 2034 +00:00</span></td><td>rsa-2048</td><td><code>sha256WithRSAEncryption</code></td><td><code>chained_unanchored</code></td><td>false</td><td class="low">1</td><td><details><summary>Inspect</summary><div class="grid"><div class="kv"><b>Fingerprint</b><span class="mono">6c9e39dc7661ce187002c074d27f3282ff675da126f27a6d364de88e47d668f1</span></div><div class="kv"><b>SPKI SHA-256</b><span class="mono">72e49e30eeb1047548d607e75c913e1d527ec4b75e563111f17c0a153fe8ba7b</span></div><div class="kv"><b>Issuer FP</b><span class="mono">18fbcd207554cea0ecb377bd7ac38ebb8423a37045fe80760f77fcee6a902311</span></div><div class="kv"><b>Serial</b><span class="mono">05</span></div><div class="kv"><b>Validity</b>Nov 16 14:12:11 2024 +00:00 to Nov 16 14:12:11 2034 +00:00</div><div class="kv"><b>DER size</b>1081 bytes</div><div class="kv"><b>RSA exponent</b>65537</div><div class="kv"><b>Path length</b>n/a</div><div class="kv"><b>Extensions</b>2.5.29.15, 2.5.29.19, 2.5.29.37, 2.5.29.14, 2.5.29.35, 1.3.6.1.5.5.7.1.1, 2.5.29.31, 2.5.29.17</div><div class="kv"><b>Critical extensions</b>2.5.29.15</div><div class="kv"><b>DNS SANs</b>certserver.domain.com</div><div class="kv"><b>Key Usage</b>digital_signature</div><div class="kv"><b>Extended Key Usage</b>1.3.6.1.5.5.7.3.1</div></div><div class="finding low"><strong>LOW</strong> <code>no_embedded_sct</code><br>Leaf certificate has no embedded Signed Certificate Timestamp<br><span class="muted">Action: Confirm CT coverage through the deployment and issuance records.</span><details><summary>Basis and evidence</summary><p>Informational policy; absence of embedded SCT is not proof of missing CT compliance.</p><ul><li>RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)</li></ul></details></div><details><summary>Raw certificate facts</summary><pre>{
+  &quot;id&quot;: 5,
+  &quot;label&quot;: &quot;samples/envoy/normalized.pem&quot;,
+  &quot;fingerprint_sha256&quot;: &quot;6c9e39dc7661ce187002c074d27f3282ff675da126f27a6d364de88e47d668f1&quot;,
+  &quot;spki_fingerprint_sha256&quot;: &quot;72e49e30eeb1047548d607e75c913e1d527ec4b75e563111f17c0a153fe8ba7b&quot;,
+  &quot;subject&quot;: &quot;C=US, O=Google, OU=Enterprise, CN=certserver.domain.com&quot;,
+  &quot;issuer&quot;: &quot;C=US, O=Google, OU=Enterprise, CN=Single Root CA&quot;,
+  &quot;not_before&quot;: &quot;Nov 16 14:12:11 2024 +00:00&quot;,
+  &quot;not_after&quot;: &quot;Nov 16 14:12:11 2034 +00:00&quot;,
+  &quot;is_ca&quot;: false,
+  &quot;self_issued&quot;: false,
+  &quot;chain_status&quot;: &quot;chained_unanchored&quot;,
+  &quot;issuer_fingerprint_sha256&quot;: &quot;18fbcd207554cea0ecb377bd7ac38ebb8423a37045fe80760f77fcee6a902311&quot;,
+  &quot;chain_depth&quot;: 1,
+  &quot;serial_number&quot;: &quot;05&quot;,
+  &quot;certificate_version&quot;: &quot;X509Version(2)&quot;,
+  &quot;der_size_bytes&quot;: 1081,
+  &quot;key_algorithm&quot;: &quot;1.2.840.113549.1.1.1&quot;,
+  &quot;key_algorithm_name&quot;: &quot;rsa-2048&quot;,
+  &quot;key_size_bits&quot;: 2048,
+  &quot;rsa_exponent&quot;: 65537,
+  &quot;signature_algorithm&quot;: &quot;1.2.840.113549.1.1.11&quot;,
+  &quot;signature_algorithm_name&quot;: &quot;sha256WithRSAEncryption&quot;,
+  &quot;extension_oids&quot;: [
+    &quot;2.5.29.15&quot;,
+    &quot;2.5.29.19&quot;,
+    &quot;2.5.29.37&quot;,
+    &quot;2.5.29.14&quot;,
+    &quot;2.5.29.35&quot;,
+    &quot;1.3.6.1.5.5.7.1.1&quot;,
+    &quot;2.5.29.31&quot;,
+    &quot;2.5.29.17&quot;
+  ],
+  &quot;critical_extension_oids&quot;: [
+    &quot;2.5.29.15&quot;
+  ],
+  &quot;san_dns_names&quot;: [
+    &quot;certserver.domain.com&quot;
+  ],
+  &quot;key_usage&quot;: [
+    &quot;digital_signature&quot;
+  ],
+  &quot;extended_key_usage_oids&quot;: [
+    &quot;1.3.6.1.5.5.7.3.1&quot;
+  ],
+  &quot;path_len_constraint&quot;: null,
+  &quot;findings&quot;: [
+    {
+      &quot;severity&quot;: &quot;low&quot;,
+      &quot;code&quot;: &quot;no_embedded_sct&quot;,
+      &quot;message&quot;: &quot;Leaf certificate has no embedded Signed Certificate Timestamp&quot;,
+      &quot;remediation&quot;: &quot;Confirm CT coverage through the deployment and issuance records.&quot;,
+      &quot;classification_basis&quot;: &quot;Informational policy; absence of embedded SCT is not proof of missing CT compliance.&quot;,
+      &quot;evidence&quot;: [
+        &quot;RFC 6962 SignedCertificateTimestampList extension (1.3.6.1.4.1.11129.2.4.2)&quot;
+      ]
+    }
+  ]
+}</pre></details></details></td></tr></tbody></table></div></section><footer class="muted">Click table headers to sort. Use the filter, severity, and chain selectors, then expand technical details as needed.</footer>
+<script>
+function severityRank(v){return ({critical:0,high:1,medium:2,low:3,none:4})[v]??5}
+function filterCertificates(){const q=document.getElementById('cert-filter').value.toLowerCase(),s=document.getElementById('severity-filter').value,c=document.getElementById('chain-filter').value;document.querySelectorAll('#certificates tbody tr').forEach(r=>{r.hidden=(q&&!r.dataset.search.toLowerCase().includes(q))||(s&&r.dataset.severity!==s)||(c&&r.dataset.chain!==c)})}
+document.querySelectorAll('table').forEach(table=>table.querySelectorAll('th[data-type]').forEach((th,i)=>th.addEventListener('click',()=>{const body=table.tBodies[0],rows=[...body.rows],type=th.dataset.type,dir=th.dataset.dir==='asc'?'desc':'asc';th.dataset.dir=dir;rows.sort((a,b)=>{let x=a.cells[i].dataset.sort||a.cells[i].innerText.trim(),y=b.cells[i].dataset.sort||b.cells[i].innerText.trim();if(type==='number'){x=Number(x)||0;y=Number(y)||0}else if(type==='severity'){x=severityRank(x.toLowerCase());y=severityRank(y.toLowerCase())}else{x=x.toLowerCase();y=y.toLowerCase()}return (x>y?1:x<y?-1:0)*(dir==='asc'?1:-1)});rows.forEach(r=>body.appendChild(r))})));
+</script></main></body></html>
