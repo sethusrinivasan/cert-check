@@ -1080,11 +1080,17 @@ fn aws_parsers_and_validation_work_without_static_keys() {
     let leaf_pem = der_to_pem(&leaf_der);
 
     let stores = parse_elbv2_trust_stores(
-        r#"{"TrustStores":[{"Name":"prod-mtls","TrustStoreArn":"arn:aws:elasticloadbalancing:us-east-1:111122223333:truststore/prod-mtls/abc"}]}"#,
+        r#"{"TrustStores":[{"Name":"prod-mtls","TrustStoreArn":"arn:aws:elasticloadbalancing:us-east-1:111122223333:truststore/prod-mtls/abc","Status":"ACTIVE"}]}"#,
     )
     .unwrap();
     assert_eq!(stores.len(), 1);
     assert_eq!(stores[0].name, "prod-mtls");
+    assert_eq!(stores[0].status.as_deref(), Some("ACTIVE"));
+    let stores_without_status = parse_elbv2_trust_stores(
+        r#"{"TrustStores":[{"Name":"legacy","TrustStoreArn":"arn:aws:elasticloadbalancing:us-east-1:111122223333:truststore/legacy/def"}]}"#,
+    )
+    .unwrap();
+    assert_eq!(stores_without_status[0].status, None);
 
     let bundle_loc =
         parse_elbv2_bundle_location(r#"{"Location":"https://example.s3.amazonaws.com/bundle.pem"}"#)

@@ -94,3 +94,22 @@ cert-check aws-scan --region us-east-1 --output aws-trust-report.json
 
 - If some services are readable and others return `AccessDenied`, `cert-check aws-scan` scans every accessible service and prints a `MISSING AWS PERMISSIONS DETECTED` notice listing the exact blocked IAM actions.
 - Pass `--strict-permissions` to fail closed (exit non-zero) if any requested service returns an access error, or `--services elbv2,acm` to scope scans to services you intentionally use.
+
+## Detecting Trust-Store Risk
+
+ELBv2's `ACTIVE` status describes resource lifecycle, not whether the CA bundle
+meets cryptographic or RFC 5280 policy. The scan report keeps each certificate's
+Trust Store ARN and reported AWS status in its provenance, so findings can be
+traced back to the affected resource. An absent status is recorded as `unknown`,
+not assumed to be active.
+
+For continuous detection, schedule `aws-scan` in a controlled CI job or AWS
+scheduled workflow with `--fail-on high` (or `--fail-on critical`) and publish
+the JSON/HTML report to the team's existing alerting channel. For faster
+response to bundle changes, enable CloudTrail management events and route
+ELBv2 `CreateTrustStore` / `ModifyTrustStore` events through EventBridge to
+trigger that same read-only scan job. Event notifications identify changes;
+the certificate scan is still needed to evaluate the bundle's cryptographic
+properties. AWS-native Security Hub ingestion can be added by translating
+high/critical scan results to ASFF findings; this scanner currently does not
+create Security Hub findings or modify AWS resources.

@@ -527,8 +527,11 @@ fn collect_elbv2_trust_stores(
                 Ok(location) => {
                     match fetch_presigned_https_bundle(http, &location, &store.trust_store_arn) {
                         Ok(certs) => {
-                            let source =
-                                format!("aws://{account}/{region}/elbv2/trust-store/{}", store.name);
+                            let status = store.status.as_deref().unwrap_or("unknown");
+                            let source = format!(
+                                "aws://{account}/{region}/elbv2/trust-store/{}?arn={}&status={status}",
+                                store.name, store.trust_store_arn
+                            );
                             notes.push(format!(
                                 "elbv2 '{}': {} CA cert(s) loaded",
                                 store.name,
@@ -844,6 +847,8 @@ pub struct Elbv2TrustStoreSummary {
     pub name: String,
     #[serde(rename = "TrustStoreArn")]
     pub trust_store_arn: String,
+    #[serde(rename = "Status", default)]
+    pub status: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
