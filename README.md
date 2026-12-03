@@ -3,7 +3,7 @@
 [![CI](https://github.com/sethusrinivasan/cert-check/actions/workflows/ci.yml/badge.svg)](https://github.com/sethusrinivasan/cert-check/actions/workflows/ci.yml)
 [![Weekly Sample Report Refresh](https://github.com/sethusrinivasan/cert-check/actions/workflows/weekly-report.yml/badge.svg)](https://github.com/sethusrinivasan/cert-check/actions/workflows/weekly-report.yml)
 [![GitHub Pages Report](https://img.shields.io/badge/GitHub%20Pages-Live%20Report-0969da?logo=github)](https://sethusrinivasan.github.io/cert-check/)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](Cargo.toml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Rust: 1.80+](https://img.shields.io/badge/Rust-stable-orange.svg?logo=rust)](Cargo.toml)
 
 `cert-check` is a resumable Rust CLI for certificate inventory, trust-chain
@@ -228,3 +228,9 @@ To publish this repository and enable GitHub Pages (`build_type: workflow`):
 gh repo create cert-check --public --source=. --remote=origin --push
 gh api -X POST repos/sethusrinivasan/cert-check/pages -f build_type=workflow
 ```
+
+---
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE) (see also [NOTICE](NOTICE)).

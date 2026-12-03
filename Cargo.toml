@@ -3,6 +3,7 @@ name = "cert-check"
 version = "0.1.0"
 edition = "2021"
 description = "Resumable certificate and trust-chain security posture scanner"
+repository = "https://github.com/sethusrinivasan/cert-check"
 license = "Apache-2.0"
 
 [dependencies]
