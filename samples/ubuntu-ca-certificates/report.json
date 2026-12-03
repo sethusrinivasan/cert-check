@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-03T02:05:14.676873955+00:00",
+  "generated_at": "2026-12-03T05:22:02.348639027+00:00",
   "is_partial": false,
   "completion_percent": 100.0,
   "source": "https://packages.ubuntu.com/noble/ca-certificates",
   "source_kind": "sample-ubuntu-ca-certificates",
-  "source_captured_at": "2026-12-03 02:05:14",
+  "source_captured_at": "2026-12-03 05:22:02",
   "sources": [
     {
       "source": "https://packages.ubuntu.com/noble/ca-certificates",
       "source_kind": "sample-ubuntu-ca-certificates",
-      "captured_at": "2026-12-03 02:05:14",
+      "captured_at": "2026-12-03 05:22:02",
       "certificate_count": 112
     }
   ],
@@ -24,16 +24,16 @@
     "last_run": {
       "id": 1,
       "status": "completed",
-      "started_at": "2026-12-03 02:05:14",
-      "last_checkpoint_at": "2026-12-03 02:05:14",
-      "completed_at": "2026-12-03 02:05:14",
-      "duration_ms": 299,
+      "started_at": "2026-12-03 05:22:02",
+      "last_checkpoint_at": "2026-12-03 05:22:02",
+      "completed_at": "2026-12-03 05:22:02",
+      "duration_ms": 295,
       "target_count": 112,
       "scanned": 112,
       "findings": 7,
       "errors": 0,
       "last_certificate_id": 112,
-      "certs_per_second": 374.58,
+      "certs_per_second": 379.66,
       "policy_summary": "min_rsa_bits=2048, trust_store=none, blocklist=policies/distrusted-cas.txt, lua_check=checks/deep-posture.lua, allow_revocation_unknown=true, fetch_external=false"
     }
   },

@@ -6,8 +6,8 @@
 - **Source Artifact / Normalized File:** `*.pem` (bundle SHA-256: `519cfe34cdd59c4afe9b7d8ba2ceae0bf8f6f9475b70e5264dd7b0d3b523cd4c`)
 - **Collection / Normalization Note:** Public Envoy mTLS example certificate material.
 - **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 02:05:12
-- **Report Generated Timestamp (UTC):** 2026-12-03T02:05:12.103602592+00:00
+- **Database Capture Timestamp (UTC):** 2026-12-03 05:21:59
+- **Report Generated Timestamp (UTC):** 2026-12-03T05:21:59.737466804+00:00
 - **Certificates Scanned:** 5 (Compliant: 1, Total Findings: 4)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=0 (0), High=0 (0), Medium=0 (0), Low=4 (4)
 

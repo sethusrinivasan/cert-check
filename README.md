@@ -1,11 +1,11 @@
 # cert-check
 
-[![CI](https://github.com/sethusrinivasan/cert-check/actions/workflows/ci.yml/badge.svg)](https://github.com/sethusrinivasan/cert-check/actions/workflows/ci.yml)
-[![Weekly Sample Report Refresh](https://github.com/sethusrinivasan/cert-check/actions/workflows/weekly-report.yml/badge.svg)](https://github.com/sethusrinivasan/cert-check/actions/workflows/weekly-report.yml)
-[![GitHub Pages Report](https://img.shields.io/badge/GitHub%20Pages-Live%20Report-0969da?logo=github)](https://sethusrinivasan.github.io/cert-check/)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/sethusrinivasan/cert-check?quickstart=1)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Rust: stable](https://img.shields.io/badge/Rust-stable-orange.svg?logo=rust)](Cargo.toml)
+[![CI](https://img.shields.io/github/actions/workflow/status/sethusrinivasan/cert-check/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/sethusrinivasan/cert-check/actions/workflows/ci.yml)
+[![Weekly Report](https://img.shields.io/github/actions/workflow/status/sethusrinivasan/cert-check/weekly-report.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=Weekly%20Report)](https://github.com/sethusrinivasan/cert-check/actions/workflows/weekly-report.yml)
+[![GitHub Pages Report](https://img.shields.io/badge/Live%20Report-GitHub%20Pages-0969da?style=flat&logo=github&logoColor=white)](https://sethusrinivasan.github.io/cert-check/)
+[![Open in GitHub Codespaces](https://img.shields.io/badge/Codespaces-Open%20Workspace-24292f?style=flat&logo=github&logoColor=white)](https://codespaces.new/sethusrinivasan/cert-check?quickstart=1)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue?style=flat)](LICENSE)
+[![Rust: stable](https://img.shields.io/badge/Rust-stable-orange?style=flat&logo=rust&logoColor=white)](Cargo.toml)
 
 `cert-check` is a fast, resumable Rust CLI for auditing X.509 certificates,
 trust chains, and cryptographic keys across local certificate bundles, firmware

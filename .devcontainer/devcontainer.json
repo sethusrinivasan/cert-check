@@ -4,7 +4,8 @@
   "features": {
     "ghcr.io/devcontainers/features/aws-cli:1": {}
   },
-  "postCreateCommand": "cargo build && cargo run -- aws-scan --setup-guide >/dev/null || true",
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "postAttachCommand": "bash .devcontainer/post-attach.sh",
   "customizations": {
     "vscode": {
       "extensions": [

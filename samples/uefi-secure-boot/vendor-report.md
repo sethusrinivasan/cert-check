@@ -6,8 +6,8 @@
 - **Source Artifact / Normalized File:** `PreSignedObjects/{PK,KEK,DB,DBX}/*.der` (bundle SHA-256: `b36e4e890e9e6ef4d626de2d904bbc93134572f9b01751762b067480a049df69`)
 - **Collection / Normalization Note:** Normalized official Microsoft UEFI Secure Boot PK/KEK/DB DER objects (2011 and 2023 CAs) to PEM.
 - **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 02:05:14
-- **Report Generated Timestamp (UTC):** 2026-12-03T02:05:14.699557546+00:00
+- **Database Capture Timestamp (UTC):** 2026-12-03 05:22:02
+- **Report Generated Timestamp (UTC):** 2026-12-03T05:22:02.373322347+00:00
 - **Certificates Scanned:** 8 (Compliant: 0, Total Findings: 13)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=3 (3), High=8 (8), Medium=1 (1), Low=1 (1)
 

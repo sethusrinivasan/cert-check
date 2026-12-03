@@ -6,8 +6,8 @@
 - **Source Artifact / Normalized File:** `AMD SEV-SNP (Milan/Genoa) + Intel SGX Root CA + Yubico PIV Root CA` (bundle SHA-256: `c80a029e73747b5b72e2979592f0314d485f4b296e0af57166489c2bf9573541`)
 - **Collection / Normalization Note:** Public hardware silicon & token attestation roots/chains (AMD SEV-SNP Milan/Genoa, Intel SGX Provisioning Root CA, Yubico PIV Root CA) normalized to PEM.
 - **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 02:05:12
-- **Report Generated Timestamp (UTC):** 2026-12-03T02:05:12.814895617+00:00
+- **Database Capture Timestamp (UTC):** 2026-12-03 05:22:00
+- **Report Generated Timestamp (UTC):** 2026-12-03T05:22:00.517701490+00:00
 - **Certificates Scanned:** 6 (Compliant: 6, Total Findings: 0)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=0 (0), High=0 (0), Medium=0 (0), Low=0 (0)
 

@@ -6,8 +6,8 @@
 - **Source Artifact / Normalized File:** `AmazonRootCA1..4.pem + SFSRootCAG2.pem` (bundle SHA-256: `4326b322d814c100903d2eded18a011b7b3bcbc68bce47f328ce7f846a60a23a`)
 - **Collection / Normalization Note:** Direct PEM downloads from the AWS Trust Services (Amazon Trust Services) public repository.
 - **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 02:05:11
-- **Report Generated Timestamp (UTC):** 2026-12-03T02:05:11.238245648+00:00
+- **Database Capture Timestamp (UTC):** 2026-12-03 05:21:58
+- **Report Generated Timestamp (UTC):** 2026-12-03T05:21:58.887240144+00:00
 - **Certificates Scanned:** 5 (Compliant: 5, Total Findings: 0)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=0 (0), High=0 (0), Medium=0 (0), Low=0 (0)
 

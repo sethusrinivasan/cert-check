@@ -764,6 +764,10 @@ fn resumable_batches_rescan_metrics_html_xss_and_cli_fail_on() {
     assert!(html.contains("Copy report as Markdown"));
     assert!(html.contains("copyMarkdownReport"));
     assert!(html.contains("id=\"report-markdown\""));
+    assert!(html.contains("id=\"md-dialog-rendered\""));
+    assert!(html.contains("renderMarkdownHtml"));
+    assert!(html.contains("escapeHtmlStr"));
+    assert!(html.contains("View Raw Markdown"));
 
     let md = render_report(&db, "markdown").unwrap();
     assert!(md.contains("# Certificate & Trust-Store Security Report"));

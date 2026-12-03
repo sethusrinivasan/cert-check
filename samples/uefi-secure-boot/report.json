@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-03T02:05:14.699557546+00:00",
+  "generated_at": "2026-12-03T05:22:02.373322347+00:00",
   "is_partial": false,
   "completion_percent": 100.0,
   "source": "https://github.com/microsoft/secureboot_objects",
   "source_kind": "sample-uefi-secure-boot",
-  "source_captured_at": "2026-12-03 02:05:14",
+  "source_captured_at": "2026-12-03 05:22:02",
   "sources": [
     {
       "source": "https://github.com/microsoft/secureboot_objects",
       "source_kind": "sample-uefi-secure-boot",
-      "captured_at": "2026-12-03 02:05:14",
+      "captured_at": "2026-12-03 05:22:02",
       "certificate_count": 8
     }
   ],
@@ -24,16 +24,16 @@
     "last_run": {
       "id": 1,
       "status": "completed",
-      "started_at": "2026-12-03 02:05:14",
-      "last_checkpoint_at": "2026-12-03 02:05:14",
-      "completed_at": "2026-12-03 02:05:14",
-      "duration_ms": 3,
+      "started_at": "2026-12-03 05:22:02",
+      "last_checkpoint_at": "2026-12-03 05:22:02",
+      "completed_at": "2026-12-03 05:22:02",
+      "duration_ms": 2,
       "target_count": 8,
       "scanned": 8,
       "findings": 13,
       "errors": 0,
       "last_certificate_id": 8,
-      "certs_per_second": 2666.67,
+      "certs_per_second": 4000.0,
       "policy_summary": "min_rsa_bits=2048, trust_store=none, blocklist=policies/distrusted-cas.txt, lua_check=checks/deep-posture.lua, allow_revocation_unknown=true, fetch_external=false"
     }
   },

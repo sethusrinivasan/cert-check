@@ -6,8 +6,8 @@
 - **Source Artifact / Normalized File:** `source-root_linux.go` (bundle SHA-256: `427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285`)
 - **Collection / Normalization Note:** Go host-root implementation provenance; normalized comparison corpus because Go delegates Linux roots.
 - **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 02:05:12
-- **Report Generated Timestamp (UTC):** 2026-12-03T02:05:12.415360934+00:00
+- **Database Capture Timestamp (UTC):** 2026-12-03 05:21:59
+- **Report Generated Timestamp (UTC):** 2026-12-03T05:22:00.057353936+00:00
 - **Certificates Scanned:** 118 (Compliant: 113, Total Findings: 8)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=7 (4), High=0 (0), Medium=1 (1), Low=0 (0)
 

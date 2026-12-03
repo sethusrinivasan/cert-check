@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-03T02:05:13.797299634+00:00",
+  "generated_at": "2026-12-03T05:22:01.541974261+00:00",
   "is_partial": false,
   "completion_percent": 100.0,
   "source": "https://curl.se/ca/cacert.pem",
   "source_kind": "sample-mozilla",
-  "source_captured_at": "2026-12-03 02:05:13",
+  "source_captured_at": "2026-12-03 05:22:01",
   "sources": [
     {
       "source": "https://curl.se/ca/cacert.pem",
       "source_kind": "sample-mozilla",
-      "captured_at": "2026-12-03 02:05:13",
+      "captured_at": "2026-12-03 05:22:01",
       "certificate_count": 118
     }
   ],
@@ -24,16 +24,16 @@
     "last_run": {
       "id": 1,
       "status": "completed",
-      "started_at": "2026-12-03 02:05:13",
-      "last_checkpoint_at": "2026-12-03 02:05:13",
-      "completed_at": "2026-12-03 02:05:13",
-      "duration_ms": 294,
+      "started_at": "2026-12-03 05:22:01",
+      "last_checkpoint_at": "2026-12-03 05:22:01",
+      "completed_at": "2026-12-03 05:22:01",
+      "duration_ms": 291,
       "target_count": 118,
       "scanned": 118,
       "findings": 8,
       "errors": 0,
       "last_certificate_id": 118,
-      "certs_per_second": 401.36,
+      "certs_per_second": 405.5,
       "policy_summary": "min_rsa_bits=2048, trust_store=none, blocklist=policies/distrusted-cas.txt, lua_check=checks/deep-posture.lua, allow_revocation_unknown=true, fetch_external=false"
     }
   },

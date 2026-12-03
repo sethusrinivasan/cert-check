@@ -208,9 +208,25 @@ padding:5px 10px;font-size:12px;cursor:pointer;font-weight:500;text-decoration:n
 .btn:hover{{opacity:0.9}}.btn-secondary{{background:#fff;color:var(--ink);border-color:var(--line)}}
 dialog{{border:1px solid var(--line);border-radius:8px;max-width:960px;width:92vw;padding:18px}}
 dialog::backdrop{{background:rgba(31,35,40,0.45)}}
-.modal-head{{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}}
+.modal-head{{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap}}
+.modal-actions{{display:flex;gap:8px;flex-wrap:wrap}}
 textarea.report-box{{width:100%;height:62vh;font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;
 padding:10px;border:1px solid var(--line);border-radius:6px;background:#f6f8fa;color:var(--ink)}}
+.md-preview{{height:62vh;overflow:auto;padding:18px 22px;border:1px solid var(--line);
+border-radius:6px;background:#fff;color:var(--ink);line-height:1.55}}
+.md-preview h1{{font-size:21px;margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}}
+.md-preview h2{{font-size:17px;margin:18px 0 8px;padding-bottom:4px;border-bottom:1px solid #eaeef2}}
+.md-preview h3{{font-size:14px;margin:14px 0 6px}}
+.md-preview p{{margin:6px 0}}
+.md-preview ul{{margin:6px 0 10px;padding-left:22px}}
+.md-preview li{{margin:4px 0}}
+.md-preview hr{{border:none;border-top:1px solid var(--line);margin:14px 0}}
+.md-preview code{{background:#eff1f3;padding:2px 4px;border-radius:4px;font-size:12px;word-break:break-all}}
+.md-sev{{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;letter-spacing:.02em}}
+.md-sev.critical{{background:#ffebe9;color:var(--critical)}}
+.md-sev.high{{background:#fff1e5;color:var(--high)}}
+.md-sev.medium{{background:#fff8c5;color:var(--medium)}}
+.md-sev.low{{background:#ddf4ff;color:var(--low)}}
 </style></head><body><main>
 <header><h1>cert-check sample corpus</h1>
 <div class="muted">Generated {esc(generated_now)}</div>
@@ -233,16 +249,92 @@ reported by each source's unique finding summary.</footer>
 <dialog id="report-dialog">
   <div class="modal-head">
     <strong id="dialog-title">Vendor Report</strong>
-    <div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" id="dialog-toggle-btn" onclick="toggleVendorView()">View Raw Markdown</button>
       <button type="button" class="btn" id="dialog-copy-btn">Copy to clipboard</button>
       <button type="button" class="btn btn-secondary" onclick="document.getElementById('report-dialog').close()">Close</button>
     </div>
   </div>
-  <textarea id="dialog-text" class="report-box" readonly></textarea>
+  <div id="dialog-rendered" class="md-preview"></div>
+  <textarea id="dialog-text" class="report-box" readonly hidden></textarea>
 </dialog>
 <script id="vendor-reports" type="application/json">{vendor_json}</script>
 <script>
 const VENDOR_REPORTS = JSON.parse(document.getElementById('vendor-reports').textContent);
+function escapeHtmlStr(s) {{
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}}
+function formatMdInline(raw) {{
+  const tokens = [];
+  const escaped = escapeHtmlStr(raw).replace(/`([^`]+)`/g, (_, c) => {{
+    const idx = tokens.length;
+    tokens.push('<code>' + c + '</code>');
+    return '\\u0000CODE' + idx + '\\u0000';
+  }});
+  let out = escaped
+    .replace(/\\*\\*([^*]+)\\*\\*/g, '<strong>$1</strong>')
+    .replace(/\\[(CRITICAL|HIGH|MEDIUM|LOW)\\]/g, (_, s) => '<span class="md-sev ' + s.toLowerCase() + '">' + s + '</span>')
+    .replace(/(https?:\\/\\/[^\\s<)]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+  return out.replace(/\\u0000CODE(\\d+)\\u0000/g, (_, i) => tokens[Number(i)]);
+}}
+function renderMarkdownHtml(md) {{
+  const lines = String(md).split(/\\r?\\n/);
+  const out = [];
+  const stack = [];
+  function closeLists(targetIndent) {{
+    while (stack.length > 0 && stack[stack.length - 1] >= targetIndent) {{
+      out.push('</ul>');
+      stack.pop();
+    }}
+  }}
+  for (const line of lines) {{
+    if (!line.trim()) {{ closeLists(-1); continue; }}
+    if (/^---+$/.test(line.trim())) {{ closeLists(-1); out.push('<hr>'); continue; }}
+    const hm = /^(#{{1,3}})\\s+(.*)$/.exec(line);
+    if (hm) {{
+      closeLists(-1);
+      const lvl = hm[1].length;
+      out.push('<h' + lvl + '>' + formatMdInline(hm[2]) + '</h' + lvl + '>');
+      continue;
+    }}
+    const lm = /^(\\s*)[-*]\\s+(.*)$/.exec(line);
+    if (lm) {{
+      const indent = lm[1].length;
+      if (stack.length === 0 || indent > stack[stack.length - 1]) {{
+        out.push('<ul>');
+        stack.push(indent);
+      }} else if (indent < stack[stack.length - 1]) {{
+        while (stack.length > 0 && stack[stack.length - 1] > indent) {{
+          out.push('</ul>');
+          stack.pop();
+        }}
+        if (stack.length === 0 || stack[stack.length - 1] < indent) {{
+          out.push('<ul>');
+          stack.push(indent);
+        }}
+      }}
+      out.push('<li>' + formatMdInline(lm[2]) + '</li>');
+      continue;
+    }}
+    closeLists(-1);
+    out.push('<p>' + formatMdInline(line) + '</p>');
+  }}
+  closeLists(-1);
+  return out.join('\\n');
+}}
+function setVendorPreviewMode(showRaw) {{
+  const rendered = document.getElementById('dialog-rendered');
+  const box = document.getElementById('dialog-text');
+  const toggleBtn = document.getElementById('dialog-toggle-btn');
+  rendered.hidden = showRaw;
+  box.hidden = !showRaw;
+  toggleBtn.textContent = showRaw ? 'View Rendered' : 'View Raw Markdown';
+  if (showRaw) {{ box.focus(); box.select(); }}
+}}
+function toggleVendorView() {{
+  const box = document.getElementById('dialog-text');
+  setVendorPreviewMode(box.hidden);
+}}
 function fallbackCopy(text) {{
   const ta = document.createElement('textarea');
   ta.value = text;
@@ -275,15 +367,17 @@ function copyVendorReport(name, btn) {{
 function previewVendorReport(name) {{
   const dlg = document.getElementById('report-dialog');
   const title = document.getElementById('dialog-title');
+  const rendered = document.getElementById('dialog-rendered');
   const box = document.getElementById('dialog-text');
   const copyBtn = document.getElementById('dialog-copy-btn');
+  const md = VENDOR_REPORTS[name] || '';
   title.textContent = 'Vendor Submission Report — ' + name;
-  box.value = VENDOR_REPORTS[name] || '';
+  box.value = md;
+  rendered.innerHTML = renderMarkdownHtml(md);
+  setVendorPreviewMode(false);
   copyBtn.onclick = () => copyText(box.value, copyBtn);
   if (typeof dlg.showModal === 'function') dlg.showModal();
   else dlg.setAttribute('open', 'open');
-  box.focus();
-  box.select();
 }}
 document.querySelectorAll('table').forEach(table => table.querySelectorAll('th[data-type]')
 .forEach((th, i) => th.addEventListener('click', () => {{

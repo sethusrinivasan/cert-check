@@ -16,6 +16,7 @@ runners, and AWS Emulator verification workflows in `cert-check`.
 | `./scripts/demo.sh` | Reproducible RDS global-bundle demo generating JSON and HTML reports. | No |
 | `./scripts/collect-samples.sh` | Validates manifests and regenerates all 21 sample reports + dashboard. | No |
 | `./scripts/verify-tla.sh` | Runs TLC model checking on `specs/*.tla` when `java` and `tla2tools.jar` are installed. | No |
+| `.devcontainer/post-create.sh` | Automatically runs `cargo build`, `./run-tests.sh`, and `./run-local-checks.sh` once when opening in GitHub Codespaces. | No |
 
 ---
 
