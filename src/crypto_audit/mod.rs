@@ -8,6 +8,7 @@
 
 mod bignat;
 mod ec;
+mod ec_field;
 mod rsa;
 
 use der_parser::der::parse_der_sequence;

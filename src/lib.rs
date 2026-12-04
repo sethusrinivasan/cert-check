@@ -16,6 +16,7 @@ pub mod model;
 pub mod report;
 #[cfg(feature = "cli")]
 pub mod revocation;
+pub mod rule_metadata;
 #[cfg(feature = "cli")]
 pub mod scanner;
 #[cfg(feature = "cli")]

@@ -369,3 +369,96 @@ pub fn make_weak_p256_signer(d: u8) -> TestSigner {
     .expect("ring verified scalar multiplication matches Q = d*G");
     TestSigner::P256(kp)
 }
+
+static TEMP_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+pub struct TempDir(pub std::path::PathBuf);
+
+impl TempDir {
+    pub fn new(prefix: &str) -> Self {
+        let id = TEMP_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!(
+            "cert-check-test-{prefix}-{}-{id}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        Self(dir)
+    }
+
+    pub fn path(&self, name: &str) -> std::path::PathBuf {
+        self.0.join(name)
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+pub fn default_scan_config() -> cert_check::scanner::ScanConfig {
+    cert_check::scanner::ScanConfig {
+        trust_store: None,
+        blocklist: None,
+        allow_revocation_unknown: true,
+        fetch_external: false,
+        min_rsa_bits: 2048,
+        lua_check: None,
+        rescan: false,
+        batch_size: 64,
+        checkpoint_report: None,
+        checkpoint_format: "json".into(),
+        checkpoint_every: 0,
+        quiet: true,
+        ..Default::default()
+    }
+}
+
+pub fn make_root_ca(cn: &str, signer: &TestSigner, serial: u64, path_len: Option<u32>) -> Vec<u8> {
+    build_signed_cert(
+        &CertSpec {
+            serial,
+            subject_cn: cn,
+            issuer_cn: cn,
+            not_before: "20240101000000Z",
+            not_after: "20350101000000Z",
+            spki: signer.spki(),
+            extensions: vec![
+                ext_basic_constraints(true, path_len, true),
+                ext_key_usage((1 << 5) | (1 << 6), true), // keyCertSign | cRLSign
+                ext_ski(&signer.key_id()),
+            ],
+        },
+        signer,
+    )
+}
+
+pub fn make_leaf(
+    cn: &str,
+    issuer_cn: &str,
+    subject_signer: &TestSigner,
+    issuer_signer: &TestSigner,
+    serial: u64,
+    not_before: &str,
+    not_after: &str,
+) -> Vec<u8> {
+    build_signed_cert(
+        &CertSpec {
+            serial,
+            subject_cn: cn,
+            issuer_cn,
+            not_before,
+            not_after,
+            spki: subject_signer.spki(),
+            extensions: vec![
+                ext_basic_constraints(false, None, true),
+                ext_key_usage(1 << 0, true), // digitalSignature
+                ext_eku(&[&[1, 3, 6, 1, 5, 5, 7, 3, 1], &[1, 3, 6, 1, 5, 5, 7, 3, 3]]),
+                ext_san_dns(&[cn]),
+                ext_ski(&subject_signer.key_id()),
+                ext_aki(&issuer_signer.key_id()),
+            ],
+        },
+        issuer_signer,
+    )
+}
