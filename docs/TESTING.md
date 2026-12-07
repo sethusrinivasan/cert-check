@@ -10,7 +10,7 @@ runners, and AWS Emulator verification workflows in `cert-check`.
 | Command | Purpose | Requires Live AWS? |
 |---|---|---|
 | `./run-tests.sh` | Runs the Rust unit, integration, and formal invariant test suites (`cargo test`). | No |
-| `./run-aws-emulator-tests.sh` | Forces all AWS-specific Rust tests (`cargo test aws_`) and full 5-service `aws-scan` checks to run strictly via local `aws/aws-emulator` (scrubs live AWS env vars). | No |
+| `./run-aws-emulator-tests.sh` | Runs AWS-specific Rust tests (`cargo test aws_`) and then a full 5-service `aws-scan` against local `aws/aws-emulator` (scrubs live AWS env vars). | No |
 | `./run-local-checks.sh` | Runs all non-AWS-account `cert-check` scans: all 21 sample corpora, trust chains, blocklists, all 6 Lua policies, exhaustive EC scalar sweep, all report formats, MCP stdio, and Cloudflare WASM smoke tests (`--quick` limits to core corpora; `--emulator` adds `aws-scan --emulator`). | No |
 | `cargo clippy --all-targets -- -D warnings` | Enforces lint-free builds across library, binary, and test targets. | No |
 | `./scripts/demo.sh` | Reproducible RDS global-bundle demo generating JSON and HTML reports. | No |
@@ -89,3 +89,34 @@ cert-check aws-scan \
 ```
 
 See [`docs/AWS-OIDC-SETUP.md`](AWS-OIDC-SETUP.md) for emulator setup details.
+
+### Known `aws/aws-emulator` gaps
+
+Tested with `aws/aws-emulator` v1.0.1030, all 10 read-only calls used by
+`cert-check` pass, including STS, ELBv2 and its presigned S3 bundle download,
+Roles Anywhere, ACM, active ACM-PCA, and IAM. The following upstream gaps
+limit additional scenarios:
+
+- [aws-emulator#638](https://github.com/aws/aws-emulator/issues/638): ELBv2
+  and ACM calls succeed even when the caller's IAM policy denies them. This
+  prevents testing `--strict-permissions` and `AccessDenied` permission-gap
+  handling against the emulator; mock CLI tests in
+  [`tests/aws_scan.rs`](../tests/aws_scan.rs) cover that
+  behavior.
+- [aws-emulator#663](https://github.com/aws/aws-emulator/issues/663):
+  `ImportCertificateAuthorityCertificate` is rejected when the ACM-PCA
+  certificate authority is already `ACTIVE`, limiting CA rotation coverage.
+- [aws-emulator#60](https://github.com/aws/aws-emulator/issues/60): ACM
+  certificates requested with `CertificateAuthorityArn` report
+  `Type = AMAZON_ISSUED` rather than `PRIVATE`.
+
+An additional observed behavior, not yet tracked upstream, is that calling
+`acm-pca get-certificate-authority-certificate` on a
+`PENDING_CERTIFICATE` CA returns `InvalidStateException` with a CSR-state
+message instead of a missing-certificate message.
+
+The emulator serves HTTPS with its self-signed `ca.pem`; pass it via
+`--ca-bundle` or `AWS_CA_BUNDLE` rather than disabling TLS verification.
+Unclean emulator termination can leave files under
+`~/.aws/emulator/<port>/`. The test runner checks that the port is listening
+before reusing existing emulator state.
