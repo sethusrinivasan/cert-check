@@ -5,9 +5,9 @@
 - **Upstream Source URL:** https://github.com/salrashid123/envoy_mtls
 - **Source Artifact / Normalized File:** `*.pem` (bundle SHA-256: `519cfe34cdd59c4afe9b7d8ba2ceae0bf8f6f9475b70e5264dd7b0d3b523cd4c`)
 - **Collection / Normalization Note:** Public Envoy mTLS example certificate material.
-- **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 05:21:59
-- **Report Generated Timestamp (UTC):** 2026-12-03T05:21:59.737466804+00:00
+- **Upstream Snapshot Date (Manifest UTC):** 2026-12-07
+- **Database Capture Timestamp (UTC):** 2026-12-07 18:33:22
+- **Report Generated Timestamp (UTC):** 2026-12-07T18:33:22.109959426+00:00
 - **Certificates Scanned:** 5 (Compliant: 1, Total Findings: 4)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=0 (0), High=0 (0), Medium=0 (0), Low=4 (4)
 

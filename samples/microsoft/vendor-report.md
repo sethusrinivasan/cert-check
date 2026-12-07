@@ -3,12 +3,12 @@
 ## 1. Source Provenance & Scan Metadata
 - **Target / Corpus:** `microsoft` (`sample-microsoft`)
 - **Upstream Source URL:** https://www.microsoft.com/en-us/download/details.aspx?id=102267
-- **Source Artifact / Normalized File:** `source-download.html` (bundle SHA-256: `427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285`)
+- **Source Artifact / Normalized File:** `source-download.html` (bundle SHA-256: `e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12`)
 - **Collection / Normalization Note:** Microsoft Root Certificate Program provenance; normalized comparison corpus because CTL conversion is platform-specific.
-- **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 05:22:00
-- **Report Generated Timestamp (UTC):** 2026-12-03T05:22:01.218407195+00:00
-- **Certificates Scanned:** 118 (Compliant: 113, Total Findings: 8)
+- **Upstream Snapshot Date (Manifest UTC):** 2026-12-07
+- **Database Capture Timestamp (UTC):** 2026-12-07 18:33:23
+- **Report Generated Timestamp (UTC):** 2026-12-07T18:33:23.907190519+00:00
+- **Certificates Scanned:** 113 (Compliant: 108, Total Findings: 8)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=7 (4), High=0 (0), Medium=1 (1), Low=0 (0)
 
 ## 2. Executive Issue Summary

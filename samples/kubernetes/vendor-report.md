@@ -6,8 +6,8 @@
 - **Source Artifact / Normalized File:** `source-ca.crt` (bundle SHA-256: `d2c35a20fa8abd228fe998e473f4b4d461cb57111c8466c065784f3355704d1e`)
 - **Collection / Normalization Note:** Generated local test CA labeled as Kubernetes-shaped material; no universal public cluster CA exists.
 - **Upstream Snapshot Date (Manifest UTC):** 2026-11-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 05:22:00
-- **Report Generated Timestamp (UTC):** 2026-12-03T05:22:00.892702753+00:00
+- **Database Capture Timestamp (UTC):** 2026-12-07 18:33:23
+- **Report Generated Timestamp (UTC):** 2026-12-07T18:33:23.365462119+00:00
 - **Certificates Scanned:** 1 (Compliant: 0, Total Findings: 1)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=0 (0), High=1 (1), Medium=0 (0), Low=0 (0)
 

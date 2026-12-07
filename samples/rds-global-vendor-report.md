@@ -5,9 +5,9 @@
 - **Upstream Source URL:** https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem
 - **Source Artifact / Normalized File:** `rds-global-bundle.pem` (bundle SHA-256: `90a6f1a7978a1b1b096dca6c57511ca48d3b8cf052f8e704baf358f34ea2f21b`)
 - **Collection / Normalization Note:** Direct PEM download from the AWS RDS global trust store.
-- **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 05:22:01
-- **Report Generated Timestamp (UTC):** 2026-12-03T05:22:01.993291759+00:00
+- **Upstream Snapshot Date (Manifest UTC):** 2026-12-07
+- **Database Capture Timestamp (UTC):** 2026-12-07 18:33:25
+- **Report Generated Timestamp (UTC):** 2026-12-07T18:33:25.447032994+00:00
 - **Certificates Scanned:** 114 (Compliant: 114, Total Findings: 0)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=0 (0), High=0 (0), Medium=0 (0), Low=0 (0)
 

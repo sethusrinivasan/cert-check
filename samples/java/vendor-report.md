@@ -6,8 +6,8 @@
 - **Source Artifact / Normalized File:** `source-cacerts` (bundle SHA-256: `4a72c868357ce818cccf0fe1a589b040f3aec2215b412eda6779da9b466d4334`)
 - **Collection / Normalization Note:** Temurin JRE cacerts exported to PEM with the archive keytool.
 - **Upstream Snapshot Date (Manifest UTC):** 2026-11-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 05:22:00
-- **Report Generated Timestamp (UTC):** 2026-12-03T05:22:00.871094437+00:00
+- **Database Capture Timestamp (UTC):** 2026-12-07 18:33:22
+- **Report Generated Timestamp (UTC):** 2026-12-07T18:33:23.340225533+00:00
 - **Certificates Scanned:** 118 (Compliant: 113, Total Findings: 8)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=7 (4), High=0 (0), Medium=1 (1), Low=0 (0)
 

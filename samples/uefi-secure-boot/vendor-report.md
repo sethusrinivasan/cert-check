@@ -3,11 +3,11 @@
 ## 1. Source Provenance & Scan Metadata
 - **Target / Corpus:** `uefi-secure-boot` (`sample-uefi-secure-boot`)
 - **Upstream Source URL:** https://github.com/microsoft/secureboot_objects
-- **Source Artifact / Normalized File:** `PreSignedObjects/{PK,KEK,DB,DBX}/*.der` (bundle SHA-256: `b36e4e890e9e6ef4d626de2d904bbc93134572f9b01751762b067480a049df69`)
+- **Source Artifact / Normalized File:** `PreSignedObjects/{PK,KEK,DB,DBX}/*.der` (bundle SHA-256: `bf8804388e2cd17d30190c481d407203f72f5014d209cfce3860ae25d74f1975`)
 - **Collection / Normalization Note:** Normalized official Microsoft UEFI Secure Boot PK/KEK/DB DER objects (2011 and 2023 CAs) to PEM.
-- **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 05:22:02
-- **Report Generated Timestamp (UTC):** 2026-12-03T05:22:02.373322347+00:00
+- **Upstream Snapshot Date (Manifest UTC):** 2026-12-07
+- **Database Capture Timestamp (UTC):** 2026-12-07 18:33:25
+- **Report Generated Timestamp (UTC):** 2026-12-07T18:33:26.013639442+00:00
 - **Certificates Scanned:** 8 (Compliant: 0, Total Findings: 13)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=3 (3), High=8 (8), Medium=1 (1), Low=1 (1)
 
@@ -27,13 +27,6 @@
   - RFC 5280, sections 4.1.2.5 and 6.1.3
   - X.509 validity.notAfter field observed in the scanned certificate
 - **Affected Certificates (3):**
-  - **Subject:** `C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation KEK CA 2011`
-    - **Issuer:** `C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation Third Party Marketplace Root`
-    - **Cert SHA-256:** `a1117f516a32cefcba3f2d1ace10a87972fd6bbe8fe0d0b996e09e65d802a503`
-    - **SPKI SHA-256:** `8b0efb708d89cc30580fb810aee3bd1dd33f84e07b5ac7f0a43c428df286b899`
-    - **Serial:** `61:0a:d1:88:00:00:00:00:00:03` | **Validity:** `Jun 24 20:41:29 2011 +00:00` to `Jun 24 20:51:29 2026 +00:00`
-    - **Key / Signature:** `rsa-2048` / `sha256WithRSAEncryption`
-    - **Observed Detail:** Certificate has expired.
   - **Subject:** `C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation UEFI CA 2011`
     - **Issuer:** `C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation Third Party Marketplace Root`
     - **Cert SHA-256:** `48e99b991f57fc52f76149599bff0a58c47154229b9f8d603ac40d3500248507`
@@ -46,6 +39,13 @@
     - **Cert SHA-256:** `e8e95f0733a55e8bad7be0a1413ee23c51fcea64b3c8fa6a786935fddcc71961`
     - **SPKI SHA-256:** `96fcf444012a77ea14f34f349c469c85e2749fce709e0bcdf2e5eab431cdccae`
     - **Serial:** `61:07:76:56:00:00:00:00:00:08` | **Validity:** `Oct 19 18:41:42 2011 +00:00` to `Oct 19 18:51:42 2026 +00:00`
+    - **Key / Signature:** `rsa-2048` / `sha256WithRSAEncryption`
+    - **Observed Detail:** Certificate has expired.
+  - **Subject:** `C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation KEK CA 2011`
+    - **Issuer:** `C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation Third Party Marketplace Root`
+    - **Cert SHA-256:** `a1117f516a32cefcba3f2d1ace10a87972fd6bbe8fe0d0b996e09e65d802a503`
+    - **SPKI SHA-256:** `8b0efb708d89cc30580fb810aee3bd1dd33f84e07b5ac7f0a43c428df286b899`
+    - **Serial:** `61:0a:d1:88:00:00:00:00:00:03` | **Validity:** `Jun 24 20:41:29 2011 +00:00` to `Jun 24 20:51:29 2026 +00:00`
     - **Key / Signature:** `rsa-2048` / `sha256WithRSAEncryption`
     - **Observed Detail:** Certificate has expired.
 

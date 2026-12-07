@@ -3,12 +3,12 @@
 ## 1. Source Provenance & Scan Metadata
 - **Target / Corpus:** `mozilla` (`sample-mozilla`)
 - **Upstream Source URL:** https://curl.se/ca/cacert.pem
-- **Source Artifact / Normalized File:** `source-cacert.pem` (bundle SHA-256: `427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285`)
+- **Source Artifact / Normalized File:** `source-cacert.pem` (bundle SHA-256: `e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12`)
 - **Collection / Normalization Note:** Direct PEM download from curl/Mozilla CA bundle.
-- **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 05:22:01
-- **Report Generated Timestamp (UTC):** 2026-12-03T05:22:01.541974261+00:00
-- **Certificates Scanned:** 118 (Compliant: 113, Total Findings: 8)
+- **Upstream Snapshot Date (Manifest UTC):** 2026-12-07
+- **Database Capture Timestamp (UTC):** 2026-12-07 18:33:23
+- **Report Generated Timestamp (UTC):** 2026-12-07T18:33:24.452089883+00:00
+- **Certificates Scanned:** 113 (Compliant: 108, Total Findings: 8)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=7 (4), High=0 (0), Medium=1 (1), Low=0 (0)
 
 ## 2. Executive Issue Summary

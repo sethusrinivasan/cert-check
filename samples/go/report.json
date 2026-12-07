@@ -1,21 +1,21 @@
 {
-  "generated_at": "2026-12-03T05:22:00.057353936+00:00",
+  "generated_at": "2026-12-07T18:33:22.650364595+00:00",
   "is_partial": false,
   "completion_percent": 100.0,
   "source": "https://github.com/golang/go/blob/master/src/crypto/x509/root_linux.go",
   "source_kind": "sample-go",
-  "source_captured_at": "2026-12-03 05:21:59",
+  "source_captured_at": "2026-12-07 18:33:22",
   "sources": [
     {
       "source": "https://github.com/golang/go/blob/master/src/crypto/x509/root_linux.go",
       "source_kind": "sample-go",
-      "captured_at": "2026-12-03 05:21:59",
-      "certificate_count": 118
+      "captured_at": "2026-12-07 18:33:22",
+      "certificate_count": 113
     }
   ],
   "status": {
-    "imported": 118,
-    "scanned": 118,
+    "imported": 113,
+    "scanned": 113,
     "pending": 0,
     "findings": 8,
     "is_partial": false,
@@ -24,16 +24,16 @@
     "last_run": {
       "id": 1,
       "status": "completed",
-      "started_at": "2026-12-03 05:21:59",
-      "last_checkpoint_at": "2026-12-03 05:22:00",
-      "completed_at": "2026-12-03 05:22:00",
-      "duration_ms": 296,
-      "target_count": 118,
-      "scanned": 118,
+      "started_at": "2026-12-07 18:33:22",
+      "last_checkpoint_at": "2026-12-07 18:33:22",
+      "completed_at": "2026-12-07 18:33:22",
+      "duration_ms": 37,
+      "target_count": 113,
+      "scanned": 113,
       "findings": 8,
       "errors": 0,
-      "last_certificate_id": 118,
-      "certs_per_second": 398.65,
+      "last_certificate_id": 113,
+      "certs_per_second": 3054.05,
       "policy_summary": "min_rsa_bits=2048, trust_store=none, blocklist=policies/distrusted-cas.txt, lua_check=checks/deep-posture.lua, allow_revocation_unknown=true, fetch_external=false"
     }
   },
@@ -51,24 +51,24 @@
       "low": 0
     },
     "certificates": {
-      "total": 118,
-      "ca_count": 118,
+      "total": 113,
+      "ca_count": 113,
       "leaf_count": 0,
-      "self_issued_count": 118,
+      "self_issued_count": 113,
       "unparseable_count": 0,
-      "compliant_count": 113
+      "compliant_count": 108
     },
     "expiry": {
       "expired": 0,
       "not_yet_valid": 0,
       "expires_within_30_days": 0,
       "expires_within_90_days": 0,
-      "valid_beyond_90_days": 118
+      "valid_beyond_90_days": 113
     },
     "chain": {
       "trusted_root": 0,
       "chained_to_trust_store": 0,
-      "self_signed_unanchored": 117,
+      "self_signed_unanchored": 112,
       "chained_unanchored": 0,
       "self_signed_untrusted": 0,
       "chained_untrusted_root": 0,
@@ -80,14 +80,14 @@
       "ec-384": 35,
       "ec-521": 1,
       "rsa-2048": 20,
-      "rsa-4096": 59
+      "rsa-4096": 54
     },
     "signature_algorithms": {
       "ecdsaWithSHA256": 6,
       "ecdsaWithSHA384": 32,
       "ecdsaWithSHA512": 1,
       "sha1WithRSAEncryption": 3,
-      "sha256WithRSAEncryption": 52,
+      "sha256WithRSAEncryption": 47,
       "sha384WithRSAEncryption": 20,
       "sha512WithRSAEncryption": 4
     }
@@ -702,88 +702,6 @@
     {
       "id": 13,
       "label": "samples/go/normalized.pem",
-      "fingerprint_sha256": "9a114025197c5bb95d94e63d55cd43790847b646b23cdf11ada4a00eff15fb48",
-      "spki_fingerprint_sha256": "5955ae291574a931342cf7450e16652ede1e0fb3097e1571dfac11c915601564",
-      "subject": "C=NO, O=Buypass AS-983163327, CN=Buypass Class 2 Root CA",
-      "issuer": "C=NO, O=Buypass AS-983163327, CN=Buypass Class 2 Root CA",
-      "not_before": "Oct 26 08:38:03 2010 +00:00",
-      "not_after": "Oct 26 08:38:03 2040 +00:00",
-      "is_ca": true,
-      "self_issued": true,
-      "chain_status": "self_signed_unanchored",
-      "issuer_fingerprint_sha256": "9a114025197c5bb95d94e63d55cd43790847b646b23cdf11ada4a00eff15fb48",
-      "chain_depth": 0,
-      "serial_number": "02",
-      "certificate_version": "X509Version(2)",
-      "der_size_bytes": 1373,
-      "key_algorithm": "1.2.840.113549.1.1.1",
-      "key_algorithm_name": "rsa-4096",
-      "key_size_bits": 4096,
-      "rsa_exponent": 65537,
-      "signature_algorithm": "1.2.840.113549.1.1.11",
-      "signature_algorithm_name": "sha256WithRSAEncryption",
-      "extension_oids": [
-        "2.5.29.19",
-        "2.5.29.14",
-        "2.5.29.15"
-      ],
-      "critical_extension_oids": [
-        "2.5.29.19",
-        "2.5.29.15"
-      ],
-      "san_dns_names": [],
-      "key_usage": [
-        "key_cert_sign",
-        "crl_sign"
-      ],
-      "extended_key_usage_oids": [],
-      "path_len_constraint": null,
-      "findings": []
-    },
-    {
-      "id": 14,
-      "label": "samples/go/normalized.pem",
-      "fingerprint_sha256": "edf7ebbca27a2a384d387b7d4010c666e2edb4843e4c29b4ae1d5b9332e6b24d",
-      "spki_fingerprint_sha256": "b03d87b056d08cc9d4e675ef19ca83ab53532168a8258598be72e6d85c7dd7c1",
-      "subject": "C=NO, O=Buypass AS-983163327, CN=Buypass Class 3 Root CA",
-      "issuer": "C=NO, O=Buypass AS-983163327, CN=Buypass Class 3 Root CA",
-      "not_before": "Oct 26 08:28:58 2010 +00:00",
-      "not_after": "Oct 26 08:28:58 2040 +00:00",
-      "is_ca": true,
-      "self_issued": true,
-      "chain_status": "self_signed_unanchored",
-      "issuer_fingerprint_sha256": "edf7ebbca27a2a384d387b7d4010c666e2edb4843e4c29b4ae1d5b9332e6b24d",
-      "chain_depth": 0,
-      "serial_number": "02",
-      "certificate_version": "X509Version(2)",
-      "der_size_bytes": 1373,
-      "key_algorithm": "1.2.840.113549.1.1.1",
-      "key_algorithm_name": "rsa-4096",
-      "key_size_bits": 4096,
-      "rsa_exponent": 65537,
-      "signature_algorithm": "1.2.840.113549.1.1.11",
-      "signature_algorithm_name": "sha256WithRSAEncryption",
-      "extension_oids": [
-        "2.5.29.19",
-        "2.5.29.14",
-        "2.5.29.15"
-      ],
-      "critical_extension_oids": [
-        "2.5.29.19",
-        "2.5.29.15"
-      ],
-      "san_dns_names": [],
-      "key_usage": [
-        "key_cert_sign",
-        "crl_sign"
-      ],
-      "extended_key_usage_oids": [],
-      "path_len_constraint": null,
-      "findings": []
-    },
-    {
-      "id": 15,
-      "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "fd73dad31c644ff1b43bef0ccdda96710b9cd9875eca7e31707af3e96d522bbd",
       "spki_fingerprint_sha256": "8d767764b3cbda08929d072a22a561f4dcdd1bc57d3cbddc948c47d2b47f9122",
       "subject": "C=DE, O=T-Systems Enterprise Services GmbH, OU=T-Systems Trust Center, CN=T-TeleSec GlobalRoot Class 3",
@@ -823,7 +741,7 @@
       "findings": []
     },
     {
-      "id": 16,
+      "id": 14,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "49e7a442acf0ea6287050054b52564b650e4f49e42e348d6aa38e039e957b1c1",
       "spki_fingerprint_sha256": "eca0f181402ce7a8652b31b4d036df247e3a30b7f41a50d91ec4f90b006b43a1",
@@ -865,7 +783,7 @@
       "findings": []
     },
     {
-      "id": 17,
+      "id": 15,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "eec5496b988ce98625b934092eec2908bed0b0f316c2d4730c84eaf1f3d34881",
       "spki_fingerprint_sha256": "ff342fb6c4c8bd30a4706f73489539f19e6e48cc05f46254654f6610dbc540e9",
@@ -907,7 +825,7 @@
       "findings": []
     },
     {
-      "id": 18,
+      "id": 16,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "e23d4a036d7b70e9f595b1422079d2b91edfbb1fb651a0633eaa8a9dc5f80703",
       "spki_fingerprint_sha256": "702116ccd8bf23e16466f0e0dba0ed6a239a9c1cd6a8f5a66b39af3595020385",
@@ -948,7 +866,7 @@
       "findings": []
     },
     {
-      "id": 19,
+      "id": 17,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "9a6ec012e1a7da9dbe34194d478ad7c0db1822fb071df12981496ed104384113",
       "spki_fingerprint_sha256": "05570ae6eb0fceb4210e6db79486b7094caf200401e149b6677441b5f25e449b",
@@ -1017,7 +935,7 @@
       ]
     },
     {
-      "id": 20,
+      "id": 18,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "59769007f7685d0fcd50872f9f95d5755a5b2b457d81f3692b610a98672f0e1b",
       "spki_fingerprint_sha256": "c444b5b66ce5d71e1b5e40f27385c95cbfd24a05b56f70cac0992f0f50c3379c",
@@ -1057,7 +975,7 @@
       "findings": []
     },
     {
-      "id": 21,
+      "id": 19,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "91e2f5788d5810eba7ba58737de1548a8ecacd014598bc0b143e041b17052552",
       "spki_fingerprint_sha256": "6106c0e3a0a299831875127bd7d3cc1859803d511cac11eb6e0840dd166fc10e",
@@ -1098,48 +1016,7 @@
       "findings": []
     },
     {
-      "id": 22,
-      "label": "samples/go/normalized.pem",
-      "fingerprint_sha256": "8a866fd1b276b57e578e921c65828a2bed58e9f2f288054134b7f1f4bfc9cc74",
-      "spki_fingerprint_sha256": "86a68f050034126a540d39db2c5f917ef66a94fb9619fa1ecd827cea46ba0cb0",
-      "subject": "C=BM, O=QuoVadis Limited, CN=QuoVadis Root CA 1 G3",
-      "issuer": "C=BM, O=QuoVadis Limited, CN=QuoVadis Root CA 1 G3",
-      "not_before": "Jan 12 17:27:44 2012 +00:00",
-      "not_after": "Jan 12 17:27:44 2042 +00:00",
-      "is_ca": true,
-      "self_issued": true,
-      "chain_status": "self_signed_unanchored",
-      "issuer_fingerprint_sha256": "8a866fd1b276b57e578e921c65828a2bed58e9f2f288054134b7f1f4bfc9cc74",
-      "chain_depth": 0,
-      "serial_number": "78:58:5f:2e:ad:2c:19:4b:e3:37:07:35:34:13:28:b5:96:d4:65:93",
-      "certificate_version": "X509Version(2)",
-      "der_size_bytes": 1380,
-      "key_algorithm": "1.2.840.113549.1.1.1",
-      "key_algorithm_name": "rsa-4096",
-      "key_size_bits": 4096,
-      "rsa_exponent": 65537,
-      "signature_algorithm": "1.2.840.113549.1.1.11",
-      "signature_algorithm_name": "sha256WithRSAEncryption",
-      "extension_oids": [
-        "2.5.29.19",
-        "2.5.29.15",
-        "2.5.29.14"
-      ],
-      "critical_extension_oids": [
-        "2.5.29.19",
-        "2.5.29.15"
-      ],
-      "san_dns_names": [],
-      "key_usage": [
-        "key_cert_sign",
-        "crl_sign"
-      ],
-      "extended_key_usage_oids": [],
-      "path_len_constraint": null,
-      "findings": []
-    },
-    {
-      "id": 23,
+      "id": 20,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "8fe4fb0af93a4d0d67db0bebb23e37c71bf325dcbcdd240ea04daf58b47e1840",
       "spki_fingerprint_sha256": "4a49edbd2f8f8230bd5592b313573fe1c172a45fa98011cc1eddbb36ade3fce5",
@@ -1180,48 +1057,7 @@
       "findings": []
     },
     {
-      "id": 24,
-      "label": "samples/go/normalized.pem",
-      "fingerprint_sha256": "88ef81de202eb018452e43f864725cea5fbd1fc2d9d205730709c5d8b8690f46",
-      "spki_fingerprint_sha256": "f3438e23b3ce532522facf307923f58fd18608e9ba7addc30e952b43c49616c3",
-      "subject": "C=BM, O=QuoVadis Limited, CN=QuoVadis Root CA 3 G3",
-      "issuer": "C=BM, O=QuoVadis Limited, CN=QuoVadis Root CA 3 G3",
-      "not_before": "Jan 12 20:26:32 2012 +00:00",
-      "not_after": "Jan 12 20:26:32 2042 +00:00",
-      "is_ca": true,
-      "self_issued": true,
-      "chain_status": "self_signed_unanchored",
-      "issuer_fingerprint_sha256": "88ef81de202eb018452e43f864725cea5fbd1fc2d9d205730709c5d8b8690f46",
-      "chain_depth": 0,
-      "serial_number": "2e:f5:9b:02:28:a7:db:7a:ff:d5:a3:a9:ee:bd:03:a0:cf:12:6a:1d",
-      "certificate_version": "X509Version(2)",
-      "der_size_bytes": 1380,
-      "key_algorithm": "1.2.840.113549.1.1.1",
-      "key_algorithm_name": "rsa-4096",
-      "key_size_bits": 4096,
-      "rsa_exponent": 65537,
-      "signature_algorithm": "1.2.840.113549.1.1.11",
-      "signature_algorithm_name": "sha256WithRSAEncryption",
-      "extension_oids": [
-        "2.5.29.19",
-        "2.5.29.15",
-        "2.5.29.14"
-      ],
-      "critical_extension_oids": [
-        "2.5.29.19",
-        "2.5.29.15"
-      ],
-      "san_dns_names": [],
-      "key_usage": [
-        "key_cert_sign",
-        "crl_sign"
-      ],
-      "extended_key_usage_oids": [],
-      "path_len_constraint": null,
-      "findings": []
-    },
-    {
-      "id": 25,
+      "id": 21,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "7d05ebb682339f8c9451ee094eebfefa7953a114edb2f44949452fab7d2fc185",
       "spki_fingerprint_sha256": "f1c6ba670cfc88e4df52973cae420f0a089dd474144fe5806c420064e1591229",
@@ -1263,7 +1099,7 @@
       "findings": []
     },
     {
-      "id": 26,
+      "id": 22,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "7e37cb8b4c47090cab36551ba6f45db840680fba166a952db100717f43053fc2",
       "spki_fingerprint_sha256": "15eed339594b304f8cf847b477371d8d6fec61f4db2b01af589e7c53b35cae4c",
@@ -1305,7 +1141,7 @@
       "findings": []
     },
     {
-      "id": 27,
+      "id": 23,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
       "spki_fingerprint_sha256": "8bb593a93be1d0e8a822bb887c547890c3e706aad2dab76254f97fb36b82fc26",
@@ -1347,7 +1183,7 @@
       "findings": []
     },
     {
-      "id": 28,
+      "id": 24,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "31ad6648f8104138c738f39ea4320133393e3a18cc02296ef97c2ac9ef6731d0",
       "spki_fingerprint_sha256": "b94c198300cec5c057ad0727b70bbe91816992256439a7b32f4598119dda9c97",
@@ -1389,7 +1225,7 @@
       "findings": []
     },
     {
-      "id": 29,
+      "id": 25,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "552f7bdcf1a7af9e6ce672017f4f12abf77240c78e761ac203d1d9d20ac89988",
       "spki_fingerprint_sha256": "59df317bfa9f4f0ab7ca514d7772296aa2c765b87664d08b96e57399e364729c",
@@ -1431,7 +1267,7 @@
       "findings": []
     },
     {
-      "id": 30,
+      "id": 26,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "52f0e1c4e58ec629291b60317f074671b85d7ea80d5b07273463534b32b40234",
       "spki_fingerprint_sha256": "82b5f84daf47a59c7ab521e4982aefa40a53406a3aec26039efa6b2e0e7244c1",
@@ -1472,7 +1308,7 @@
       "findings": []
     },
     {
-      "id": 31,
+      "id": 27,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "e793c9b02fd8aa13e21c31228accb08119643b749c898964b1746d46c3d4cbd2",
       "spki_fingerprint_sha256": "c784333d20bcd742b9fdc3236f4e509b8937070e73067e254dd3bf9c45bf4dde",
@@ -1513,7 +1349,7 @@
       "findings": []
     },
     {
-      "id": 32,
+      "id": 28,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "4ff460d54b9c86dabfbcfc5712e0400d2bed3fbc4d4fbdaa86e06adcd2a9ad7a",
       "spki_fingerprint_sha256": "2021917e98263945c859c43f1d73cb4139053c414fa03ca3bc7ee88614298f3b",
@@ -1554,7 +1390,7 @@
       "findings": []
     },
     {
-      "id": 33,
+      "id": 29,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "179fbc148a3dd00fd24ea13458cc43bfa7f59c8182d783a513f6ebec100c8924",
       "spki_fingerprint_sha256": "7e0ead76bb6819dc2f54511a84354f6e8b307b9dd82058ea6c004f01d9dda5df",
@@ -1595,7 +1431,7 @@
       "findings": []
     },
     {
-      "id": 34,
+      "id": 30,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "5d56499be4d2e08bcfcad08a3e38723d50503bde706948e42f55603019e528ae",
       "spki_fingerprint_sha256": "07e854f26a7cbd389927aa041bfef1b6cd21dd143818ad947dc655a9e587fe88",
@@ -1636,7 +1472,7 @@
       "findings": []
     },
     {
-      "id": 35,
+      "id": 31,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "30d0895a9a448a262091635522d1f52010b5867acae12c78ef958fd4f4389f2f",
       "spki_fingerprint_sha256": "58dd61feb36ea7d258724371709149cb121337864cacb2d0999ad20739d06477",
@@ -1677,7 +1513,7 @@
       "findings": []
     },
     {
-      "id": 36,
+      "id": 32,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "5cc3d78e4e1d5e45547a04e6873e64f90cf9536d1ccc2ef800f355c4c5fd70fd",
       "spki_fingerprint_sha256": "dd5ed1c090f9f448061baa94a6bb11017544e9eefaa20cc714ce6c633f5dc629",
@@ -1719,7 +1555,7 @@
       "findings": []
     },
     {
-      "id": 37,
+      "id": 33,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "6b9c08e86eb0f767cfad65cd98b62149e5494a67f5845e7bd1ed019f27b86bd6",
       "spki_fingerprint_sha256": "149f2ee63b9a5e5803240a770dc991fc2e3445e62831c245a49bc4f1f738ff9c",
@@ -1761,7 +1597,7 @@
       "findings": []
     },
     {
-      "id": 38,
+      "id": 34,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "a1339d33281a0b56e557d3d32b1ce7f9367eb094bd5fa72a7e5004c8ded7cafe",
       "spki_fingerprint_sha256": "6e364b6133deefdcbb21273c5f445a20afbc05038d5b021c0c2153039016345b",
@@ -1802,7 +1638,7 @@
       "findings": []
     },
     {
-      "id": 39,
+      "id": 35,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "b676f2eddae8775cd36cb0f63cd1d4603961f49e6265ba013a2f0307b6d0b804",
       "spki_fingerprint_sha256": "6b3b57e9ec88d1bb3d01637ff33c7698b3c9758255e9f01ea9178f3e7f3b2b52",
@@ -1843,7 +1679,7 @@
       "findings": []
     },
     {
-      "id": 40,
+      "id": 36,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "a040929a02ce53b4acf4f2ffc6981ce4496f755e6d45fe0b2a692bcd52523f36",
       "spki_fingerprint_sha256": "50cc86ba96db3263c79a43ead07553d9f56659e6907e72d8c026637a1cdc85dc",
@@ -1884,7 +1720,7 @@
       "findings": []
     },
     {
-      "id": 41,
+      "id": 37,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "44b545aa8a25e65a73ca15dc27fc36d24c1cb9953a066539b11582dc487b4833",
       "spki_fingerprint_sha256": "bb52086d0639e8db332775ac8f4e8435d92ceb00f4e24f28fc0eabe240772e80",
@@ -1925,7 +1761,7 @@
       "findings": []
     },
     {
-      "id": 42,
+      "id": 38,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6",
       "spki_fingerprint_sha256": "0b9fa5a59eed715c26c1020c711b4f6ec42d58b0015e14337a39dad301c5afc3",
@@ -1966,7 +1802,7 @@
       "findings": []
     },
     {
-      "id": 43,
+      "id": 39,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "ebc5570c29018c4d67b1aa127baf12f703b4611ebc17b7dab5573894179b93fa",
       "spki_fingerprint_sha256": "2fc5667a4b9a2678ed6ac6ad25465fcbf6094bfcd9504097c7a8fa47ade5e888",
@@ -2008,7 +1844,7 @@
       "findings": []
     },
     {
-      "id": 44,
+      "id": 40,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "8ecde6884f3d87b1125ba31ac3fcb13d7016de7f57cc904fe1cb97c6ae98196e",
       "spki_fingerprint_sha256": "fbe3018031f9586bcbf41727e417b7d1c45c2f47f93be372a17b96b50757d5a2",
@@ -2050,7 +1886,7 @@
       "findings": []
     },
     {
-      "id": 45,
+      "id": 41,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "1ba5b2aa8c65401a82960118f80bec4f62304d83cec4713a19c39c011ea46db4",
       "spki_fingerprint_sha256": "7f4296fc5b6a4e3b35d3c369623e364ab1af381d8fa7121533c9d6c633ea2461",
@@ -2092,7 +1928,7 @@
       "findings": []
     },
     {
-      "id": 46,
+      "id": 42,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
       "spki_fingerprint_sha256": "36abc32656acfc645c61b71613c4bf21c787f5cabbee48348d58597803d7abc9",
@@ -2134,7 +1970,7 @@
       "findings": []
     },
     {
-      "id": 47,
+      "id": 43,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "e35d28419ed02025cfa69038cd623962458da5c695fbdea3c22b0bfb25897092",
       "spki_fingerprint_sha256": "f7ecded5c66047d28ed6466b543c40e0743abe81d109254dcf845d4c2c7853c5",
@@ -2176,7 +2012,7 @@
       "findings": []
     },
     {
-      "id": 48,
+      "id": 44,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "46edc3689046d53a453fb3104ab80dcaec658b2660ea1629dd7e867990648716",
       "spki_fingerprint_sha256": "55e00be277ceb0545299f24fd9f877e2acf32852db43ffcd29bca74b39b4c9fa",
@@ -2217,7 +2053,7 @@
       "findings": []
     },
     {
-      "id": 49,
+      "id": 45,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "bfff8fd04433487d6a8aa60c1a29767a9fc2bbb05e420f713a13b992891d3893",
       "spki_fingerprint_sha256": "ceb19411c65052c757f941eb826c96941e4d08d096c7db7e7ea3c4f8c13f1a13",
@@ -2259,7 +2095,7 @@
       "findings": []
     },
     {
-      "id": 50,
+      "id": 46,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "85666a562ee0be5ce925c1d8890a6f76a87ec16d4d7d5f29ea7419cf20123b69",
       "spki_fingerprint_sha256": "d1c45377ebdcd618cd1651dc2e02c21d751e5aa9fcd1b3431ff6ecf6a31348fa",
@@ -2302,7 +2138,7 @@
       "findings": []
     },
     {
-      "id": 51,
+      "id": 47,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "3417bb06cc6007da1b961c920b8ab4ce3fad820e4aa30b9acbc4a74ebdcebc65",
       "spki_fingerprint_sha256": "a320f4d534d7be97c1ae8dd0499735bc895c323add2d388bfccf662c23d7f99a",
@@ -2345,7 +2181,7 @@
       "findings": []
     },
     {
-      "id": 52,
+      "id": 48,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "2e7bf16cc22485a7bbe2aa8696750761b0ae39be3b2fe9d0cc6d4ef73491425c",
       "spki_fingerprint_sha256": "7cd67c248f69d83fc2f9bb01dcb1f7ad67a363d046043796d0984c3a231f6bb0",
@@ -2388,7 +2224,7 @@
       "findings": []
     },
     {
-      "id": 53,
+      "id": 49,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "22a2c1f7bded704cc1e701b5f408c310880fe956b5de2a4a44f99c873a25a7c8",
       "spki_fingerprint_sha256": "348767cdad3bdd28b2b8dd5351aec30c68cec5cd69d276df3827dbc4f5806464",
@@ -2431,7 +2267,7 @@
       "findings": []
     },
     {
-      "id": 54,
+      "id": 50,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "2cabeafe37d06ca22aba7391c0033d25982952c453647349763a3ab5ad6ccf69",
       "spki_fingerprint_sha256": "682747f8ba621b87cdd3bc295ed5cabce722a1c0c0363d1d68b38928d2787f1e",
@@ -2473,7 +2309,7 @@
       "findings": []
     },
     {
-      "id": 55,
+      "id": 51,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "8560f91c3624daba9570b5fea0dbe36ff11a8323be9486854fb3f34a5571198d",
       "spki_fingerprint_sha256": "fd371bea9755ff60c8828c849b8e5215de532d61b009855fa0ad630d90eef82e",
@@ -2515,7 +2351,7 @@
       "findings": []
     },
     {
-      "id": 56,
+      "id": 52,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "9bea11c976fe014764c1be56a6f914b5a560317abd9988393382e5161aa0493c",
       "spki_fingerprint_sha256": "1255cabe8152fa64df942f7a47417e29f96c1ce11bf8c84ecbe2815cc1280810",
@@ -2556,7 +2392,7 @@
       "findings": []
     },
     {
-      "id": 57,
+      "id": 53,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "d43af9b35473755c9684fc06d7d8cb70ee5c28e773fb294eb41ee71722924d24",
       "spki_fingerprint_sha256": "5c41a73ab2c35dfcd771f6fd6e3e8fac9b469d386cadda56a95b646eb48cca34",
@@ -2598,51 +2434,7 @@
       "findings": []
     },
     {
-      "id": 58,
-      "label": "samples/go/normalized.pem",
-      "fingerprint_sha256": "d48d3d23eedb50a459e55197601c27774b9d7b18c94d5a059511a10250b93168",
-      "spki_fingerprint_sha256": "8e8046ec4cac015a507ce0d2d0154a4b40e8e42b3165cfa546571435112d17e5",
-      "subject": "C=FR, O=Dhimyotis, OU=0002 48146308100036, CN=Certigna Root CA",
-      "issuer": "C=FR, O=Dhimyotis, OU=0002 48146308100036, CN=Certigna Root CA",
-      "not_before": "Oct  1 08:32:27 2013 +00:00",
-      "not_after": "Oct  1 08:32:27 2033 +00:00",
-      "is_ca": true,
-      "self_issued": true,
-      "chain_status": "self_signed_unanchored",
-      "issuer_fingerprint_sha256": "d48d3d23eedb50a459e55197601c27774b9d7b18c94d5a059511a10250b93168",
-      "chain_depth": 0,
-      "serial_number": "00:ca:e9:1b:89:f1:55:03:0d:a3:e6:41:6d:c4:e3:a6:e1",
-      "certificate_version": "X509Version(2)",
-      "der_size_bytes": 1631,
-      "key_algorithm": "1.2.840.113549.1.1.1",
-      "key_algorithm_name": "rsa-4096",
-      "key_size_bits": 4096,
-      "rsa_exponent": 65537,
-      "signature_algorithm": "1.2.840.113549.1.1.11",
-      "signature_algorithm_name": "sha256WithRSAEncryption",
-      "extension_oids": [
-        "2.5.29.19",
-        "2.5.29.15",
-        "2.5.29.14",
-        "2.5.29.35",
-        "2.5.29.32",
-        "2.5.29.31"
-      ],
-      "critical_extension_oids": [
-        "2.5.29.19",
-        "2.5.29.15"
-      ],
-      "san_dns_names": [],
-      "key_usage": [
-        "key_cert_sign",
-        "crl_sign"
-      ],
-      "extended_key_usage_oids": [],
-      "path_len_constraint": null,
-      "findings": []
-    },
-    {
-      "id": 59,
+      "id": 54,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "40f6af0346a99aa1cd1d555a4e9cce62c7f9634603ee406615833dc8c8d00367",
       "spki_fingerprint_sha256": "376a1a7082a593dccc20d561d119e9ab8d30f11cc321d0a37fa41f0df284e01c",
@@ -2695,7 +2487,7 @@
       ]
     },
     {
-      "id": 60,
+      "id": 55,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "5a2fc03f0c83b090bbfa40604b0988446c7636183df9846e17101a447fb8efd6",
       "spki_fingerprint_sha256": "2541e53ba5b3b07acbe7097ac4a03e040c11cf7a6d4a67cb213d558b50167a06",
@@ -2737,7 +2529,7 @@
       "findings": []
     },
     {
-      "id": 61,
+      "id": 56,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "358df39d764af9e1b766e9c972df352ee15cfac227af6ad1d70e8e4a6edcba02",
       "spki_fingerprint_sha256": "35f53ce1264611e03340fe37e1ec7d4cc986c5613dca70fd04aa44545f2daf28",
@@ -2780,7 +2572,7 @@
       "findings": []
     },
     {
-      "id": 62,
+      "id": 57,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "c741f70f4b2a8d88bf2e71c14122ef53ef10eba0cfa5e64cfa20f418853073e0",
       "spki_fingerprint_sha256": "b2f7298b52bf2c3cac4ddfe72de4d682ac58957595982f2b62301af597c699c5",
@@ -2823,7 +2615,7 @@
       "findings": []
     },
     {
-      "id": 63,
+      "id": 58,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "beb00b30839b9bc32c32e4447905950641f26421b15ed089198b518ae2ea1b99",
       "spki_fingerprint_sha256": "42431627ea76cc78697f915e3455b1b2ec82ff2f6380ee6423ef3c0840b7e631",
@@ -2865,7 +2657,7 @@
       "findings": []
     },
     {
-      "id": 64,
+      "id": 59,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "657cfe2fa73faa38462571f332a2363a46fce7020951710702cdfbb6eeda3305",
       "spki_fingerprint_sha256": "cbad7b1d384849df0946b7ee8e7f5f7ce3aed876fda7bc9d30d8b16f29ff2c53",
@@ -2906,7 +2698,7 @@
       "findings": []
     },
     {
-      "id": 65,
+      "id": 60,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "88f438dcf8ffd1fa8f429115ffe5f82ae1e06e0c70c375faad717b34a49e7265",
       "spki_fingerprint_sha256": "786ffa578618c3b9a311175e50816f4dda0605c3869f296ebc5943bf09f4e904",
@@ -2947,7 +2739,7 @@
       "findings": []
     },
     {
-      "id": 66,
+      "id": 61,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "554153b13d2cf9ddb753bfbe1a4e0ae08d0aa4187058fe60a2b862b2e4b87bcb",
       "spki_fingerprint_sha256": "453b74809b69019627f2f843001db5950cdd1d45371053e7f3dfdbc3714113c6",
@@ -2988,7 +2780,7 @@
       "findings": []
     },
     {
-      "id": 67,
+      "id": 62,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "4fa3126d8d3a11d1c4855a4f807cbad6cf919d3a5a88b03bea2c6372d93c40c9",
       "spki_fingerprint_sha256": "ae7f962cb9e6a7dbf7b833fb18fa9b71a89175df949c232b6a9ef7cb3df2bbfc",
@@ -3030,7 +2822,7 @@
       "findings": []
     },
     {
-      "id": 68,
+      "id": 63,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "cbb9c44d84b8043e1050ea31a69f514955d7bfd2e2c6b49301019ad61d9f5058",
       "spki_fingerprint_sha256": "e04a022ce32f4ccf2c7f6046287b828a32a909f5e751447f83fd2c71f6fd8173",
@@ -3072,7 +2864,7 @@
       "findings": []
     },
     {
-      "id": 69,
+      "id": 64,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "fb8fec759169b9106b1e511644c618c51304373f6c0643088d8beffd1b997599",
       "spki_fingerprint_sha256": "9a52ff6a3cb6e353a08567e0dc9c395b300d60a22292ab8c18c1656b2983ae90",
@@ -3115,7 +2907,7 @@
       "findings": []
     },
     {
-      "id": 70,
+      "id": 65,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "6b328085625318aa50d173c98d8bda09d57e27413d114cf787a0f5d06c030cf6",
       "spki_fingerprint_sha256": "de7b6932e9c44582ce0de07abdab7eea90c75d6d2a07331df57bd5cb88553d13",
@@ -3156,7 +2948,7 @@
       "findings": []
     },
     {
-      "id": 71,
+      "id": 66,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "fe7696573855773e37a95e7ad4d9cc96c30157c15d31765ba9b15704e1ae78fd",
       "spki_fingerprint_sha256": "681dc482c296c8402c6ebb20e68309a3bc846523ae34b984a84ee697a3312db7",
@@ -3197,7 +2989,7 @@
       "findings": []
     },
     {
-      "id": 72,
+      "id": 67,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "2e44102ab58cb85419451c8e19d9acf3662cafbc614b6a53960a30f7d0e2eb41",
       "spki_fingerprint_sha256": "c942262c0c7c0a95bb152b71c42556ddbe9a04fa8378373550d2b7ce27d952a3",
@@ -3239,7 +3031,7 @@
       "findings": []
     },
     {
-      "id": 73,
+      "id": 68,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "d95d0e8eda79525bf9beb11b14d2100d3294985f0c62d9fabd9cd999eccb7b1d",
       "spki_fingerprint_sha256": "693c9aa6b245b3b0261637750863eadb6c248a16e52d6f4bc90c86bbf32d7042",
@@ -3281,7 +3073,7 @@
       "findings": []
     },
     {
-      "id": 74,
+      "id": 69,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "3f99cc474acfce4dfed58794665e478d1547739f2e780f1bb4ca9b133097d401",
       "spki_fingerprint_sha256": "fc784300ec8df4d3d1bad763835182918d52a9ff0238bdf695a1cd9bdb98321c",
@@ -3323,7 +3115,7 @@
       "findings": []
     },
     {
-      "id": 75,
+      "id": 70,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "57de0583efd2b26e0361da99da9df4648def7ee8441c3b728afa9bcde0f9b26a",
       "spki_fingerprint_sha256": "3b0d73b4be4a854adc3e51d7ef9fa48aefbb2cdd824d67bdc7d7d09a2abc2d43",
@@ -3365,7 +3157,7 @@
       "findings": []
     },
     {
-      "id": 76,
+      "id": 71,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "30fbba2c32238e2a98547af97931e550428b9b3f1c8eeb6633dcfa86c5b27dd3",
       "spki_fingerprint_sha256": "a246b822f96cfecc155156e5476957845492acf32187ec8a2ef12d89618d711d",
@@ -3406,7 +3198,7 @@
       "findings": []
     },
     {
-      "id": 77,
+      "id": 72,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "8a71de6559336f426c26e53880d00d88a18da4c6a91f0dcb6194e206c5c96387",
       "spki_fingerprint_sha256": "e06647e52610160c3e83c42d22e39aa8750c584d6c24afaed54a61164742000a",
@@ -3447,7 +3239,7 @@
       "findings": []
     },
     {
-      "id": 78,
+      "id": 73,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "69729b8e15a86efc177a57afb7171dfc64add28c2fca8cf1507e34453ccb1470",
       "spki_fingerprint_sha256": "762195c225586ee6c0237456e2107dc54f1efc21f61a792ebd515913cce68332",
@@ -3488,7 +3280,7 @@
       "findings": []
     },
     {
-      "id": 79,
+      "id": 74,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "f015ce3cc239bfef064be9f1d2c417e1a0264a0a94be1f0c8d121864eb6949cc",
       "spki_fingerprint_sha256": "79caaf5347e6e4a94c8e78a98496fc74020f809ede13f220fab6104c8ded329f",
@@ -3530,7 +3322,7 @@
       "findings": []
     },
     {
-      "id": 80,
+      "id": 75,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "b085d70b964f191a73e4af0d54ae7a0e07aafdaf9b71dd0862138ab7325a24a2",
       "spki_fingerprint_sha256": "08b3a6335fce5ef48f8f0e543986c07fd18a3b1226129f61864bbd5bdd1f1cc9",
@@ -3572,7 +3364,7 @@
       "findings": []
     },
     {
-      "id": 81,
+      "id": 76,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "d947432abde7b7fa90fc2e6b59101b1280e0e1c7e4e40fa3c6887fff57a7f4cf",
       "spki_fingerprint_sha256": "871a9194f4eed5b312ff40c84c1d524aed2f778bbff25f138cf81f680a7adc67",
@@ -3614,7 +3406,7 @@
       "findings": []
     },
     {
-      "id": 82,
+      "id": 77,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "34d8a73ee208d9bcdb0d956520934b4e40e69482596e8b6f73c8426b010a6f48",
       "spki_fingerprint_sha256": "4179edd981ef747477b49626408af43daa2ca7ab7f9e082c1060f84096774348",
@@ -3656,7 +3448,7 @@
       "findings": []
     },
     {
-      "id": 83,
+      "id": 78,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "349dfa4058c5e263123b398ae795573c4e1313c83fe68f93556cd5e8031b3c7d",
       "spki_fingerprint_sha256": "9847e5653e5e9e847516e5cb818606aa7544a19be67fd7366d506988e8d84347",
@@ -3698,7 +3490,7 @@
       "findings": []
     },
     {
-      "id": 84,
+      "id": 79,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "242b69742fcb1e5b2abf98898b94572187544e5b4d9911786573621f6a74b82c",
       "spki_fingerprint_sha256": "c2b3c31a4a29850aa8f3cf472a1169ff71b416579f6a4482ec7744b83df988ac",
@@ -3740,7 +3532,7 @@
       "findings": []
     },
     {
-      "id": 85,
+      "id": 80,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "e59aaa816009c22bff5b25bad37df306f049797c1f81d85ab089e657bd8f0044",
       "spki_fingerprint_sha256": "603f76f28c9feba83ec751edb66c8d7523ea40fe49fe74427629f50dabbcf55a",
@@ -3782,7 +3574,7 @@
       "findings": []
     },
     {
-      "id": 86,
+      "id": 81,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "08170d1aa36453901a2f959245e347db0c8d37abaabc56b81aa100dc958970db",
       "spki_fingerprint_sha256": "9d37e4a989eab3882d116052fc8b58446702cb593726e4604c3795940c7103e2",
@@ -3824,7 +3616,7 @@
       "findings": []
     },
     {
-      "id": 87,
+      "id": 82,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "018e13f0772532cf809bd1b17281867283fc48c6e13be9c69812854a490c1b05",
       "spki_fingerprint_sha256": "a02fafa192c8cb81cb1341554f9c05b71cca2a890b0d1298d683647c961efbdf",
@@ -3866,7 +3658,7 @@
       "findings": []
     },
     {
-      "id": 88,
+      "id": 83,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "371a00dc0533b3721a7eeb40e8419e70799d2b0a0f2c1d80693165f7cec4ad75",
       "spki_fingerprint_sha256": "6a97b51c8219e93e5dec64bad5806cdeb0f8355be47e757010b702456e01aafd",
@@ -3908,7 +3700,7 @@
       "findings": []
     },
     {
-      "id": 89,
+      "id": 84,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "77b82cd8644c4305f7acc5cb156b45675004033d51c60c6202a8e0c33467d3a0",
       "spki_fingerprint_sha256": "3f93f3fcf79d225d213eef6a4a3f5885cf84fe3d7a7a3c11553517688c0e2100",
@@ -3949,7 +3741,7 @@
       "findings": []
     },
     {
-      "id": 90,
+      "id": 85,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "b4585f22e4ac756a4e8612a1361c5d9d031a93fd84febb778fa3068b0fc42dc2",
       "spki_fingerprint_sha256": "1ef64625daa2e5d433d7449ae31a200d1025e0012a8fecfa70932f8b599b75dd",
@@ -3990,7 +3782,7 @@
       "findings": []
     },
     {
-      "id": 91,
+      "id": 86,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "e74fbda55bd564c473a36b441aa799c8a68e077440e8288b9fa1e50e4bbaca11",
       "spki_fingerprint_sha256": "3329bfa13b6007ab5fc3713f0acb289426e2fbc99cc5c110a914b139571600b6",
@@ -4031,7 +3823,7 @@
       "findings": []
     },
     {
-      "id": 92,
+      "id": 87,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "f3896f88fe7c0a882766a7fa6ad2749fb57a7f3e98fb769c1fa7b09c2c44d5ae",
       "spki_fingerprint_sha256": "ebc55f21e88d49ede81c0075ab08b3c73b81f0f33e37d7641a1d01b6e602dc9d",
@@ -4072,7 +3864,7 @@
       "findings": []
     },
     {
-      "id": 93,
+      "id": 88,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "574df6931e278039667b720afdc1600fc27eb66dd3092979fb73856487212882",
       "spki_fingerprint_sha256": "cc94a5a0319ff77a4ccadd821c4c59674e44d52816cbd1dfe2c761370ad4d21c",
@@ -4113,7 +3905,7 @@
       "findings": []
     },
     {
-      "id": 94,
+      "id": 89,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "c90f26f0fb1b4018b22227519b5ca2b53e2ca5b3be5cf18efe1bef47380c5383",
       "spki_fingerprint_sha256": "b0b56335468561f5bb9fa12d801784a633a572705d34f32b643445dfa8b005d1",
@@ -4155,7 +3947,7 @@
       "findings": []
     },
     {
-      "id": 95,
+      "id": 90,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "7bb647a62aeeac88bf257aa522d01ffea395e0ab45c73f93f65654ec38f25a06",
       "spki_fingerprint_sha256": "0e8bb18bbeefb381be21bfc1a206d317298462ad104855f04a0542699708d3d4",
@@ -4197,7 +3989,7 @@
       "findings": []
     },
     {
-      "id": 96,
+      "id": 91,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "8faf7d2e2cb4709bb8e0b33666bf75a5dd45b5de480f8ea8d4bfe6bebc17f2ed",
       "spki_fingerprint_sha256": "2bcf553a66f570900ddd32ba6dfe1ecc06c9182d662dc1b60e1f7b767c2bdd54",
@@ -4240,7 +4032,7 @@
       "findings": []
     },
     {
-      "id": 97,
+      "id": 92,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "c32ffd9f46f936d16c3673990959434b9ad60aafbb9e7cf33654f144cc1ba143",
       "spki_fingerprint_sha256": "1bf00d5c8f13c094dd17e00504cf0888850f12fd067fa1f92c0fdbf60b86e321",
@@ -4283,7 +4075,7 @@
       "findings": []
     },
     {
-      "id": 98,
+      "id": 93,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "b2fae53e14ccd7ab9212064701ae279c1d8988facb775fa8a008914e663988a8",
       "spki_fingerprint_sha256": "608963c78c455e6e34b072468ace0956cff18d34643f9f305b7162fa181979fc",
@@ -4325,7 +4117,7 @@
       "findings": []
     },
     {
-      "id": 99,
+      "id": 94,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "81a9088ea59fb364c548a6f85559099b6f0405efbf18e5324ec9f457ba00112f",
       "spki_fingerprint_sha256": "f7ca77a610e3d42447240692dbd57cfd13cf042acd2062e6a62b87b9ed81c1a7",
@@ -4367,7 +4159,7 @@
       "findings": []
     },
     {
-      "id": 100,
+      "id": 95,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "e0d3226aeb1163c2e48ff9be3b50b4c6431be7bb1eacc5c36b5d5ec509039a08",
       "spki_fingerprint_sha256": "8685ad850f7f56cd16943bcb70b434e7356e1b8bdc613406e2ea8de46092b636",
@@ -4409,7 +4201,7 @@
       "findings": []
     },
     {
-      "id": 101,
+      "id": 96,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "be4b56cb5056c0136a526df444508daa36a0b54f42e4ac38f72af470e479654c",
       "spki_fingerprint_sha256": "07a2904d4bff9604ea1331ae990e9ffe331232e69ecb8a08cd49d8e34757db41",
@@ -4451,7 +4243,7 @@
       "findings": []
     },
     {
-      "id": 102,
+      "id": 97,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "578af4ded0853f4e5998db4aeaf9cbea8d945f60b620a38d1a3c13b2bc7ba8e1",
       "spki_fingerprint_sha256": "eab0de5a46419010b01b2d55553fc111aa82b43d9395edfeaeaa8c76e6ad1995",
@@ -4492,7 +4284,7 @@
       "findings": []
     },
     {
-      "id": 103,
+      "id": 98,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "efc65cadbb59adb6efe84da22311b35624b71b3b1ea0da8b6655174ec8978646",
       "spki_fingerprint_sha256": "0e05e9bb23869eb689dc56839dcec475a3ae75fa6b50bc5a4978360cbe673323",
@@ -4534,7 +4326,7 @@
       "findings": []
     },
     {
-      "id": 104,
+      "id": 99,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "3f63bb2814be174ec8b6439cf08d6d56f0b7c405883a5648a334424d6b3ec558",
       "spki_fingerprint_sha256": "06600b94c0318bb6967f0c7787cc8a1032a179c4e95e3c5760b32e290f7fec9b",
@@ -4576,7 +4368,7 @@
       "findings": []
     },
     {
-      "id": 105,
+      "id": 100,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "4b009c1034494f9ab56bba3ba1d62731fc4d20d8955adcec10a925607261e338",
       "spki_fingerprint_sha256": "581cc15821169694c39c2991b53e93ab945a42b076661774c2ecf38a3323acea",
@@ -4617,7 +4409,7 @@
       "findings": []
     },
     {
-      "id": 106,
+      "id": 101,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "e778f0f095fe843729cd1a0082179e5314a9c291442805e1fb1d8fb6b8886c3a",
       "spki_fingerprint_sha256": "f0011f92fcf9be36c7a5b36e7bc862ab20e94ef36fea8a561db0a8d7750c1f51",
@@ -4658,7 +4450,7 @@
       "findings": []
     },
     {
-      "id": 107,
+      "id": 102,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "0552e6f83fdf65e8fa9670e666df28a4e21340b510cbe52566f97c4fb94b2bd1",
       "spki_fingerprint_sha256": "ac76f63a46e761b5acc3259705c920cb7f0563d248d8d180f934af68099a15f9",
@@ -4700,7 +4492,7 @@
       "findings": []
     },
     {
-      "id": 108,
+      "id": 103,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "c0076b9ef0531fb1a656d67c4ebe97cd5dbaa41ef44598acc2489878c92d8711",
       "spki_fingerprint_sha256": "f4632e58701c0bd7dafc7e3831355ec433fc13777de286683e8ec50964df0452",
@@ -4741,7 +4533,7 @@
       "findings": []
     },
     {
-      "id": 109,
+      "id": 104,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "06c08d7dafd876971eb1124fe67f847ec0c7a158d3ea53cbe940e2ea9791f4c3",
       "spki_fingerprint_sha256": "5628872e245fe66148b80badeac9c40f6252e642fa9595aece4b3e8a58b8fd46",
@@ -4782,7 +4574,7 @@
       "findings": []
     },
     {
-      "id": 110,
+      "id": 105,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "8e8221b2e7d4007836a1672f0dcc299c33bc07d316f132fa1a206d587150f1ce",
       "spki_fingerprint_sha256": "e753cdd9f13413c7ca9cda82962f8c0ce5ed13d1657312954af5267eb2cb7c79",
@@ -4824,7 +4616,7 @@
       "findings": []
     },
     {
-      "id": 111,
+      "id": 106,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "193144f431e0fddb740717d4de926a571133884b4360d30e272913cbe660ce41",
       "spki_fingerprint_sha256": "ebc978ae0dd9e5822d6b19652596f620c93d7caefa952191cb050a632ca9005f",
@@ -4866,7 +4658,7 @@
       "findings": []
     },
     {
-      "id": 112,
+      "id": 107,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "eec997c0c30f216f7e3b8b307d2bae42412d753fc8219dafd1520b2572850f49",
       "spki_fingerprint_sha256": "d439dd80f1e3bc5c9e5f13e8bff7a8887df9dc1c3e19d76af70c8f8d985eef22",
@@ -4909,7 +4701,7 @@
       "findings": []
     },
     {
-      "id": 113,
+      "id": 108,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "9ae36232a5189ffddb353dfd26520c015395d22777dac59db57b98c089a651e6",
       "spki_fingerprint_sha256": "b964e141d3a55cae180ea6a1a8d4a297de26f11833c673569d196fb533a98710",
@@ -4952,7 +4744,7 @@
       "findings": []
     },
     {
-      "id": 114,
+      "id": 109,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "b49141502d00663d740f2e7ec340c52800962666121a36d09cf7dd2b90384fb4",
       "spki_fingerprint_sha256": "47487900a1beb9ee08ccbc1116a8ec55f454b638994319f051b984023ced6423",
@@ -4994,7 +4786,7 @@
       "findings": []
     },
     {
-      "id": 115,
+      "id": 110,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "1435f225c5d252d7a21948cc3ce62aecfa88001e3dd72d1cc3555100eb372f93",
       "spki_fingerprint_sha256": "f0e0b6fbe8b74d4f82d8ed8f8bd6a3d083dc19db3d2cedb1061ccb76d848ee7d",
@@ -5036,7 +4828,7 @@
       "findings": []
     },
     {
-      "id": 116,
+      "id": 111,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "6ab2ab75f51cb4f4f0156203fbf6f646232f514be059f62833308b82b4d72db1",
       "spki_fingerprint_sha256": "294679e0f97ffd474f19567b36382394e1b4960e030975e66353452034a3c5ea",
@@ -5078,7 +4870,7 @@
       "findings": []
     },
     {
-      "id": 117,
+      "id": 112,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "098e08a91dbbf77478b96cceb89b1413a5da37b7c862606a955deb07179f4326",
       "spki_fingerprint_sha256": "4c821d7d89adf08c1e951c92b841b4a3c18261b9ce426f337cc0e3805499ba0e",
@@ -5120,7 +4912,7 @@
       "findings": []
     },
     {
-      "id": 118,
+      "id": 113,
       "label": "samples/go/normalized.pem",
       "fingerprint_sha256": "d13db1294c45ebc6fc86c6bbf69fa29bdfe692dff7c713c243c7a956c6a2284c",
       "spki_fingerprint_sha256": "536cfdae8a6257bf14266c43285958d0f9b937e3068e2a215374170133a9ffcc",

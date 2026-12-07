@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-03T05:21:58.708113870+00:00",
+  "generated_at": "2026-12-07T18:33:20.939265016+00:00",
   "is_partial": false,
   "completion_percent": 100.0,
   "source": "https://github.com/apple-oss-distributions/security_certificates",
   "source_kind": "sample-apple",
-  "source_captured_at": "2026-12-03 05:21:58",
+  "source_captured_at": "2026-12-07 18:33:19",
   "sources": [
     {
       "source": "https://github.com/apple-oss-distributions/security_certificates",
       "source_kind": "sample-apple",
-      "captured_at": "2026-12-03 05:21:58",
+      "captured_at": "2026-12-07 18:33:19",
       "certificate_count": 158
     }
   ],
@@ -24,16 +24,16 @@
     "last_run": {
       "id": 1,
       "status": "completed",
-      "started_at": "2026-12-03 05:21:58",
-      "last_checkpoint_at": "2026-12-03 05:21:58",
-      "completed_at": "2026-12-03 05:21:58",
-      "duration_ms": 302,
+      "started_at": "2026-12-07 18:33:20",
+      "last_checkpoint_at": "2026-12-07 18:33:20",
+      "completed_at": "2026-12-07 18:33:20",
+      "duration_ms": 51,
       "target_count": 158,
       "scanned": 158,
       "findings": 79,
       "errors": 0,
       "last_certificate_id": 158,
-      "certs_per_second": 523.18,
+      "certs_per_second": 3098.04,
       "policy_summary": "min_rsa_bits=2048, trust_store=none, blocklist=policies/distrusted-cas.txt, lua_check=checks/deep-posture.lua, allow_revocation_unknown=true, fetch_external=false"
     }
   },

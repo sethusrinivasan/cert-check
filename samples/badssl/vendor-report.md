@@ -5,9 +5,9 @@
 - **Upstream Source URL:** https://badssl.com/
 - **Source Artifact / Normalized File:** `*.pem` (bundle SHA-256: `7b09f9d494df27bde6a348ae28dac4128a73462161982c2ffe457c1ab46f4836`)
 - **Collection / Normalization Note:** Certificates fetched from public badssl test endpoints.
-- **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 05:21:58
-- **Report Generated Timestamp (UTC):** 2026-12-03T05:21:59.086116651+00:00
+- **Upstream Snapshot Date (Manifest UTC):** 2026-12-07
+- **Database Capture Timestamp (UTC):** 2026-12-07 18:33:20
+- **Report Generated Timestamp (UTC):** 2026-12-07T18:33:21.008228753+00:00
 - **Certificates Scanned:** 15 (Compliant: 1, Total Findings: 31)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=6 (4), High=15 (12), Medium=4 (4), Low=6 (4)
 

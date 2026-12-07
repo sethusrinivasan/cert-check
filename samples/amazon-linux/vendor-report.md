@@ -3,12 +3,12 @@
 ## 1. Source Provenance & Scan Metadata
 - **Target / Corpus:** `amazon-linux` (`sample-amazon-linux`)
 - **Upstream Source URL:** https://github.com/amazonlinux/container-images
-- **Source Artifact / Normalized File:** `source-Dockerfile` (bundle SHA-256: `427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285`)
+- **Source Artifact / Normalized File:** `source-Dockerfile` (bundle SHA-256: `e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12`)
 - **Collection / Normalization Note:** Amazon Linux image provenance; normalized comparison corpus because the trust store is delivered by the image package.
-- **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 05:21:57
-- **Report Generated Timestamp (UTC):** 2026-12-03T05:21:58.015373963+00:00
-- **Certificates Scanned:** 118 (Compliant: 113, Total Findings: 8)
+- **Upstream Snapshot Date (Manifest UTC):** 2026-12-07
+- **Database Capture Timestamp (UTC):** 2026-12-07 18:33:18
+- **Report Generated Timestamp (UTC):** 2026-12-07T18:33:19.007059931+00:00
+- **Certificates Scanned:** 113 (Compliant: 108, Total Findings: 8)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=7 (4), High=0 (0), Medium=1 (1), Low=0 (0)
 
 ## 2. Executive Issue Summary

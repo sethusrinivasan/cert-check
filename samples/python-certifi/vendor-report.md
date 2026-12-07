@@ -5,9 +5,9 @@
 - **Upstream Source URL:** https://raw.githubusercontent.com/certifi/python-certifi/master/certifi/cacert.pem
 - **Source Artifact / Normalized File:** `cacert.pem` (bundle SHA-256: `bb92c6ac31c92f4f553bffd6bf093db02c858c23e111b0b4df9bafa3fdbe00d1`)
 - **Collection / Normalization Note:** Direct PEM download from Python certifi (Mozilla NSS CA bundle for Python HTTP clients).
-- **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 05:22:01
-- **Report Generated Timestamp (UTC):** 2026-12-03T05:22:01.773374821+00:00
+- **Upstream Snapshot Date (Manifest UTC):** 2026-12-07
+- **Database Capture Timestamp (UTC):** 2026-12-07 18:33:24
+- **Report Generated Timestamp (UTC):** 2026-12-07T18:33:24.994428517+00:00
 - **Certificates Scanned:** 113 (Compliant: 108, Total Findings: 8)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=7 (4), High=0 (0), Medium=1 (1), Low=0 (0)
 

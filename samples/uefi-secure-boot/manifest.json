@@ -5,6 +5,6 @@
   "normalization": "Normalized official Microsoft UEFI Secure Boot PK/KEK/DB DER objects (2011 and 2023 CAs) to PEM.",
   "normalized_file": "normalized.pem",
   "certificate_count": 8,
-  "sha256": "b36e4e890e9e6ef4d626de2d904bbc93134572f9b01751762b067480a049df69",
-  "generated_at_utc": "2026-12-03"
+  "sha256": "bf8804388e2cd17d30190c481d407203f72f5014d209cfce3860ae25d74f1975",
+  "generated_at_utc": "2026-12-07"
 }

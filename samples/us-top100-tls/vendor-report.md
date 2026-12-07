@@ -6,14 +6,14 @@
 - **Source Artifact / Normalized File:** `endpoint-status.json` (bundle SHA-256: `896afe4f37712fbed59c3e3dc2a87666c6164aa4df501cf0bc8522b30bdee02e`)
 - **Collection / Normalization Note:** Live TLS certificate chains (leaf + served intermediates) collected via TLS SNI handshake from 99/100 major US corporate HTTPS endpoints.
 - **Upstream Snapshot Date (Manifest UTC):** 2026-12-03
-- **Database Capture Timestamp (UTC):** 2026-12-03 05:22:02
-- **Report Generated Timestamp (UTC):** 2026-12-03T05:22:02.758334767+00:00
-- **Certificates Scanned:** 148 (Compliant: 139, Total Findings: 9)
-- **Severity Breakdown (Occurrences / Affected Certs):** Critical=0 (0), High=9 (9), Medium=0 (0), Low=0 (0)
+- **Database Capture Timestamp (UTC):** 2026-12-07 18:33:26
+- **Report Generated Timestamp (UTC):** 2026-12-07T18:33:26.507575485+00:00
+- **Certificates Scanned:** 148 (Compliant: 138, Total Findings: 10)
+- **Severity Breakdown (Occurrences / Affected Certs):** Critical=0 (0), High=10 (10), Medium=0 (0), Low=0 (0)
 
 ## 2. Executive Issue Summary
 - **[HIGH] `broken_chain`** — 5 occurrence(s) across 5 certificate(s): Issuing CA could not be resolved in the scanned inventory or configured --trust-store. (Remediation: Include the full intermediate/root chain or configure --trust-store with the issuing root CA.)
-- **[HIGH] `expires_within_30_days`** — 4 occurrence(s) across 4 certificate(s): Certificate expires within 30 days. (Remediation: Renew and deploy the replacement before the expiry date; verify all chain members.)
+- **[HIGH] `expires_within_30_days`** — 5 occurrence(s) across 5 certificate(s): Certificate expires within 30 days. (Remediation: Renew and deploy the replacement before the expiry date; verify all chain members.)
 
 ## 3. Critical Findings — Technical Details, Affected Certificates & References
 No Critical findings were detected in this bundle.
