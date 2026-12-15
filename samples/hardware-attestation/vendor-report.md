@@ -5,9 +5,9 @@
 - **Upstream Source URL:** https://kdsintf.amd.com/vcek/v1/Milan/cert_chain
 - **Source Artifact / Normalized File:** `AMD SEV-SNP (Milan/Genoa) + Intel SGX Root CA + Yubico PIV Root CA` (bundle SHA-256: `f81e1016f1ce7a796f8f6619dcd6801469c9b522c132d2bef5d056583120ac39`)
 - **Collection / Normalization Note:** Public hardware silicon & token attestation roots/chains (AMD SEV-SNP Milan/Genoa, Intel SGX Provisioning Root CA, Yubico PIV Root CA) normalized to PEM.
-- **Upstream Snapshot Date (Manifest UTC):** 2026-12-07
-- **Database Capture Timestamp (UTC):** 2026-12-07 18:33:22
-- **Report Generated Timestamp (UTC):** 2026-12-07T18:33:22.722020262+00:00
+- **Upstream Snapshot Date (Manifest UTC):** 2026-12-15
+- **Database Capture Timestamp (UTC):** 2026-12-15 00:39:41
+- **Report Generated Timestamp (UTC):** 2026-12-15T00:39:41.440364331+00:00
 - **Certificates Scanned:** 6 (Compliant: 6, Total Findings: 0)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=0 (0), High=0 (0), Medium=0 (0), Low=0 (0)
 

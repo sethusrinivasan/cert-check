@@ -5,9 +5,9 @@
 - **Upstream Source URL:** https://ccadb.my.salesforce-sites.com/mozilla/IncludedRootsPEMTxt?TrustBitsInclude=Websites
 - **Source Artifact / Normalized File:** `IncludedRootsPEM.txt` (bundle SHA-256: `4d5d68b49a30f7a28efb573a9dce4fbe54a91dd99cf53419fbf783638e39b852`)
 - **Collection / Normalization Note:** Live Common CA Database (CCADB) Mozilla Websites-trusted root PEM export.
-- **Upstream Snapshot Date (Manifest UTC):** 2026-12-07
-- **Database Capture Timestamp (UTC):** 2026-12-07 18:33:21
-- **Report Generated Timestamp (UTC):** 2026-12-07T18:33:22.082519196+00:00
+- **Upstream Snapshot Date (Manifest UTC):** 2026-12-15
+- **Database Capture Timestamp (UTC):** 2026-12-15 00:39:40
+- **Report Generated Timestamp (UTC):** 2026-12-15T00:39:40.984435145+00:00
 - **Certificates Scanned:** 112 (Compliant: 107, Total Findings: 8)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=7 (4), High=0 (0), Medium=1 (1), Low=0 (0)
 

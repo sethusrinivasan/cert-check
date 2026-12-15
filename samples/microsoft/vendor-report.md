@@ -5,9 +5,9 @@
 - **Upstream Source URL:** https://www.microsoft.com/en-us/download/details.aspx?id=102267
 - **Source Artifact / Normalized File:** `source-download.html` (bundle SHA-256: `e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12`)
 - **Collection / Normalization Note:** Microsoft Root Certificate Program provenance; normalized comparison corpus because CTL conversion is platform-specific.
-- **Upstream Snapshot Date (Manifest UTC):** 2026-12-07
-- **Database Capture Timestamp (UTC):** 2026-12-07 18:33:23
-- **Report Generated Timestamp (UTC):** 2026-12-07T18:33:23.907190519+00:00
+- **Upstream Snapshot Date (Manifest UTC):** 2026-12-15
+- **Database Capture Timestamp (UTC):** 2026-12-15 00:39:41
+- **Report Generated Timestamp (UTC):** 2026-12-15T00:39:42.290344492+00:00
 - **Certificates Scanned:** 113 (Compliant: 108, Total Findings: 8)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=7 (4), High=0 (0), Medium=1 (1), Low=0 (0)
 

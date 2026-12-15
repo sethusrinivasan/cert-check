@@ -5,9 +5,9 @@
 - **Upstream Source URL:** https://curl.se/ca/cacert.pem
 - **Source Artifact / Normalized File:** `source-cacert.pem` (bundle SHA-256: `e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12`)
 - **Collection / Normalization Note:** Direct PEM download from curl/Mozilla CA bundle.
-- **Upstream Snapshot Date (Manifest UTC):** 2026-12-07
-- **Database Capture Timestamp (UTC):** 2026-12-07 18:33:23
-- **Report Generated Timestamp (UTC):** 2026-12-07T18:33:24.452089883+00:00
+- **Upstream Snapshot Date (Manifest UTC):** 2026-12-15
+- **Database Capture Timestamp (UTC):** 2026-12-15 00:39:42
+- **Report Generated Timestamp (UTC):** 2026-12-15T00:39:42.683482390+00:00
 - **Certificates Scanned:** 113 (Compliant: 108, Total Findings: 8)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=7 (4), High=0 (0), Medium=1 (1), Low=0 (0)
 

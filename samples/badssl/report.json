@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-07T18:33:21.008228753+00:00",
+  "generated_at": "2026-12-15T00:39:40.211590680+00:00",
   "is_partial": false,
   "completion_percent": 100.0,
   "source": "https://badssl.com/",
   "source_kind": "sample-badssl",
-  "source_captured_at": "2026-12-07 18:33:20",
+  "source_captured_at": "2026-12-15 00:39:40",
   "sources": [
     {
       "source": "https://badssl.com/",
       "source_kind": "sample-badssl",
-      "captured_at": "2026-12-07 18:33:20",
+      "captured_at": "2026-12-15 00:39:40",
       "certificate_count": 15
     }
   ],
@@ -24,16 +24,16 @@
     "last_run": {
       "id": 1,
       "status": "completed",
-      "started_at": "2026-12-07 18:33:20",
-      "last_checkpoint_at": "2026-12-07 18:33:21",
-      "completed_at": "2026-12-07 18:33:21",
-      "duration_ms": 13,
+      "started_at": "2026-12-15 00:39:40",
+      "last_checkpoint_at": "2026-12-15 00:39:40",
+      "completed_at": "2026-12-15 00:39:40",
+      "duration_ms": 9,
       "target_count": 15,
       "scanned": 15,
       "findings": 31,
       "errors": 0,
       "last_certificate_id": 15,
-      "certs_per_second": 1153.85,
+      "certs_per_second": 1666.67,
       "policy_summary": "min_rsa_bits=2048, trust_store=none, blocklist=policies/distrusted-cas.txt, lua_check=checks/deep-posture.lua, allow_revocation_unknown=true, fetch_external=false"
     }
   },
@@ -944,18 +944,18 @@
     {
       "id": 11,
       "label": "samples/badssl/normalized.pem",
-      "fingerprint_sha256": "3a02292ebca38b77aab1d9abf5b3b443e8269ac1720f650d8e6a6d8f6ac0c0b3",
+      "fingerprint_sha256": "ca3580e51838f036543539a95d0c789d8bb7c91086281a074674ff62e3ef2aad",
       "spki_fingerprint_sha256": "f522e496c72fccc623f1ffb9da5a79cdefe16340851f22d23d0cd2a58608066f",
       "subject": "C=US, ST=California, L=San Francisco, O=BadSSL, CN=*.badssl.com",
       "issuer": "C=US, ST=California, L=San Francisco, O=BadSSL, CN=BadSSL Untrusted Root Certificate Authority",
-      "not_before": "Dec  1 21:01:41 2026 +00:00",
-      "not_after": "Nov 30 21:01:41 2028 +00:00",
+      "not_before": "Dec  8 21:00:19 2026 +00:00",
+      "not_after": "Dec  7 21:00:19 2028 +00:00",
       "is_ca": false,
       "self_issued": false,
       "chain_status": "chained_unanchored",
       "issuer_fingerprint_sha256": "43194b56f17cd0b72be548b35ae93adb1664e4023d1d7d0957f5bab66a31fe3d",
       "chain_depth": 1,
-      "serial_number": "00:88:1a:1c:3d:97:e7:66:de",
+      "serial_number": "00:94:92:36:5e:79:d7:aa:d6",
       "certificate_version": "X509Version(2)",
       "der_size_bytes": 1181,
       "key_algorithm": "1.2.840.113549.1.1.1",

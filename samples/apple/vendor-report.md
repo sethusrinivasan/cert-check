@@ -5,9 +5,9 @@
 - **Upstream Source URL:** https://github.com/apple-oss-distributions/security_certificates
 - **Source Artifact / Normalized File:** `roots` (bundle SHA-256: `25843f3e4d56b0368dab8a462606876b2ca67e6320fbad701283ec75dceff19b`)
 - **Collection / Normalization Note:** Apple OSS DER roots converted to PEM.
-- **Upstream Snapshot Date (Manifest UTC):** 2026-12-07
-- **Database Capture Timestamp (UTC):** 2026-12-07 18:33:19
-- **Report Generated Timestamp (UTC):** 2026-12-07T18:33:20.939265016+00:00
+- **Upstream Snapshot Date (Manifest UTC):** 2026-12-15
+- **Database Capture Timestamp (UTC):** 2026-12-15 00:39:39
+- **Report Generated Timestamp (UTC):** 2026-12-15T00:39:40.164878382+00:00
 - **Certificates Scanned:** 158 (Compliant: 122, Total Findings: 79)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=70 (35), High=4 (4), Medium=5 (3), Low=0 (0)
 

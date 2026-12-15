@@ -5,9 +5,9 @@
 - **Upstream Source URL:** https://github.com/microsoft/secureboot_objects
 - **Source Artifact / Normalized File:** `PreSignedObjects/{PK,KEK,DB,DBX}/*.der` (bundle SHA-256: `bf8804388e2cd17d30190c481d407203f72f5014d209cfce3860ae25d74f1975`)
 - **Collection / Normalization Note:** Normalized official Microsoft UEFI Secure Boot PK/KEK/DB DER objects (2011 and 2023 CAs) to PEM.
-- **Upstream Snapshot Date (Manifest UTC):** 2026-12-07
-- **Database Capture Timestamp (UTC):** 2026-12-07 18:33:25
-- **Report Generated Timestamp (UTC):** 2026-12-07T18:33:26.013639442+00:00
+- **Upstream Snapshot Date (Manifest UTC):** 2026-12-15
+- **Database Capture Timestamp (UTC):** 2026-12-15 00:39:43
+- **Report Generated Timestamp (UTC):** 2026-12-15T00:39:43.810505724+00:00
 - **Certificates Scanned:** 8 (Compliant: 0, Total Findings: 13)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=3 (3), High=8 (8), Medium=1 (1), Low=1 (1)
 

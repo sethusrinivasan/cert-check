@@ -5,9 +5,9 @@
 - **Upstream Source URL:** https://github.com/wolfi-dev/os
 - **Source Artifact / Normalized File:** `source-package.txt` (bundle SHA-256: `e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12`)
 - **Collection / Normalization Note:** Wolfi package provenance; normalized comparison corpus because the trust bundle is assembled by the image package.
-- **Upstream Snapshot Date (Manifest UTC):** 2026-12-07
-- **Database Capture Timestamp (UTC):** 2026-12-07 18:33:26
-- **Report Generated Timestamp (UTC):** 2026-12-07T18:33:27.058779503+00:00
+- **Upstream Snapshot Date (Manifest UTC):** 2026-12-15
+- **Database Capture Timestamp (UTC):** 2026-12-15 00:39:44
+- **Report Generated Timestamp (UTC):** 2026-12-15T00:39:44.562045669+00:00
 - **Certificates Scanned:** 113 (Compliant: 108, Total Findings: 8)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=7 (4), High=0 (0), Medium=1 (1), Low=0 (0)
 

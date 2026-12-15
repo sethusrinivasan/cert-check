@@ -5,9 +5,9 @@
 - **Upstream Source URL:** https://github.com/golang/go/blob/master/src/crypto/x509/root_linux.go
 - **Source Artifact / Normalized File:** `source-root_linux.go` (bundle SHA-256: `e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12`)
 - **Collection / Normalization Note:** Go host-root implementation provenance; normalized comparison corpus because Go delegates Linux roots.
-- **Upstream Snapshot Date (Manifest UTC):** 2026-12-07
-- **Database Capture Timestamp (UTC):** 2026-12-07 18:33:22
-- **Report Generated Timestamp (UTC):** 2026-12-07T18:33:22.650364595+00:00
+- **Upstream Snapshot Date (Manifest UTC):** 2026-12-15
+- **Database Capture Timestamp (UTC):** 2026-12-15 00:39:41
+- **Report Generated Timestamp (UTC):** 2026-12-15T00:39:41.391816346+00:00
 - **Certificates Scanned:** 113 (Compliant: 108, Total Findings: 8)
 - **Severity Breakdown (Occurrences / Affected Certs):** Critical=7 (4), High=0 (0), Medium=1 (1), Low=0 (0)
 
